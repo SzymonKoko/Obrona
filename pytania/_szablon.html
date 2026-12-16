@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Tytuł karty ustawia common.js na podstawie assets/js/pytania.js; ten jest tylko zapasowy. -->
+<title>Pytanie N: krótki tytuł · Obrona</title>
+<script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<!--
+  SZABLON STRONY PYTANIA
+  ======================
+  Pliki pytania/01.html … 30.html są już wygenerowane z tego układu (nagłówek, podpunkty,
+  puste sekcje). Ten plik pokazuje, jak je wypełniać. Działający przykład każdego elementu:
+  pytania/_demo.html.
+
+  1. <body data-strona="pytanie" data-nr="N">: N = numer pytania. Na jego podstawie
+     common.js bierze z assets/js/pytania.js obszar, status, krótki tytuł oraz sąsiednie
+     pytania do nawigacji ← →.
+  2. Treść jest w <article class="tresc">. Kolejność sekcji:
+       header.pytanie-naglowek → section.sciaga → section.podpunkt (a, b, c…) → section.zrodla
+  3. Każdy podpunkt to <section class="podpunkt" id="a"> z jednym <h2>. Podsekcje: <h3>.
+     Spis treści z prawej buduje się sam z h2/h3. Długi nagłówek można skrócić w spisie
+     atrybutem data-krotko="…" na <h2>.
+  4. Czas wypowiedzi liczy się sam: słowa w section.podpunkt (bez ściągi, źródeł, figure,
+     pre, wzorów i elementów z data-nie-licz) / 130 słów na minutę. Cel: 1000–1400 słów.
+  5. Usuń wszystkie elementy class="zaslepka", gdy sekcja ma już treść.
+  6. Po opracowaniu zmień status pytania w assets/js/pytania.js na "opracowane".
+-->
+<body data-strona="pytanie" data-nr="">
+<main class="uklad">
+<article class="tresc" id="tresc">
+
+  <header class="pytanie-naglowek">
+    <p class="pytanie-numer">Pytanie N</p>
+    <h1>Pełna treść pytania z listy (z kropką na końcu, jak w PDF).</h1>
+    <ol class="podpunkty" type="a">
+      <li><a href="#a">Treść podpunktu a.</a></li>
+      <li><a href="#b">Treść podpunktu b.</a></li>
+    </ol>
+    <!-- Odznaki (obszar, status, ≈ czas wypowiedzi) wstawia tu common.js: -->
+    <div class="pytanie-meta" data-status="w-przygotowaniu"></div>
+  </header>
+
+  <!-- ŚCIĄGA: 5–7 krótkich punktów, które trzeba powiedzieć. Nie wlicza się do czasu. -->
+  <section class="sciaga" id="sciaga">
+    <h2>Ściąga</h2>
+    <ol>
+      <li class="zaslepka">Punkt 1: najważniejsza teza w jednym zdaniu.</li>
+      <li class="zaslepka">Punkt 2…</li>
+    </ol>
+  </section>
+
+  <!-- Opcjonalny wstęp (1–3 zdania), wlicza się do czasu, jeśli jest w section.podpunkt:
+  <section class="podpunkt" id="wstep">
+    <h2>Wprowadzenie</h2>
+    <p class="wstep">…</p>
+  </section>
+  -->
+
+  <section class="podpunkt" id="a">
+    <h2 data-krotko="a. Krótka nazwa do spisu"><span class="litera">a.</span> Treść podpunktu a.</h2>
+    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+
+    <!-- ===== BIBLIOTEKA ELEMENTÓW (skopiuj, czego potrzebujesz) =====
+
+    Odwołanie do źródła (numer [n] wstawia się sam, w kolejności listy w sekcji Źródła):
+      <a class="cyt" href="#zr-cormen"></a>                → [1]
+      <a class="cyt" href="#zr-cormen" data-str="s. 236"></a> → [1, s. 236]
+
+    Wzór w tekście: \( O(1) \)      Wzór blokowy (numerowany automatycznie):
+      <div class="wzor">$$ f_s \ge 2 f_{\max} $$</div>
+      <div class="wzor bez-numeru">$$ … $$</div>
+
+    Ramki:
+      <div class="ramka definicja"><p>…</p></div>
+      <div class="ramka uwaga"><p>…</p></div>
+      <div class="ramka przyklad"><p>…</p></div>
+      <div class="ramka" data-tytul="Dowolny nagłówek"><p>…</p></div>
+
+    Rysunek z diagramem Mermaid (numer „Rys. n.” automatycznie):
+      <figure class="rysunek">
+        <div class="mermaid">
+    flowchart LR
+      A[Wejście] -- > B[Wyjście]       (bez spacji w strzałce; tu rozdzielone przez komentarz HTML)
+        </div>
+        <figcaption>Opis rysunku <a class="cyt" href="#zr-x"></a>.</figcaption>
+      </figure>
+
+    Rysunek z własnym SVG (klasy s-linia, s-tekst, s-pole, s-akcent biorą kolory z motywu):
+      <figure class="rysunek"><svg viewBox="0 0 400 200" role="img" aria-label="…">…</svg>
+        <figcaption>…</figcaption></figure>
+
+    Wykres Chart.js (kod na dole strony, w <script>):
+      <figure class="rysunek">
+        <div class="wykres"><canvas id="wykres-1" role="img" aria-label="Opis wykresu"></canvas></div>
+        <figcaption>…</figcaption>
+      </figure>
+
+    Tabela (numer „Tab. n.” automatycznie, podpis nad tabelą):
+      <figure class="tabela">
+        <figcaption>Porównanie …</figcaption>
+        <div class="tabela-przewijana"><table>
+          <thead><tr><th>Operacja</th><th>Tablica</th><th>Lista</th></tr></thead>
+          <tbody><tr><td>Dostęp</td><td>\(O(1)\)</td><td>\(O(n)\)</td></tr></tbody>
+        </table></div>
+      </figure>
+
+    Kod (języki: cpp, c, python, javascript, kotlin, java, xml, php, bash…; dodatkowe
+    w vendor/highlightjs/languages/ trzeba dołączyć osobnym <script>):
+      <pre data-plik="stack.hpp"><code class="language-cpp">…</code></pre>
+      (znaki < > & w kodzie zapisuj jako &lt; &gt; &amp;)
+
+    Animacja krokowa (przyciski ⏮ ◀ ▶ Odtwarzaj dodają się same; klawisze ← → po kliknięciu w rysunek):
+      <figure class="rysunek" data-kroki data-interwal="1800">
+        <svg …>
+          <g data-od="2">widoczne od kroku 2</g>
+          <g data-do="3">widoczne do kroku 3</g>
+          <g data-tylko="2 4">tylko w krokach 2 i 4</g>
+          <rect data-podswietl="3" …/>   (podświetlenie w kroku 3)
+        </svg>
+        <p class="krok-opis" data-krok="1">Co dzieje się w kroku 1.</p>
+        <p class="krok-opis" data-krok="2">…</p>
+        <figcaption>…</figcaption>
+      </figure>
+      Własna logika: fig.addEventListener("krok", e => e.detail.krok) albo CSS [data-krok="3"] ….
+
+    Fragment nieliczony do czasu wypowiedzi: dodaj atrybut data-nie-licz.
+    ================================================================ -->
+  </section>
+
+  <section class="podpunkt" id="b">
+    <h2><span class="litera">b.</span> Treść podpunktu b.</h2>
+    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+  </section>
+
+  <!-- ŹRÓDŁA w stylu IEEE. Kolejność = kolejność pierwszego cytowania w tekście
+       (common.js ostrzeże, jeśli jest inna, albo jeśli pozycja nie jest cytowana).
+       id="zr-…" jest celem odwołań. data-rodzaj (opcjonalnie) pokazuje się jako znacznik:
+       podręcznik | artykuł | norma | dokumentacja. Wymagane min. 4 pozycje, w tym 3 naukowe. -->
+  <section class="zrodla" id="zrodla">
+    <h2>Źródła</h2>
+    <ol class="bibliografia">
+      <!--
+      <li id="zr-cormen" data-rodzaj="podręcznik">T. H. Cormen, C. E. Leiserson, R. L. Rivest, and C. Stein,
+        <i>Introduction to Algorithms</i>, 4th ed. Cambridge, MA, USA: MIT Press, 2022, ISBN 978-0-262-04630-5.</li>
+      <li id="zr-shannon" data-rodzaj="artykuł">C. E. Shannon, „Communication in the presence of noise,”
+        <i>Proc. IRE</i>, vol. 37, no. 1, pp. 10–21, Jan. 1949, doi: <a href="https://doi.org/10.1109/JRPROC.1949.232969">10.1109/JRPROC.1949.232969</a>.</li>
+      <li id="zr-rfc9293" data-rodzaj="norma">W. Eddy, Ed., „Transmission Control Protocol (TCP),” IETF, RFC 9293, Aug. 2022.</li>
+      -->
+    </ol>
+  </section>
+</article>
+</main>
+
+<!-- Biblioteki offline (vendor/). Zwykłe skrypty, bez modułów: działa z file://.
+     Kolejność: biblioteki → pytania.js → common.js → skrypt strony. -->
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../vendor/highlightjs/highlight.min.js"></script>
+<script src="../vendor/mermaid/mermaid.min.js"></script>
+<script src="../vendor/chartjs/chart.umd.min.js"></script>
+<script src="../assets/js/pytania.js"></script>
+<script src="../assets/js/common.js"></script>
+<script>
+  /* Skrypty tej strony. Przykład wykresu, który zmienia kolory razem z motywem:
+  Obrona.wykres("wykres-1", k => ({
+    type: "line",
+    data: { labels: [1, 2, 3], datasets: [{ label: "seria", data: [1, 4, 9], borderColor: k.seria[0] }] },
+    options: { scales: { x: { title: { display: true, text: "n" } } } }
+  }));
+  */
+</script>
+</body>
+</html>

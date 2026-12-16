@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obrona: opracowanie pytań na egzamin dyplomowy</title>
+<script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-strona="indeks">
+<main class="strona-glowna" id="tresc">
+  <header>
+    <h1>Obrona: opracowanie pytań dyplomowych</h1>
+    <p class="podtytul">Teleinformatyka, studia I stopnia · lista obowiązująca od 1.10.2025 ·
+      <a href="docs/pytania-egzamin-dyplomowy-S1-T.pdf">oryginalna lista pytań (PDF)</a></p>
+    <div class="statystyki" id="statystyki"></div>
+  </header>
+
+  <div class="filtry" role="search">
+    <label class="sr-only" for="szukaj">Szukaj pytania</label>
+    <input type="search" id="szukaj" placeholder="Szukaj w tytułach i podpunktach… (skrót: /)" autocomplete="off">
+    <label class="sr-only" for="filtr-obszar">Obszar tematyczny</label>
+    <select id="filtr-obszar"><option value="">Wszystkie obszary</option></select>
+    <label class="sr-only" for="filtr-status">Status opracowania</label>
+    <select id="filtr-status"><option value="">Każdy status</option></select>
+    <span class="licznik" id="licznik-wynikow" aria-live="polite"></span>
+  </div>
+
+  <ol class="lista-pytan" id="lista-pytan"></ol>
+  <noscript>
+    <ol>
+      <li><a href="pytania/01.html">1. Szablony oraz statyczne i dynamiczne struktury danych</a></li>
+      <li><a href="pytania/02.html">2. Trzy filary programowania obiektowego z przykładami kodu</a></li>
+      <li><a href="pytania/03.html">3. Języki programowania aplikacji internetowych – serwer i przeglądarka</a></li>
+      <li><a href="pytania/04.html">4. Struktura wewnętrzna i zasada działania mikrokontrolera ATmega32</a></li>
+      <li><a href="pytania/05.html">5. Struktura i działanie systemów transmisji bezprzewodowej</a></li>
+      <li><a href="pytania/06.html">6. Porównanie światłowodów jednomodowych – parametry geometryczne i transmisyjne</a></li>
+      <li><a href="pytania/07.html">7. Reflektometr optyczny (OTDR) i rozpraszanie Rayleigha</a></li>
+      <li><a href="pytania/08.html">8. Bilans mocy w sieciach światłowodowych</a></li>
+      <li><a href="pytania/09.html">9. Zjawiska ograniczające transmisję w sieciach światłowodowych</a></li>
+      <li><a href="pytania/10.html">10. Stos protokołów TCP/IP w odniesieniu do modelu ISO/OSI</a></li>
+      <li><a href="pytania/11.html">11. Rola gniazd (sockets) w transmisji danych w sieciach TCP/IP</a></li>
+      <li><a href="pytania/12.html">12. Cykl życia aktywności w aplikacji Android</a></li>
+      <li><a href="pytania/13.html">13. Przepływy horyzontalne i wertykalne; przetwarzanie Fog, Edge i Cloud</a></li>
+      <li><a href="pytania/14.html">14. Detekcja krawędzi i binaryzacja obrazów</a></li>
+      <li><a href="pytania/15.html">15. Filtracja liniowa i nieliniowa obrazów cyfrowych</a></li>
+      <li><a href="pytania/16.html">16. Systemy dźwięku przestrzennego</a></li>
+      <li><a href="pytania/17.html">17. Systemy operacyjne w zastosowaniach zagnieżdżonych (RTOS)</a></li>
+      <li><a href="pytania/18.html">18. IoT, Przemysłowy IoT i Przemysł 4.0 – podobieństwa, różnice, zastosowania</a></li>
+      <li><a href="pytania/19.html">19. Techniki kryptograficzne zapewniające poufność, integralność i autentyczność</a></li>
+      <li><a href="pytania/20.html">20. Metody wymiany kluczy kryptograficznych – możliwości i ograniczenia</a></li>
+      <li><a href="pytania/21.html">21. Metody produkcji przyrostowej i kinematyka drukarek FDM/FFF</a></li>
+      <li><a href="pytania/22.html">22. Przełączniki sieciowe – rodzaje, zasada działania, funkcjonalności</a></li>
+      <li><a href="pytania/23.html">23. Zarządzanie projektami – podejście klasyczne a zwinne</a></li>
+      <li><a href="pytania/24.html">24. Wzmacniacz operacyjny – właściwości, układy pracy, zastosowania</a></li>
+      <li><a href="pytania/25.html">25. Twierdzenie o próbkowaniu Shannona-Nyquista</a></li>
+      <li><a href="pytania/26.html">26. Specyfika rozwiązań ASIP</a></li>
+      <li><a href="pytania/27.html">27. Etapy rozwoju projektów multimedialnych</a></li>
+      <li><a href="pytania/28.html">28. Metody szacowania kosztów oprogramowania</a></li>
+      <li><a href="pytania/29.html">29. Technologie tranzystorowe układów cyfrowych LSI/VLSI – TTL i CMOS</a></li>
+      <li><a href="pytania/30.html">30. Reprezentacja sygnałów w dziedzinie czasu i częstotliwości</a></li>
+    </ol>
+  </noscript>
+
+  <footer class="stopka">
+    <p>Każde pytanie to osobna strona na ok. 8–10 minut wypowiedzi: ściąga, omówienie podpunktów, schematy, wykresy i źródła w stylu IEEE.
+      Na stronie pytania: <kbd>←</kbd> <kbd>→</kbd> przechodzą do sąsiednich pytań, ⏱ uruchamia stoper 10 min, ◐ zmienia motyw.</p>
+    <p>Dla autorów: <a href="pytania/_szablon.html">szablon strony pytania</a> ·
+      <a href="pytania/_demo.html">strona demonstracyjna</a> (KaTeX, Mermaid, Chart.js, kod, animacja krokowa) ·
+      <a href="vendor/README.md">biblioteki offline</a>. Status opracowania zmienia się w <code>assets/js/pytania.js</code>.</p>
+  </footer>
+</main>
+
+<script src="assets/js/pytania.js"></script>
+<script src="assets/js/common.js"></script>
+</body>
+</html>

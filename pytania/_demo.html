@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strona demonstracyjna szablonu · Obrona</title>
+<script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<!-- Strona demonstracyjna: pokazuje każdy element szablonu w działaniu.
+     Treść jest tylko ilustracją formatu; nie jest opracowaniem żadnego pytania. -->
+<body data-strona="demo">
+<main class="uklad">
+<article class="tresc" id="tresc">
+
+  <header class="pytanie-naglowek">
+    <p class="pytanie-numer">Strona demonstracyjna</p>
+    <h1>Demonstracja elementów szablonu: wzory, diagramy, wykresy, kod i animacje.</h1>
+    <ol class="podpunkty" type="a">
+      <li><a href="#a">Wzory KaTeX i wykres Chart.js (przykład: próbkowanie sygnału).</a></li>
+      <li><a href="#b">Diagramy Mermaid: schemat blokowy i diagram stanów.</a></li>
+      <li><a href="#c">Kod z podświetlaniem składni, tabela i animacja krokowa (przykład: stos).</a></li>
+    </ol>
+    <div class="pytanie-meta" data-status="szkic"></div>
+  </header>
+
+  <section class="sciaga" id="sciaga">
+    <h2>Ściąga</h2>
+    <ol>
+      <li>Ściąga to 5–7 zdań, które trzeba powiedzieć, nawet gdy zabraknie czasu.</li>
+      <li>Twierdzenie o próbkowaniu: \( f_s > 2 f_{\max} \), inaczej pojawia się aliasing.</li>
+      <li>Przed przetwornikiem A/C stosuje się filtr antyaliasingowy (dolnoprzepustowy).</li>
+      <li>Stos działa według zasady LIFO: <code>push</code> i <code>pop</code> w czasie \(O(1)\).</li>
+      <li>Szablon <code>Stack&lt;T&gt;</code> daje jedną implementację dla dowolnego typu.</li>
+    </ol>
+  </section>
+
+  <section class="podpunkt" id="a">
+    <h2 data-krotko="a. KaTeX i Chart.js"><span class="litera">a.</span> Wzory KaTeX i wykres Chart.js</h2>
+    <p>Sygnał ciągły o paśmie ograniczonym do \( f_{\max} \) można odtworzyć bez błędu z próbek pobieranych
+      z częstotliwością \( f_s \), jeżeli spełniony jest warunek Nyquista <a class="cyt" href="#zr-shannon"></a>:</p>
+    <div class="wzor">$$ f_s > 2 f_{\max}, \qquad T_s = \frac{1}{f_s}. $$</div>
+    <p>Rekonstrukcja idealna polega na interpolacji próbek funkcją \( \operatorname{sinc} \)
+      <a class="cyt" href="#zr-oppenheim" data-str="rozdz. 4"></a>:</p>
+    <div class="wzor">$$ x(t) = \sum_{n=-\infty}^{\infty} x[n]\,\operatorname{sinc}\!\left(\frac{t - nT_s}{T_s}\right). $$</div>
+    <div class="ramka definicja">
+      <p><strong>Aliasing</strong> to nakładanie się powielonych widm sygnału spróbkowanego, gdy \( f_s \le 2 f_{\max} \).
+        Składowa \( f \) jest wtedy widoczna jako \( |f - k f_s| \) dla najbliższego całkowitego \( k \).</p>
+    </div>
+    <p>Wykres poniżej pokazuje sinusoidę 2 Hz i jej próbki. Suwak zmienia częstotliwość próbkowania.
+      Poniżej 4 Hz próbki układają się w sinusoidę o innej, pozornej częstotliwości.</p>
+    <figure class="rysunek">
+      <div class="wykres"><canvas id="wykres-probkowanie" role="img" aria-label="Sinusoida 2 Hz i jej próbki"></canvas></div>
+      <p class="nie-drukuj" data-nie-licz>
+        <label for="suwak-fs">Częstotliwość próbkowania \( f_s \): <strong id="wartosc-fs">10</strong> Hz</label><br>
+        <input type="range" id="suwak-fs" min="1" max="20" step="0.5" value="10" style="width: min(100%, 22rem)">
+      </p>
+      <figcaption>Próbkowanie sinusoidy \( f = 2 \) Hz. Wykres Chart.js zmienia kolory razem z motywem.</figcaption>
+    </figure>
+  </section>
+
+  <section class="podpunkt" id="b">
+    <h2 data-krotko="b. Diagramy Mermaid"><span class="litera">b.</span> Diagramy Mermaid</h2>
+    <p>Diagramy zapisuje się tekstem w elemencie <code>.mermaid</code>. Biblioteka rysuje je jako SVG
+      i rysuje ponownie po zmianie motywu. Typowy tor przetwarzania A/C i C/A wygląda tak:</p>
+    <figure class="rysunek">
+      <div class="mermaid">
+flowchart LR
+  A["x(t)"] --> B["Filtr<br>antyaliasingowy"]
+  B --> C["Przetwornik A/C<br>(próbkowanie, kwantyzacja)"]
+  C --> D["Przetwarzanie<br>cyfrowe"]
+  D --> E["Przetwornik C/A<br>+ filtr rekonstrukcyjny"]
+  E --> F["y(t)"]
+      </div>
+      <figcaption>Tor przetwarzania sygnału (schemat blokowy Mermaid) <a class="cyt" href="#zr-oppenheim"></a>.</figcaption>
+    </figure>
+    <p>Diagram stanów przydaje się m.in. przy cyklu życia aktywności w Androidzie albo automatach protokołów.
+      Tutaj prosty przykład dla stosu:</p>
+    <figure class="rysunek">
+      <div class="mermaid">
+stateDiagram-v2
+  direction LR
+  [*] --> Pusty
+  Pusty --> Niepusty: push(x)
+  Niepusty --> Niepusty: push(x) / pop() gdy rozmiar > 1
+  Niepusty --> Pusty: pop() gdy rozmiar = 1
+      </div>
+      <figcaption>Diagram stanów stosu (Mermaid, <code>stateDiagram-v2</code>).</figcaption>
+    </figure>
+  </section>
+
+  <section class="podpunkt" id="c">
+    <h2 data-krotko="c. Kod, tabela, animacja"><span class="litera">c.</span> Kod, tabela i animacja krokowa</h2>
+    <p>Szablon klasy pozwala napisać stos raz i używać go dla dowolnego typu elementu
+      <a class="cyt" href="#zr-stroustrup"></a>. Kompilator tworzy osobną instancję dla każdego użytego typu:</p>
+    <pre data-plik="stack.hpp"><code class="language-cpp">#include &lt;vector&gt;
+#include &lt;stdexcept&gt;
+
+template &lt;typename T&gt;
+class Stack {
+public:
+    void push(const T&amp; x) { data_.push_back(x); }      // zamortyzowane O(1)
+    T pop() {
+        if (data_.empty()) throw std::out_of_range("pusty stos");
+        T top = data_.back();
+        data_.pop_back();
+        return top;
+    }
+    bool empty() const { return data_.empty(); }
+private:
+    std::vector&lt;T&gt; data_;
+};
+
+Stack&lt;int&gt; s;      // instancja dla int
+s.push(10);</code></pre>
+    <p>Ten sam pomysł w Pythonie, dla porównania:</p>
+    <pre><code class="language-python">stos = []
+stos.append(10)    # push
+gora = stos.pop()  # pop, LIFO</code></pre>
+    <figure class="tabela">
+      <figcaption>Złożoność operacji dla wybranych struktur <a class="cyt" href="#zr-cormen"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Operacja</th><th>Tablica statyczna</th><th>Lista jednokierunkowa</th><th>Stos (na wektorze)</th></tr></thead>
+          <tbody>
+            <tr><td>Dostęp do i-tego elementu</td><td>\(O(1)\)</td><td>\(O(n)\)</td><td>nie dotyczy</td></tr>
+            <tr><td>Wstawienie na początku</td><td>\(O(n)\)</td><td>\(O(1)\)</td><td>nie dotyczy</td></tr>
+            <tr><td><code>push</code> / <code>pop</code></td><td>nie dotyczy</td><td>\(O(1)\)</td><td>\(O(1)\) zamortyzowane</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+    <p>Animację krokową steruje się przyciskami albo klawiszami <kbd>←</kbd> <kbd>→</kbd> po kliknięciu w rysunek.
+      Gdy system prosi o ograniczenie ruchu, przejścia są natychmiastowe.</p>
+    <figure class="rysunek" data-kroki data-interwal="1600">
+      <svg viewBox="0 0 360 230" width="360" role="img" aria-label="Animacja operacji push i pop na stosie">
+        <path class="s-linia" d="M110 20 V210 H250 V20" stroke-width="2"/>
+        <g data-od="2">
+          <rect class="s-pole" x="120" y="160" width="120" height="40" rx="4"/>
+          <text class="s-tekst" x="180" y="186" text-anchor="middle">10</text>
+        </g>
+        <g data-od="3">
+          <rect class="s-pole" x="120" y="115" width="120" height="40" rx="4"/>
+          <text class="s-tekst" x="180" y="141" text-anchor="middle">20</text>
+        </g>
+        <g data-od="4" data-do="4">
+          <rect class="s-akcent" x="120" y="70" width="120" height="40" rx="4"/>
+          <text class="s-tekst" x="180" y="96" text-anchor="middle">30</text>
+        </g>
+        <g data-tylko="5">
+          <text class="s-tekst" x="300" y="96" text-anchor="middle">30</text>
+          <path class="s-linia" d="M245 90 H280" stroke-width="2" marker-end="url(#grot)"/>
+        </g>
+        <g class="s-tekst" font-size="13">
+          <text data-tylko="1" x="40" y="205">top = —</text>
+          <text data-tylko="2" x="40" y="185">top →</text>
+          <text data-tylko="3 5" x="40" y="140">top →</text>
+          <text data-tylko="4" x="40" y="95">top →</text>
+        </g>
+        <defs><marker id="grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-tekst"/></marker></defs>
+      </svg>
+      <p class="krok-opis" data-krok="1">Pusty stos: wskaźnik wierzchołka nie wskazuje żadnego elementu.</p>
+      <p class="krok-opis" data-krok="2"><code>push(10)</code>: element trafia na wierzchołek.</p>
+      <p class="krok-opis" data-krok="3"><code>push(20)</code>: nowy wierzchołek, 10 jest pod spodem.</p>
+      <p class="krok-opis" data-krok="4"><code>push(30)</code>: wierzchołek to 30.</p>
+      <p class="krok-opis" data-krok="5"><code>pop()</code> zwraca 30: ostatni włożony wychodzi pierwszy (LIFO).</p>
+      <figcaption>Operacje <code>push</code> i <code>pop</code> na stosie (animacja krokowa, własne SVG).</figcaption>
+    </figure>
+  </section>
+
+  <section class="zrodla" id="zrodla">
+    <h2>Źródła</h2>
+    <ol class="bibliografia">
+      <li id="zr-shannon" data-rodzaj="artykuł">C. E. Shannon, „Communication in the presence of noise,” <i>Proceedings of the IRE</i>,
+        vol. 37, no. 1, pp. 10–21, Jan. 1949, doi: <a href="https://doi.org/10.1109/JRPROC.1949.232969">10.1109/JRPROC.1949.232969</a>.</li>
+      <li id="zr-oppenheim" data-rodzaj="podręcznik">A. V. Oppenheim and R. W. Schafer, <i>Discrete-Time Signal Processing</i>, 3rd ed.
+        Upper Saddle River, NJ, USA: Pearson, 2010, ISBN 978-0-13-198842-2.</li>
+      <li id="zr-stroustrup" data-rodzaj="podręcznik">B. Stroustrup, <i>The C++ Programming Language</i>, 4th ed.
+        Upper Saddle River, NJ, USA: Addison-Wesley, 2013, ISBN 978-0-321-56384-2.</li>
+      <li id="zr-cormen" data-rodzaj="podręcznik">T. H. Cormen, C. E. Leiserson, R. L. Rivest, and C. Stein, <i>Introduction to Algorithms</i>, 4th ed.
+        Cambridge, MA, USA: MIT Press, 2022, ISBN 978-0-262-04630-5.</li>
+    </ol>
+  </section>
+</article>
+</main>
+
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script src="../vendor/highlightjs/highlight.min.js"></script>
+<script src="../vendor/mermaid/mermaid.min.js"></script>
+<script src="../vendor/chartjs/chart.umd.min.js"></script>
+<script src="../assets/js/pytania.js"></script>
+<script src="../assets/js/common.js"></script>
+<script>
+  (function () {
+    var f = 2;                     // częstotliwość sinusoidy [Hz]
+    var suwak = document.getElementById("suwak-fs");
+    var etykieta = document.getElementById("wartosc-fs");
+
+    function sygnal() {
+      var pkt = [];
+      for (var i = 0; i <= 400; i++) { var t = i / 400; pkt.push({ x: t, y: Math.sin(2 * Math.PI * f * t) }); }
+      return pkt;
+    }
+    function probki(fs) {
+      var pkt = [];
+      for (var t = 0; t <= 1 + 1e-9; t += 1 / fs) pkt.push({ x: t, y: Math.sin(2 * Math.PI * f * t) });
+      return pkt;
+    }
+
+    var wykres = Obrona.wykres("wykres-probkowanie", function (k) {
+      return {
+        type: "scatter",
+        data: {
+          datasets: [
+            { type: "line", label: "x(t) = sin(2π·2t)", data: sygnal(), borderColor: k.seria[0], borderWidth: 2, pointRadius: 0, tension: 0 },
+            { type: "line", label: "próbki", data: probki(parseFloat(suwak.value)), borderColor: k.seria[1], backgroundColor: k.seria[1],
+              showLine: true, borderDash: [4, 4], borderWidth: 1, pointRadius: 4 }
+          ]
+        },
+        options: {
+          parsing: false,
+          scales: {
+            x: { type: "linear", min: 0, max: 1, title: { display: true, text: "t [s]" } },
+            y: { min: -1.2, max: 1.2, title: { display: true, text: "amplituda" } }
+          }
+        }
+      };
+    });
+
+    suwak.addEventListener("input", function () {
+      var fs = parseFloat(suwak.value);
+      etykieta.textContent = fs.toLocaleString("pl-PL");
+      var c = Chart.getChart("wykres-probkowanie");
+      c.data.datasets[1].data = probki(fs);
+      c.update("none");
+    });
+  })();
+</script>
+</body>
+</html>
