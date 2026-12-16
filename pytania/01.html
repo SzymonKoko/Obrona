@@ -148,7 +148,7 @@
     </figure>
 
     <h3>Konsekwencje wyboru</h3>
-    <p>Struktura dynamiczna dopasowuje się do danych, ale ma swoją cenę. Każdy węzeł listy przechowuje oprócz danych wskaźnik,
+    <p>Struktura dynamiczna dopasowuje się do danych, ale każdy węzeł listy przechowuje oprócz danych wskaźnik,
       który przy małych elementach, np. liczbach całkowitych, zajmuje więcej miejsca niż same dane. Węzły są rozrzucone po stercie,
       więc procesor gorzej wykorzystuje pamięć podręczną. Ta działa dzięki lokalności odwołań: przy przeglądaniu ciągłej tablicy
       kolejne elementy są już w tej samej linii cache <a class="cyt" href="#zr-hennessy"></a>.
@@ -165,16 +165,16 @@
     <p>Szablon (<i>template</i>) to przepis na klasę lub funkcję, w którym typ albo stała jest parametrem
       <a class="cyt" href="#zr-stroustrup" data-str="rozdz. 23–24"></a>. Algorytm lub strukturę danych piszemy raz,
       a kompilator dopasowuje ją do konkretnych typów. Parametr typowy deklaruje się jako <code>typename T</code>,
-      a nietypowy np. jako <code>std::size_t N</code>. Z tego drugiego korzysta <code>std::array&lt;T, N&gt;</code>, którego rozmiar jest częścią typu.</p>
+      a nietypowy np. jako <code>std::size_t N</code>.</p>
 
     <h3>Jak to działa</h3>
     <p>Sam szablon nie generuje kodu. Dopiero użycie <code>Stack&lt;int&gt;</code> powoduje <em>instancjonowanie</em>:
       kompilator podstawia <code>int</code> za <code>T</code>, sprawdza poprawność i tworzy osobną klasę
       <a class="cyt" href="#zr-vandevoorde" data-str="rozdz. 14"></a>. <code>Stack&lt;std::string&gt;</code> to już inna klasa z własnym kodem maszynowym.
-      W szablonach funkcji argumentów zwykle nie podaje się jawnie, bo kompilator dedukuje je z typów argumentów wywołania:
+      W szablonach funkcji kompilator sam dedukuje typ z argumentów wywołania:
       <code>std::max(2, 7)</code> to <code>std::max&lt;int&gt;</code>. Dla wybranych typów można też napisać specjalizację,
-      czyli osobną implementację <a class="cyt" href="#zr-stroustrup" data-str="rozdz. 25"></a>. Przykładem z biblioteki standardowej jest
-      <code>std::vector&lt;bool&gt;</code>, który przechowuje wartości po jednym bicie <a class="cyt" href="#zr-iso" data-str="rozdz. 22"></a>.</p>
+      czyli osobną implementację <a class="cyt" href="#zr-stroustrup" data-str="rozdz. 25"></a>. Przykładem jest
+      <code>std::vector&lt;bool&gt;</code>, przechowujący wartości po jednym bicie <a class="cyt" href="#zr-iso" data-str="rozdz. 22"></a>.</p>
     <p>Wszystko to dzieje się w czasie kompilacji, więc nie ma narzutu w czasie wykonania i nie trzeba rzutować wskaźników
       <code>void*</code>, jak przy uniwersalnych strukturach w C. Ceną jest dłuższa kompilacja, większy plik wynikowy,
       bo każda instancja to osobny kod, oraz to, że definicja szablonu musi być widoczna w miejscu użycia.
@@ -196,42 +196,33 @@ flowchart LR
 
     <h3>Zastosowanie w strukturach danych</h3>
     <p>Logika stosu, listy czy kolejki nie zależy od typu elementu, dlatego struktury danych są naturalnym miejscem dla szablonów.
-      Poniższy stos działa dla liczb, napisów i struktur opisujących pakiety, a próba włożenia elementu złego typu kończy się błędem kompilacji.
+      Stos piszemy raz jako klasę <code>Stack&lt;T&gt;</code> z operacjami <code>push</code>, <code>pop</code> i <code>top</code>,
+      która trzyma elementy np. w wektorze typu <code>T</code>. Ten sam kod obsługuje liczby, napisy czy pakiety,
+      a próba włożenia elementu złego typu kończy się błędem kompilacji.
       Na tej samej zasadzie zbudowana jest biblioteka standardowa (STL). Kontenery <code>vector</code>, <code>list</code>, <code>deque</code>
       czy <code>map</code> są szablonami klas, a algorytmy, np. <code>sort</code> i <code>find</code>, szablonami funkcji,
       które współpracują z kontenerami przez iteratory <a class="cyt" href="#zr-stroustrup" data-str="rozdz. 31"></a>.</p>
-    <pre data-plik="stack.hpp"><code class="language-cpp">#pragma once
-#include &lt;vector&gt;
-#include &lt;stdexcept&gt;
-#include &lt;utility&gt;
 
-template &lt;typename T&gt;              // T: dowolny typ elementu
-class Stack {
-public:
-    void push(const T&amp; x) { dane_.push_back(x); }        // zamortyzowane O(1)
-    void push(T&amp;&amp; x)      { dane_.push_back(std::move(x)); }
+    <figure class="tabela">
+      <figcaption>Parametry szablonów w strukturach omawianych w tym pytaniu
+        <a class="cyt" href="#zr-stroustrup" data-str="rozdz. 23–24"></a>, <a class="cyt" href="#zr-iso" data-str="rozdz. 22"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Szablon</th><th>Parametry</th><th>Co daje parametryzacja</th></tr></thead>
+          <tbody>
+            <tr><td><code>Stack&lt;T&gt;</code></td><td>typ elementu</td><td>jedna implementacja stosu dla dowolnego typu, kontrola typów w czasie kompilacji</td></tr>
+            <tr><td><code>List&lt;T&gt;</code></td><td>typ elementu</td><td>węzeł przechowuje wartość typu <code>T</code> i wskaźnik na następny węzeł</td></tr>
+            <tr><td><code>std::array&lt;T,&nbsp;N&gt;</code></td><td>typ elementu i rozmiar (parametr nietypowy)</td><td>rozmiar jest częścią typu, więc to struktura statyczna</td></tr>
+            <tr><td><code>RingQueue&lt;T,&nbsp;N&gt;</code></td><td>typ elementu i pojemność</td><td>bufor cykliczny z punktu d bez alokacji w czasie działania</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
 
-    T pop() {                                            // O(1)
-        if (dane_.empty()) throw std::out_of_range("pop() na pustym stosie");
-        T wierzch = std::move(dane_.back());
-        dane_.pop_back();
-        return wierzch;
-    }
-    const T&amp; top() const { return dane_.back(); }        // warunek: !empty()
-    bool empty() const { return dane_.empty(); }
-    std::size_t size() const { return dane_.size(); }
-
-private:
-    std::vector&lt;T&gt; dane_;          // pamięć na stercie, zwalniana automatycznie (RAII)
-};</code></pre>
-    <pre data-plik="main.cpp (fragment)"><code class="language-cpp">Stack&lt;int&gt; s;                  // instancja Stack&lt;int&gt;
-s.push(10); s.push(20); s.push(30);
-int x = s.pop();               // 30: ostatni włożony
-Stack&lt;std::string&gt; t;          // ta sama implementacja, inny typ
-t.push("undo");</code></pre>
     <p>C++20 dodał <em>concepts</em>, czyli nazwane wymagania wobec parametrów szablonu, sprawdzane przed instancjonowaniem
-      <a class="cyt" href="#zr-iso" data-str="rozdz. 13, 18"></a>. Kolejka z punktu d wymaga na przykład, żeby typ elementu miał konstruktor domyślny.
-      Dla typu, który go nie ma, kompilator zgłasza wprost niespełnione ograniczenie, zamiast długiego błędu z wnętrza szablonu.</p>
+      <a class="cyt" href="#zr-iso" data-str="rozdz. 13, 18"></a>. Bufor cykliczny z punktu d może na przykład wymagać, żeby element dało się utworzyć bez argumentów,
+      bo tablica od razu zawiera wszystkie \(N\) elementów. Dla innego typu kompilator zgłasza wprost niespełnione ograniczenie
+      zamiast długiego błędu z wnętrza szablonu.</p>
   </section>
 
   <!-- ===================================================================== -->
@@ -243,8 +234,8 @@ t.push("undo");</code></pre>
       a ostatni ma <code>next == nullptr</code>. Sama lista pamięta tylko wskaźnik na pierwszy węzeł, czyli głowę (<code>head</code>)
       <a class="cyt" href="#zr-cormen"></a>, <a class="cyt" href="#zr-knuth" data-str="rozdz. 2.2"></a>.</p>
     <p>Do elementów dochodzi się tylko po kolei od głowy, dlatego wyszukiwanie i dostęp do i-tego elementu kosztują \(O(n)\).
-      Wstawienie lub usunięcie za węzłem, na który mamy już wskaźnik, wymaga za to przepięcia dwóch wskaźników i trwa \(O(1)\),
-      niezależnie od długości listy. Przy wstawianiu liczy się kolejność: najpierw nowy węzeł przejmuje <code>next</code> poprzednika,
+      Wstawienie lub usunięcie za węzłem, na który mamy już wskaźnik, wymaga za to przepięcia dwóch wskaźników i trwa \(O(1)\).
+      Przy wstawianiu liczy się kolejność: najpierw nowy węzeł przejmuje <code>next</code> poprzednika,
       a dopiero potem poprzednik zaczyna wskazywać na nowy węzeł. Odwrotna kolejność zgubiłaby resztę listy.</p>
 
     <figure class="rysunek" data-kroki data-interwal="2200">
@@ -285,63 +276,16 @@ t.push("undo");</code></pre>
         <path class="s-strzalka akcent" data-od="6" d="M100 88 C 100 190, 240 200, 316 188" marker-end="url(#p2-grot-a)"/>
       </svg></div>
       <p class="krok-opis" data-krok="1">Lista A → B → D. Chcemy wstawić C za B, a potem usunąć B.</p>
-      <p class="krok-opis" data-krok="2"><code>Node* c = new Node{C, ...}</code>: nowy węzeł powstaje na stercie, jeszcze niepodłączony.</p>
-      <p class="krok-opis" data-krok="3"><code>c-&gt;next = b-&gt;next</code>: C wskazuje na D. Lista jeszcze się nie zmieniła.</p>
-      <p class="krok-opis" data-krok="4"><code>b-&gt;next = c</code>: B wskazuje na C. Wstawienie gotowe w \(O(1)\).</p>
+      <p class="krok-opis" data-krok="2">Operator <code>new</code> tworzy na stercie nowy węzeł C. Nie jest jeszcze podłączony do listy.</p>
+      <p class="krok-opis" data-krok="3">C przejmuje wskaźnik <code>next</code> węzła B, więc wskazuje na D. Lista jeszcze się nie zmieniła.</p>
+      <p class="krok-opis" data-krok="4">Wskaźnik <code>next</code> węzła B przepinamy na C. Wstawienie gotowe w \(O(1)\).</p>
       <p class="krok-opis" data-krok="5">Lista A → B → C → D. Gdyby zamienić kroki 3 i 4, adres D zostałby nadpisany i reszta listy by zginęła.</p>
-      <p class="krok-opis" data-krok="6">Usuwanie B: <code>stary = a-&gt;next; a-&gt;next = stary-&gt;next</code>. A omija B i wskazuje na C.</p>
-      <p class="krok-opis" data-krok="7"><code>delete stary</code>: pamięć B wraca na stertę. Lista A → C → D.</p>
+      <p class="krok-opis" data-krok="6">Usuwanie B: wskaźnik <code>next</code> węzła A przepinamy na następnika B, czyli C. A omija B.</p>
+      <p class="krok-opis" data-krok="7">Operator <code>delete</code> zwalnia pamięć B. Lista A → C → D.</p>
       <figcaption>Wstawianie i usuwanie węzła w liście jednokierunkowej: przepinanie wskaźników krok po kroku
         <a class="cyt" href="#zr-cormen"></a>.</figcaption>
     </figure>
 
-    <pre data-plik="list.hpp"><code class="language-cpp">#pragma once
-#include &lt;cstddef&gt;
-
-template &lt;typename T&gt;
-class List {                       // lista jednokierunkowa
-    struct Node {
-        T     dane;
-        Node* next;                // nullptr = koniec listy
-    };
-    Node*       head_ = nullptr;
-    std::size_t size_ = 0;
-
-public:
-    List() = default;
-    List(const List&amp;) = delete;              // dla prostoty: bez kopiowania
-    List&amp; operator=(const List&amp;) = delete;
-    ~List() { while (head_) pop_front(); }   // zwalnia wszystkie węzły
-
-    void push_front(const T&amp; x) {            // O(1)
-        head_ = new Node{x, head_};
-        ++size_;
-    }
-    void insert_after(Node* p, const T&amp; x) { // O(1), p != nullptr
-        p-&gt;next = new Node{x, p-&gt;next};
-        ++size_;
-    }
-    void erase_after(Node* p) {              // O(1), usuwa następnik p
-        Node* stary = p-&gt;next;
-        if (!stary) return;
-        p-&gt;next = stary-&gt;next;               // przepięcie wskaźnika
-        delete stary;
-        --size_;
-    }
-    void pop_front() {                       // O(1), warunek: !empty()
-        Node* stary = head_;
-        head_ = head_-&gt;next;
-        delete stary;
-        --size_;
-    }
-    Node* find(const T&amp; x) const {           // O(n): przejście od głowy
-        for (Node* p = head_; p; p = p-&gt;next)
-            if (p-&gt;dane == x) return p;
-        return nullptr;
-    }
-    bool empty() const { return head_ == nullptr; }
-    std::size_t size() const { return size_; }
-};</code></pre>
 
     <h3>Tablica statyczna</h3>
     <p>Tablica to ciągły blok \(n\) elementów tego samego typu. Adres i-tego elementu wynika z prostego wzoru,
@@ -464,7 +408,7 @@ public:
           <text class="s-tekst" data-tylko="3" x="70" y="26">count = 2</text>
           <text class="s-tekst" data-tylko="4" x="70" y="26">count = 4</text>
           <text class="s-tekst" data-tylko="5" x="70" y="26">count = 5</text>
-          <text class="s-tekst" data-tylko="6" x="70" y="26">count = 6 (pełny), enqueue(I) → false</text>
+          <text class="s-tekst" data-tylko="6" x="70" y="26">count = 6 (pełny), I się nie zmieści</text>
           <text class="s-tekst" data-tylko="7" x="70" y="26">count = 5</text>
         </g>
         <g font-size="18">
@@ -504,51 +448,18 @@ public:
       <p class="krok-opis" data-krok="3"><code>dequeue</code> dwa razy zwraca A i B, czyli najstarsze elementy. <code>head = 2</code>.</p>
       <p class="krok-opis" data-krok="4"><code>enqueue</code> E, F zapełnia komórki 4 i 5. <code>tail = (2 + 4) mod 6 = 0</code>: indeks się zawija.</p>
       <p class="krok-opis" data-krok="5"><code>enqueue</code> G trafia do komórki 0, zwolnionej wcześniej przez A.</p>
-      <p class="krok-opis" data-krok="6"><code>enqueue</code> H zapełnia bufor. Kolejne <code>enqueue(I)</code> zwraca <code>false</code>: bufor pełny, nic nie zostaje nadpisane.</p>
+      <p class="krok-opis" data-krok="6"><code>enqueue</code> H zapełnia bufor. Próba dodania I się nie udaje: bufor jest pełny, więc nic nie zostaje nadpisane.</p>
       <p class="krok-opis" data-krok="7"><code>dequeue</code> zwraca C. <code>head = 3</code>, zwolniło się jedno miejsce.</p>
       <figcaption>Operacje <code>enqueue</code> i <code>dequeue</code> w buforze cyklicznym o pojemności 6: kolejność FIFO bez przesuwania danych
         <a class="cyt" href="#zr-knuth" data-str="rozdz. 2.2"></a>.</figcaption>
     </figure>
 
     <p>Nie ma tu żadnej alokacji w czasie działania, a obie operacje trwają \(O(1)\). Trzeba tylko obsłużyć pełny bufor.
-      Kolejkę bez limitu robi się na liście ze wskaźnikami na początek i koniec. Poniższa implementacja łączy oba wątki pytania:
-      jest strukturą statyczną i szablonem z parametrem nietypowym <code>N</code> oraz ograniczeniami C++20.
+      Kolejkę bez limitu robi się na liście ze wskaźnikami na początek i koniec. Bufor cykliczny łączy oba wątki pytania:
+      to struktura statyczna zapisana jako szablon <code>RingQueue&lt;T, N&gt;</code> z typem elementu i pojemnością jako parametrami.
       Biblioteka standardowa udostępnia też gotowe <code>std::stack</code> i <code>std::queue</code>. Są to adaptery kontenerów:
       domyślnie przechowują dane w <code>std::deque</code> i udostępniają tylko operacje stosu lub kolejki
       <a class="cyt" href="#zr-iso" data-str="rozdz. 22.6"></a>.</p>
-    <pre data-plik="ring_queue.hpp"><code class="language-cpp">#pragma once
-#include &lt;array&gt;
-#include &lt;concepts&gt;
-#include &lt;cstddef&gt;
-#include &lt;optional&gt;
-#include &lt;utility&gt;
-
-template &lt;typename T, std::size_t N&gt;         // N: parametr nietypowy (pojemność)
-    requires std::default_initializable&lt;T&gt; &amp;&amp; std::movable&lt;T&gt;   // C++20 concepts
-class RingQueue {                            // kolejka FIFO na buforze cyklicznym
-    std::array&lt;T, N&gt; buf_{};                 // stały blok pamięci, bez new/delete
-    std::size_t head_ = 0;                   // indeks najstarszego elementu
-    std::size_t count_ = 0;
-
-public:
-    bool enqueue(T x) {                      // O(1); false = bufor pełny
-        if (count_ == N) return false;
-        buf_[(head_ + count_) % N] = std::move(x);
-        ++count_;
-        return true;
-    }
-    std::optional&lt;T&gt; dequeue() {             // O(1); brak wartości = pusta
-        if (count_ == 0) return std::nullopt;
-        T x = std::move(buf_[head_]);
-        head_ = (head_ + 1) % N;
-        --count_;
-        return x;
-    }
-    bool empty() const { return count_ == 0; }
-    bool full() const { return count_ == N; }
-};
-
-// Użycie: RingQueue&lt;std::uint8_t, 16&gt; rx;  // np. bufor odbiorczy UART</code></pre>
   </section>
 
   <section class="zrodla" id="zrodla">
