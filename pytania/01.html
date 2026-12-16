@@ -7,6 +7,22 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-pusty { fill: var(--tlo-2); stroke: var(--tekst-3); stroke-dasharray: 4 3; }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg text.s-kod, svg .s-kod text { font-family: var(--font-kod); }
+  /* Na wąskim ekranie schematy przewijają się w poziomie zamiast maleć do nieczytelnego rozmiaru. */
+  .svg-przewijany { overflow-x: auto; }
+  .svg-przewijany > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  @media (max-width: 40rem) { .svg-przewijany > svg { max-width: none; width: 34rem; } }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="1">
 <main class="uklad">
@@ -26,34 +42,534 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Struktura statyczna ma rozmiar ustalony w czasie kompilacji (<code>T a[N]</code>, <code>std::array</code>, rekord).
+        Dynamiczna rośnie i maleje w czasie działania programu, a jej elementy leżą na stercie (lista, drzewo, graf, <code>std::vector</code>).</li>
+      <li>Tablica to ciągły blok pamięci: dostęp do <code>a[i]</code> w \(O(1)\) z wzoru na adres, ale wstawienie w środek wymaga przesunięcia elementów, czyli \(O(n)\).</li>
+      <li>Lista jednokierunkowa: węzeł = dane + wskaźnik <code>next</code>. Wstawianie i usuwanie za znanym węzłem w \(O(1)\),
+        dostęp do i-tego elementu i wyszukiwanie w \(O(n)\). Kosztem jest pamięć na wskaźniki i słabsza lokalność cache.</li>
+      <li>Szablon to przepis na klasę lub funkcję z typem jako parametrem. Kompilator tworzy osobną instancję dla każdego użytego typu,
+        więc typy są sprawdzane przy kompilacji i nie ma narzutu w czasie działania.</li>
+      <li>Dzięki szablonom jedna implementacja <code>Stack&lt;T&gt;</code> czy <code>List&lt;T&gt;</code> działa dla dowolnego typu. Tak zbudowana jest STL,
+        a C++20 <em>concepts</em> opisują wymagania wobec parametru szablonu.</li>
+      <li>Stos (LIFO): stos wywołań funkcji, cofanie operacji, sprawdzanie nawiasów, DFS.
+        Kolejka (FIFO): bufor UART (do 16 bajtów w układzie TL16C550D), pakiety czekające na wysłanie, BFS; zwykle jako bufor cykliczny.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Wyjaśnij różnicę pomiędzy strukturami danych statycznymi i dynamicznymi. Podaj przykłady.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Statyczne a dynamiczne"><span class="litera">a.</span> Wyjaśnij różnicę pomiędzy strukturami danych statycznymi i dynamicznymi. Podaj przykłady.</h2>
+
+    <h3>Kryterium podziału</h3>
+    <p>Podział wynika z dwóch pytań: kiedy ustala się rozmiar struktury i gdzie leży jej pamięć.
+      Struktura statyczna ma rozmiar i układ znane już w czasie kompilacji i nie zmieniają się one w trakcie działania programu.
+      Struktura dynamiczna zmienia rozmiar w czasie wykonania. Jej elementy są tworzone i usuwane na bieżąco,
+      a powiązania między nimi zapisuje się za pomocą wskaźników <a class="cyt" href="#zr-wirth"></a>.</p>
+    <div class="ramka definicja">
+      <p><strong>Struktura statyczna</strong>: liczba elementów i zajmowana pamięć są stałe przez cały czas jej istnienia.
+        <strong>Struktura dynamiczna</strong>: liczba elementów zmienia się w czasie działania programu, a pamięć jest przydzielana i zwalniana na żądanie.</p>
+    </div>
+    <p>W C++ przekłada się to na rodzaj pamięci. Zmienne lokalne, w tym tablice o stałym rozmiarze, trafiają do ramki funkcji na stosie programu,
+      a zmienne globalne do obszaru statycznego. Pamięć dynamiczną przydziela operator <code>new</code> na stercie
+      (w terminologii C++: <i>free store</i>), a zwalnia ją <code>delete</code> <a class="cyt" href="#zr-stroustrup"></a>.</p>
+
+    <h3>Przykłady</h3>
+    <p>Statyczne: tablica <code>int a[100]</code>, <code>std::array&lt;T, N&gt;</code>, struktura (rekord) o stałym zestawie pól.
+      Dynamiczne: lista jedno- i dwukierunkowa, drzewo poszukiwań binarnych, graf zapisany listami sąsiedztwa, a także <code>std::vector</code>.</p>
+    <p>Wektor to przypadek pośredni. Elementy leżą w jednym ciągłym bloku, jak w tablicy, ale gdy brakuje miejsca,
+      wektor przydziela większy blok i kopiuje do niego dane. Pojemność rośnie geometrycznie, np. dwukrotnie,
+      więc przy \(n\) wstawieniach łączny koszt \(T(n)\), czyli zapisy i kopiowania, jest mniejszy niż \(3n\).
+      Pojedyncze <code>push_back</code> kosztuje zatem zamortyzowane \(O(1)\) <a class="cyt" href="#zr-cormen"></a>:</p>
+    <div class="wzor">$$ T(n) \;\le\; n + \sum_{k=0}^{\lfloor \log_2 n \rfloor} 2^k \;<\; 3n. $$</div>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 300" width="640" role="img" aria-label="Schemat pamięci: na stosie programu tablica int a[5], obiekt wektora i wskaźnik head; na stercie ciągły bufor wektora i rozrzucone węzły listy połączone wskaźnikami">
+        <defs><marker id="p1-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+        <rect class="s-ramka" x="8" y="28" width="262" height="264" rx="8"/>
+        <rect class="s-ramka" x="290" y="28" width="342" height="264" rx="8"/>
+        <text class="s-tekst" x="139" y="19" text-anchor="middle" font-size="14" font-weight="600">Stos programu (ramka funkcji)</text>
+        <text class="s-tekst" x="461" y="19" text-anchor="middle" font-size="14" font-weight="600">Sterta (free store)</text>
+
+        <!-- tablica statyczna -->
+        <text class="s-tekst s-kod" x="24" y="58" font-size="13">int a[5]</text>
+        <g font-size="15">
+          <rect class="s-pole" x="24" y="66" width="44" height="34"/><text class="s-tekst" x="46" y="89" text-anchor="middle">7</text>
+          <rect class="s-pole" x="68" y="66" width="44" height="34"/><text class="s-tekst" x="90" y="89" text-anchor="middle">2</text>
+          <rect class="s-pole" x="112" y="66" width="44" height="34"/><text class="s-tekst" x="134" y="89" text-anchor="middle">9</text>
+          <rect class="s-pole" x="156" y="66" width="44" height="34"/><text class="s-tekst" x="178" y="89" text-anchor="middle">4</text>
+          <rect class="s-pole" x="200" y="66" width="44" height="34"/><text class="s-tekst" x="222" y="89" text-anchor="middle">1</text>
+        </g>
+        <text class="s-slaby" x="134" y="118" text-anchor="middle" font-size="12">ciągły blok, rozmiar znany przy kompilacji</text>
+
+        <!-- obiekt wektora -->
+        <text class="s-tekst s-kod" x="24" y="148" font-size="13">std::vector&lt;int&gt; v</text>
+        <g font-size="13">
+          <rect class="s-pole" x="24" y="156" width="80" height="34"/><text class="s-tekst" x="64" y="178" text-anchor="middle">size = 4</text>
+          <rect class="s-pole" x="104" y="156" width="80" height="34"/><text class="s-tekst" x="144" y="178" text-anchor="middle">cap = 8</text>
+          <rect class="s-pole" x="184" y="156" width="60" height="34"/><text class="s-tekst" x="214" y="178" text-anchor="middle">ptr</text>
+        </g>
+        <path class="s-strzalka" d="M244 173 C 280 173, 280 84, 306 84" marker-end="url(#p1-grot)"/>
+
+        <!-- wskaźnik na głowę listy -->
+        <text class="s-tekst s-kod" x="24" y="230" font-size="13">Node* head</text>
+        <rect class="s-pole" x="24" y="238" width="80" height="34"/><text class="s-tekst" x="64" y="260" text-anchor="middle" font-size="13">head</text>
+        <path class="s-strzalka" d="M104 255 C 200 255, 250 216, 316 216" marker-end="url(#p1-grot)"/>
+
+        <!-- bufor wektora -->
+        <text class="s-slaby" x="310" y="58" font-size="12">bufor wektora: ciągły blok, cap = 8</text>
+        <g font-size="15">
+          <rect class="s-pole" x="310" y="66" width="36" height="34"/><text class="s-tekst" x="328" y="89" text-anchor="middle">5</text>
+          <rect class="s-pole" x="346" y="66" width="36" height="34"/><text class="s-tekst" x="364" y="89" text-anchor="middle">8</text>
+          <rect class="s-pole" x="382" y="66" width="36" height="34"/><text class="s-tekst" x="400" y="89" text-anchor="middle">1</text>
+          <rect class="s-pole" x="418" y="66" width="36" height="34"/><text class="s-tekst" x="436" y="89" text-anchor="middle">6</text>
+          <rect class="s-pusty" x="454" y="66" width="36" height="34"/>
+          <rect class="s-pusty" x="490" y="66" width="36" height="34"/>
+          <rect class="s-pusty" x="526" y="66" width="36" height="34"/>
+          <rect class="s-pusty" x="562" y="66" width="36" height="34"/>
+        </g>
+        <text class="s-slaby" x="454" y="118" font-size="12">wolna pojemność</text>
+
+        <!-- węzły listy -->
+        <text class="s-slaby" x="310" y="140" font-size="12">węzły listy w dowolnych miejscach</text>
+        <g font-size="15">
+          <rect class="s-pole" x="318" y="199" width="56" height="34"/><text class="s-tekst" x="346" y="222" text-anchor="middle">3</text>
+          <rect class="s-pole" x="374" y="199" width="40" height="34"/><circle class="s-tekst" cx="394" cy="216" r="4"/>
+          <rect class="s-pole" x="510" y="149" width="56" height="34"/><text class="s-tekst" x="538" y="172" text-anchor="middle">8</text>
+          <rect class="s-pole" x="566" y="149" width="40" height="34"/><circle class="s-tekst" cx="586" cy="166" r="4"/>
+          <rect class="s-pole" x="440" y="247" width="56" height="34"/><text class="s-tekst" x="468" y="270" text-anchor="middle">5</text>
+          <rect class="s-pole" x="496" y="247" width="40" height="34"/><text class="s-tekst" x="516" y="270" text-anchor="middle">∅</text>
+        </g>
+        <path class="s-strzalka" d="M394 216 C 450 216, 460 166, 506 166" marker-end="url(#p1-grot)"/>
+        <path class="s-strzalka" d="M586 166 C 600 230, 580 264, 540 264" marker-end="url(#p1-grot)"/>
+        <text class="s-slaby" x="310" y="282" font-size="12">∅ = nullptr (koniec listy)</text>
+      </svg></div>
+      <figcaption>Rozmieszczenie danych w pamięci: tablica statyczna i obiekt wektora w ramce funkcji, bufor wektora i węzły listy na stercie
+        <a class="cyt" href="#zr-stroustrup"></a>.</figcaption>
+    </figure>
+
+    <h3>Konsekwencje wyboru</h3>
+    <p>Struktura dynamiczna dopasowuje się do danych, ale ma swoją cenę. Każdy węzeł listy przechowuje oprócz danych wskaźnik,
+      który przy małych elementach, np. liczbach całkowitych, zajmuje więcej miejsca niż same dane. Węzły są rozrzucone po stercie,
+      więc procesor gorzej wykorzystuje pamięć podręczną. Ta działa dzięki lokalności odwołań: przy przeglądaniu ciągłej tablicy
+      kolejne elementy są już w tej samej linii cache <a class="cyt" href="#zr-hennessy"></a>.
+      Częste przydzielanie i zwalnianie małych bloków sprzyja fragmentacji sterty, a zapomniane <code>delete</code> to wyciek pamięci.
+      W nowoczesnym C++ ten ostatni problem rozwiązuje technika RAII: zasób zwalnia destruktor obiektu, który go posiada,
+      np. <code>std::vector</code> albo <code>std::unique_ptr</code> <a class="cyt" href="#zr-stroustrup"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Jak działają szablony w C++ i do czego mogą być wykorzystane przy implementacji struktur danych?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Szablony w C++"><span class="litera">b.</span> Jak działają szablony w C++ i do czego mogą być wykorzystane przy implementacji struktur danych?</h2>
+
+    <h3>Programowanie generyczne</h3>
+    <p>Szablon (<i>template</i>) to przepis na klasę lub funkcję, w którym typ albo stała jest parametrem
+      <a class="cyt" href="#zr-stroustrup" data-str="rozdz. 23–24"></a>. Algorytm lub strukturę danych piszemy raz,
+      a kompilator dopasowuje ją do konkretnych typów. Parametr typowy deklaruje się jako <code>typename T</code>,
+      a nietypowy np. jako <code>std::size_t N</code>. Z tego drugiego korzysta <code>std::array&lt;T, N&gt;</code>, którego rozmiar jest częścią typu.</p>
+
+    <h3>Jak to działa</h3>
+    <p>Sam szablon nie generuje kodu. Dopiero użycie <code>Stack&lt;int&gt;</code> powoduje <em>instancjonowanie</em>:
+      kompilator podstawia <code>int</code> za <code>T</code>, sprawdza poprawność i tworzy osobną klasę
+      <a class="cyt" href="#zr-vandevoorde" data-str="rozdz. 14"></a>. <code>Stack&lt;std::string&gt;</code> to już inna klasa z własnym kodem maszynowym.
+      W szablonach funkcji argumentów zwykle nie podaje się jawnie, bo kompilator dedukuje je z typów argumentów wywołania:
+      <code>std::max(2, 7)</code> to <code>std::max&lt;int&gt;</code>. Dla wybranych typów można też napisać specjalizację,
+      czyli osobną implementację <a class="cyt" href="#zr-stroustrup" data-str="rozdz. 25"></a>. Przykładem z biblioteki standardowej jest
+      <code>std::vector&lt;bool&gt;</code>, który przechowuje wartości po jednym bicie <a class="cyt" href="#zr-iso" data-str="rozdz. 22"></a>.</p>
+    <p>Wszystko to dzieje się w czasie kompilacji, więc nie ma narzutu w czasie wykonania i nie trzeba rzutować wskaźników
+      <code>void*</code>, jak przy uniwersalnych strukturach w C. Ceną jest dłuższa kompilacja, większy plik wynikowy,
+      bo każda instancja to osobny kod, oraz to, że definicja szablonu musi być widoczna w miejscu użycia.
+      Dlatego szablony umieszcza się zwykle w plikach nagłówkowych <a class="cyt" href="#zr-vandevoorde"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+flowchart LR
+  S["template #lt;typename T#gt;<br>class Stack"] -- "T = int" --> I1["Stack#lt;int#gt;"]
+  S -- "T = std::string" --> I2["Stack#lt;std::string#gt;"]
+  S -- "T = Pakiet" --> I3["Stack#lt;Pakiet#gt;"]
+  I1 --> K1["kod maszynowy 1"]
+  I2 --> K2["kod maszynowy 2"]
+  I3 --> K3["kod maszynowy 3"]
+      </div>
+      <figcaption>Instancjonowanie szablonu: z jednego kodu źródłowego kompilator tworzy osobną klasę dla każdego użytego typu
+        <a class="cyt" href="#zr-vandevoorde" data-str="rozdz. 14"></a>.</figcaption>
+    </figure>
+
+    <h3>Zastosowanie w strukturach danych</h3>
+    <p>Logika stosu, listy czy kolejki nie zależy od typu elementu, dlatego struktury danych są naturalnym miejscem dla szablonów.
+      Poniższy stos działa dla liczb, napisów i struktur opisujących pakiety, a próba włożenia elementu złego typu kończy się błędem kompilacji.
+      Na tej samej zasadzie zbudowana jest biblioteka standardowa (STL). Kontenery <code>vector</code>, <code>list</code>, <code>deque</code>
+      czy <code>map</code> są szablonami klas, a algorytmy, np. <code>sort</code> i <code>find</code>, szablonami funkcji,
+      które współpracują z kontenerami przez iteratory <a class="cyt" href="#zr-stroustrup" data-str="rozdz. 31"></a>.</p>
+    <pre data-plik="stack.hpp"><code class="language-cpp">#pragma once
+#include &lt;vector&gt;
+#include &lt;stdexcept&gt;
+#include &lt;utility&gt;
+
+template &lt;typename T&gt;              // T: dowolny typ elementu
+class Stack {
+public:
+    void push(const T&amp; x) { dane_.push_back(x); }        // zamortyzowane O(1)
+    void push(T&amp;&amp; x)      { dane_.push_back(std::move(x)); }
+
+    T pop() {                                            // O(1)
+        if (dane_.empty()) throw std::out_of_range("pop() na pustym stosie");
+        T wierzch = std::move(dane_.back());
+        dane_.pop_back();
+        return wierzch;
+    }
+    const T&amp; top() const { return dane_.back(); }        // warunek: !empty()
+    bool empty() const { return dane_.empty(); }
+    std::size_t size() const { return dane_.size(); }
+
+private:
+    std::vector&lt;T&gt; dane_;          // pamięć na stercie, zwalniana automatycznie (RAII)
+};</code></pre>
+    <pre data-plik="main.cpp (fragment)"><code class="language-cpp">Stack&lt;int&gt; s;                  // instancja Stack&lt;int&gt;
+s.push(10); s.push(20); s.push(30);
+int x = s.pop();               // 30: ostatni włożony
+Stack&lt;std::string&gt; t;          // ta sama implementacja, inny typ
+t.push("undo");</code></pre>
+    <p>C++20 dodał <em>concepts</em>, czyli nazwane wymagania wobec parametrów szablonu, sprawdzane przed instancjonowaniem
+      <a class="cyt" href="#zr-iso" data-str="rozdz. 13, 18"></a>. Kolejka z punktu d wymaga na przykład, żeby typ elementu miał konstruktor domyślny.
+      Dla typu, który go nie ma, kompilator zgłasza wprost niespełnione ograniczenie, zamiast długiego błędu z wnętrza szablonu.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Omów zasadę działania listy jednokierunkowej i porównaj ją z tablicą statyczną.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Lista a tablica"><span class="litera">c.</span> Omów zasadę działania listy jednokierunkowej i porównaj ją z tablicą statyczną.</h2>
+
+    <h3>Zasada działania listy jednokierunkowej</h3>
+    <p>Lista jednokierunkowa składa się z węzłów. Każdy węzeł przechowuje dane i wskaźnik <code>next</code> na następny węzeł,
+      a ostatni ma <code>next == nullptr</code>. Sama lista pamięta tylko wskaźnik na pierwszy węzeł, czyli głowę (<code>head</code>)
+      <a class="cyt" href="#zr-cormen"></a>, <a class="cyt" href="#zr-knuth" data-str="rozdz. 2.2"></a>.</p>
+    <p>Do elementów dochodzi się tylko po kolei od głowy, dlatego wyszukiwanie i dostęp do i-tego elementu kosztują \(O(n)\).
+      Wstawienie lub usunięcie za węzłem, na który mamy już wskaźnik, wymaga za to przepięcia dwóch wskaźników i trwa \(O(1)\),
+      niezależnie od długości listy. Przy wstawianiu liczy się kolejność: najpierw nowy węzeł przejmuje <code>next</code> poprzednika,
+      a dopiero potem poprzednik zaczyna wskazywać na nowy węzeł. Odwrotna kolejność zgubiłaby resztę listy.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2200">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 230" width="640" role="img" aria-label="Animacja: wstawienie węzła C między B i D, a potem usunięcie węzła B z listy jednokierunkowej">
+        <defs>
+          <marker id="p2-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p2-grot-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+        </defs>
+        <text class="s-tekst s-kod" x="20" y="40" font-size="13">head</text>
+        <path class="s-strzalka" d="M40 46 V 66" marker-end="url(#p2-grot)"/>
+        <g font-size="16">
+          <!-- A -->
+          <rect class="s-pole" x="20" y="70" width="60" height="36"/><text class="s-tekst" x="50" y="94" text-anchor="middle">A</text>
+          <rect class="s-pole" x="80" y="70" width="40" height="36"/><circle class="s-tekst" cx="100" cy="88" r="4"/>
+          <!-- B (usuwany w kroku 7) -->
+          <g data-do="6" data-podswietl="6">
+            <rect class="s-pole" x="170" y="70" width="60" height="36"/><text class="s-tekst" x="200" y="94" text-anchor="middle">B</text>
+            <rect class="s-pole" x="230" y="70" width="40" height="36"/><circle class="s-tekst" cx="250" cy="88" r="4"/>
+          </g>
+          <!-- D -->
+          <rect class="s-pole" x="490" y="70" width="60" height="36"/><text class="s-tekst" x="520" y="94" text-anchor="middle">D</text>
+          <rect class="s-pole" x="550" y="70" width="40" height="36"/><text class="s-tekst" x="570" y="94" text-anchor="middle">∅</text>
+          <!-- C (nowy węzeł) -->
+          <g data-od="2" data-podswietl="2">
+            <rect class="s-akcent" x="320" y="160" width="60" height="36"/><text class="s-tekst" x="350" y="184" text-anchor="middle">C</text>
+            <rect class="s-akcent" x="380" y="160" width="40" height="36"/>
+            <text class="s-tekst" data-tylko="2" x="400" y="184" text-anchor="middle">?</text>
+            <circle class="s-tekst" data-od="3" cx="400" cy="178" r="4"/>
+          </g>
+        </g>
+        <text class="s-slaby" data-tylko="2" x="430" y="215" font-size="12">nowy węzeł na stercie</text>
+        <text class="s-slaby" data-od="7" x="170" y="62" font-size="12">B zwolniony (delete)</text>
+
+        <path class="s-strzalka" data-do="5" d="M100 88 H 166" marker-end="url(#p2-grot)"/>
+        <path class="s-strzalka" data-do="3" d="M250 88 H 486" marker-end="url(#p2-grot)"/>
+        <path class="s-strzalka akcent" data-od="3" d="M400 178 C 460 178, 520 150, 520 110" marker-end="url(#p2-grot-a)"/>
+        <path class="s-strzalka akcent" data-od="4" data-do="6" d="M250 88 C 250 140, 290 178, 316 178" marker-end="url(#p2-grot-a)"/>
+        <path class="s-strzalka akcent" data-od="6" d="M100 88 C 100 190, 240 200, 316 188" marker-end="url(#p2-grot-a)"/>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Lista A → B → D. Chcemy wstawić C za B, a potem usunąć B.</p>
+      <p class="krok-opis" data-krok="2"><code>Node* c = new Node{C, ...}</code>: nowy węzeł powstaje na stercie, jeszcze niepodłączony.</p>
+      <p class="krok-opis" data-krok="3"><code>c-&gt;next = b-&gt;next</code>: C wskazuje na D. Lista jeszcze się nie zmieniła.</p>
+      <p class="krok-opis" data-krok="4"><code>b-&gt;next = c</code>: B wskazuje na C. Wstawienie gotowe w \(O(1)\).</p>
+      <p class="krok-opis" data-krok="5">Lista A → B → C → D. Gdyby zamienić kroki 3 i 4, adres D zostałby nadpisany i reszta listy by zginęła.</p>
+      <p class="krok-opis" data-krok="6">Usuwanie B: <code>stary = a-&gt;next; a-&gt;next = stary-&gt;next</code>. A omija B i wskazuje na C.</p>
+      <p class="krok-opis" data-krok="7"><code>delete stary</code>: pamięć B wraca na stertę. Lista A → C → D.</p>
+      <figcaption>Wstawianie i usuwanie węzła w liście jednokierunkowej: przepinanie wskaźników krok po kroku
+        <a class="cyt" href="#zr-cormen"></a>.</figcaption>
+    </figure>
+
+    <pre data-plik="list.hpp"><code class="language-cpp">#pragma once
+#include &lt;cstddef&gt;
+
+template &lt;typename T&gt;
+class List {                       // lista jednokierunkowa
+    struct Node {
+        T     dane;
+        Node* next;                // nullptr = koniec listy
+    };
+    Node*       head_ = nullptr;
+    std::size_t size_ = 0;
+
+public:
+    List() = default;
+    List(const List&amp;) = delete;              // dla prostoty: bez kopiowania
+    List&amp; operator=(const List&amp;) = delete;
+    ~List() { while (head_) pop_front(); }   // zwalnia wszystkie węzły
+
+    void push_front(const T&amp; x) {            // O(1)
+        head_ = new Node{x, head_};
+        ++size_;
+    }
+    void insert_after(Node* p, const T&amp; x) { // O(1), p != nullptr
+        p-&gt;next = new Node{x, p-&gt;next};
+        ++size_;
+    }
+    void erase_after(Node* p) {              // O(1), usuwa następnik p
+        Node* stary = p-&gt;next;
+        if (!stary) return;
+        p-&gt;next = stary-&gt;next;               // przepięcie wskaźnika
+        delete stary;
+        --size_;
+    }
+    void pop_front() {                       // O(1), warunek: !empty()
+        Node* stary = head_;
+        head_ = head_-&gt;next;
+        delete stary;
+        --size_;
+    }
+    Node* find(const T&amp; x) const {           // O(n): przejście od głowy
+        for (Node* p = head_; p; p = p-&gt;next)
+            if (p-&gt;dane == x) return p;
+        return nullptr;
+    }
+    bool empty() const { return head_ == nullptr; }
+    std::size_t size() const { return size_; }
+};</code></pre>
+
+    <h3>Tablica statyczna</h3>
+    <p>Tablica to ciągły blok \(n\) elementów tego samego typu. Adres i-tego elementu wynika z prostego wzoru,
+      więc dostęp przez indeks trwa \(O(1)\) <a class="cyt" href="#zr-cormen"></a>:</p>
+    <div class="wzor">$$ \operatorname{adres}(a[i]) = \operatorname{adres}(a[0]) + i \cdot \texttt{sizeof(T)}. $$</div>
+    <p>Wstawienie elementu w środek wymaga przesunięcia wszystkich dalszych elementów o jedną pozycję, czyli \(O(n)\),
+      a rozmiaru tablicy statycznej nie da się zmienić. Tablica nie ma za to narzutu na wskaźniki,
+      a przeglądanie jej po kolei dobrze wykorzystuje pamięć podręczną <a class="cyt" href="#zr-hennessy"></a>.</p>
+
+    <h3>Porównanie</h3>
+    <figure class="tabela">
+      <figcaption>Tablica statyczna, lista jednokierunkowa i <code>std::vector</code>
+        <a class="cyt" href="#zr-cormen"></a>, <a class="cyt" href="#zr-hennessy"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Cecha</th><th>Tablica statyczna</th><th>Lista jednokierunkowa</th><th><code>std::vector</code></th></tr></thead>
+          <tbody>
+            <tr><td>Dostęp do i-tego elementu</td><td>\(O(1)\)</td><td>\(O(n)\)</td><td>\(O(1)\)</td></tr>
+            <tr><td>Wyszukiwanie wartości (dane nieposortowane)</td><td>\(O(n)\)</td><td>\(O(n)\)</td><td>\(O(n)\)</td></tr>
+            <tr><td>Wstawienie / usunięcie na początku</td><td>\(O(n)\)</td><td>\(O(1)\)</td><td>\(O(n)\)</td></tr>
+            <tr><td>Wstawienie / usunięcie za znaną pozycją</td><td>\(O(n)\)</td><td>\(O(1)\)</td><td>\(O(n)\)</td></tr>
+            <tr><td>Dodanie na końcu</td><td>\(O(1)\), dopóki jest miejsce</td><td>\(O(n)\), albo \(O(1)\) ze wskaźnikiem na ogon</td><td>\(O(1)\) zamortyzowane</td></tr>
+            <tr><td>Rozmiar</td><td>stały, z kompilacji</td><td>dowolny</td><td>dowolny</td></tr>
+            <tr><td>Narzut pamięci</td><td>brak</td><td>wskaźnik w każdym węźle + narzut alokatora</td><td>niewykorzystana pojemność</td></tr>
+            <tr><td>Lokalność odwołań (cache)</td><td>bardzo dobra</td><td>słaba</td><td>bardzo dobra</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+    <p>Lista opłaca się, gdy często wstawiamy i usuwamy elementy w znanych miejscach, a liczba elementów jest trudna do przewidzenia.
+      Tablica albo <code>std::vector</code> są lepsze, gdy liczy się dostęp przez indeks i szybkie przeglądanie.
+      Na współczesnych procesorach lokalność odwołań potrafi ważyć więcej niż sama złożoność asymptotyczna, dlatego przed wyborem listy
+      warto zmierzyć oba warianty <a class="cyt" href="#zr-hennessy"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Podaj przykład praktycznego zastosowania stosu i kolejki FIFO.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Stos i kolejka FIFO"><span class="litera">d.</span> Podaj przykład praktycznego zastosowania stosu i kolejki FIFO.</h2>
+
+    <h3>Stos (LIFO)</h3>
+    <p>Stos udostępnia tylko wierzchołek: <code>push</code> kładzie element na wierzch, a <code>pop</code> zdejmuje ostatnio włożony
+      (<i>last in, first out</i>). Obie operacje trwają \(O(1)\) <a class="cyt" href="#zr-knuth" data-str="rozdz. 2.2"></a>, <a class="cyt" href="#zr-cormen"></a>.
+      Typowe zastosowania:</p>
+    <ul>
+      <li>stos wywołań: każde wywołanie funkcji odkłada ramkę z adresem powrotu, argumentami i zmiennymi lokalnymi, a powrót ją zdejmuje. Na tym opiera się rekurencja;</li>
+      <li>cofanie operacji (<i>undo</i>) w edytorze: każda zmiana trafia na stos, a Ctrl+Z zdejmuje ostatnią;</li>
+      <li>sprawdzanie nawiasów w kompilatorze albo walidatorze JSON i XML oraz obliczanie wyrażeń w odwrotnej notacji polskiej;</li>
+      <li>przeszukiwanie grafu w głąb (DFS) w wersji iteracyjnej <a class="cyt" href="#zr-cormen"></a>.</li>
+    </ul>
+
+    <figure class="rysunek" data-kroki data-interwal="1800">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 250" width="640" role="img" aria-label="Animacja: sprawdzanie poprawności nawiasów za pomocą stosu, kolejne operacje push i pop">
+        <text class="s-slaby" x="20" y="47" font-size="13">wejście:</text>
+        <g class="s-kod" font-size="22">
+          <rect class="s-pole" data-podswietl="2" x="100" y="22" width="40" height="40"/><text class="s-tekst" x="120" y="50" text-anchor="middle">(</text>
+          <rect class="s-pole" data-podswietl="3" x="146" y="22" width="40" height="40"/><text class="s-tekst" x="166" y="50" text-anchor="middle">[</text>
+          <rect class="s-pole" data-podswietl="4" x="192" y="22" width="40" height="40"/><text class="s-tekst" x="212" y="50" text-anchor="middle">{</text>
+          <rect class="s-pole" data-podswietl="5" x="238" y="22" width="40" height="40"/><text class="s-tekst" x="258" y="50" text-anchor="middle">}</text>
+          <rect class="s-pole" data-podswietl="6" x="284" y="22" width="40" height="40"/><text class="s-tekst" x="304" y="50" text-anchor="middle">]</text>
+          <rect class="s-pole" data-podswietl="7" x="330" y="22" width="40" height="40"/><text class="s-tekst" x="350" y="50" text-anchor="middle">)</text>
+        </g>
+        <g class="s-kod" font-size="15">
+          <text class="s-tekst" data-tylko="1" x="20" y="120">start, stos pusty</text>
+          <text class="s-tekst" data-tylko="2" x="20" y="120">push('(')</text>
+          <text class="s-tekst" data-tylko="3" x="20" y="120">push('[')</text>
+          <text class="s-tekst" data-tylko="4" x="20" y="120">push('{')</text>
+          <text class="s-tekst" data-tylko="5" x="20" y="120">pop() → '{' pasuje do '}'</text>
+          <text class="s-tekst" data-tylko="6" x="20" y="120">pop() → '[' pasuje do ']'</text>
+          <text class="s-tekst" data-tylko="7" x="20" y="120">pop() → '(' pasuje do ')'</text>
+        </g>
+        <text class="s-wynik" data-tylko="7" x="20" y="160" font-size="15">koniec wejścia i pusty stos: nawiasy poprawne</text>
+
+        <path class="s-linia" d="M410 84 V 236 H 570 V 84" stroke-width="2"/>
+        <g class="s-kod" font-size="20">
+          <g data-od="2" data-do="6"><rect class="s-pole" x="420" y="188" width="140" height="40" rx="4"/><text class="s-tekst" x="490" y="215" text-anchor="middle">(</text></g>
+          <g data-od="3" data-do="5"><rect class="s-pole" x="420" y="144" width="140" height="40" rx="4"/><text class="s-tekst" x="490" y="171" text-anchor="middle">[</text></g>
+          <g data-od="4" data-do="4"><rect class="s-akcent" x="420" y="100" width="140" height="40" rx="4"/><text class="s-tekst" x="490" y="127" text-anchor="middle">{</text></g>
+        </g>
+        <g class="s-slaby" font-size="13">
+          <text data-tylko="1 7" x="490" y="214" text-anchor="middle">pusty</text>
+          <text data-tylko="2 6" x="360" y="213">top →</text>
+          <text data-tylko="3 5" x="360" y="169">top →</text>
+          <text data-tylko="4" x="360" y="125">top →</text>
+        </g>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Algorytm czyta znaki po kolei. Nawias otwierający kładzie na stos, przy zamykającym zdejmuje wierzchołek i sprawdza, czy pasuje.</p>
+      <p class="krok-opis" data-krok="2">„(” jest otwierający: <code>push</code>.</p>
+      <p class="krok-opis" data-krok="3">„[” jest otwierający: <code>push</code>.</p>
+      <p class="krok-opis" data-krok="4">„{” jest otwierający: <code>push</code>. Wierzchołek to ostatni otwarty nawias.</p>
+      <p class="krok-opis" data-krok="5">„}” zamyka: <code>pop</code> zwraca „{”, para się zgadza.</p>
+      <p class="krok-opis" data-krok="6">„]” zamyka: <code>pop</code> zwraca „[”, para się zgadza.</p>
+      <p class="krok-opis" data-krok="7">„)” zamyka: <code>pop</code> zwraca „(”. Wejście się skończyło, a stos jest pusty, więc wyrażenie jest poprawne.</p>
+      <figcaption>Operacje <code>push</code> i <code>pop</code> na stosie przy sprawdzaniu nawiasów: ostatni otwarty nawias musi zostać zamknięty jako pierwszy (LIFO).</figcaption>
+    </figure>
+
+    <h3>Kolejka FIFO</h3>
+    <p>Kolejka obsługuje elementy w kolejności przybycia (<i>first in, first out</i>): <code>enqueue</code> dodaje na koniec,
+      <code>dequeue</code> pobiera z początku, obie w \(O(1)\) <a class="cyt" href="#zr-cormen"></a>. To naturalny model wszędzie tam,
+      gdzie producent danych i ich konsument pracują w różnym tempie. Przykłady:</p>
+    <ul>
+      <li>bufory nadawczy i odbiorczy portu szeregowego UART. Układ TL16C550D ma kolejki FIFO mieszczące do 16 bajtów,
+        które buforują odbierane i wysyłane znaki, odciążając procesor od nadmiernej obsługi programowej <a class="cyt" href="#zr-ti"></a>;</li>
+      <li>pakiety czekające na wysłanie przez interfejs sieciowy, obsługiwane w kolejności przyjścia;</li>
+      <li>kolejka zadań drukarki i kolejka procesów gotowych do wykonania w systemie operacyjnym;</li>
+      <li>przeszukiwanie grafu wszerz (BFS) <a class="cyt" href="#zr-cormen"></a>.</li>
+    </ul>
+
+    <h3>Implementacja: bufor cykliczny</h3>
+    <p>W sterownikach i systemach wbudowanych kolejkę zwykle realizuje się jako bufor cykliczny, czyli tablicę o stałym rozmiarze \(N\)
+      z indeksem początku i licznikiem elementów. Pozycję zapisu liczy się modulo \(N\), więc po dojściu do końca tablicy zapis wraca na jej początek
+      <a class="cyt" href="#zr-knuth" data-str="rozdz. 2.2"></a>:</p>
+    <div class="wzor">$$ \text{tail} = (\text{head} + \text{count}) \bmod N. $$</div>
+
+    <figure class="rysunek" data-kroki data-interwal="2000">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 230" width="640" role="img" aria-label="Animacja: operacje enqueue i dequeue w buforze cyklicznym o pojemności 6, z zawinięciem indeksu">
+        <defs><marker id="p4-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+        <g class="s-kod" font-size="14">
+          <text class="s-tekst" data-tylko="1" x="70" y="26">count = 0</text>
+          <text class="s-tekst" data-tylko="2" x="70" y="26">count = 4</text>
+          <text class="s-tekst" data-tylko="3" x="70" y="26">count = 2</text>
+          <text class="s-tekst" data-tylko="4" x="70" y="26">count = 4</text>
+          <text class="s-tekst" data-tylko="5" x="70" y="26">count = 5</text>
+          <text class="s-tekst" data-tylko="6" x="70" y="26">count = 6 (pełny), enqueue(I) → false</text>
+          <text class="s-tekst" data-tylko="7" x="70" y="26">count = 5</text>
+        </g>
+        <g font-size="18">
+          <rect class="s-pole" x="70" y="70" width="75" height="50"/>
+          <rect class="s-pole" x="155" y="70" width="75" height="50"/>
+          <rect class="s-pole" x="240" y="70" width="75" height="50"/>
+          <rect class="s-pole" x="325" y="70" width="75" height="50"/>
+          <rect class="s-pole" x="410" y="70" width="75" height="50"/>
+          <rect class="s-pole" x="495" y="70" width="75" height="50"/>
+          <g data-tylko="2"><rect class="s-akcent" x="70" y="70" width="75" height="50"/><text class="s-tekst" x="107.5" y="101" text-anchor="middle">A</text></g>
+          <g data-od="5"><rect class="s-akcent" x="70" y="70" width="75" height="50"/><text class="s-tekst" x="107.5" y="101" text-anchor="middle">G</text></g>
+          <g data-tylko="2"><rect class="s-akcent" x="155" y="70" width="75" height="50"/><text class="s-tekst" x="192.5" y="101" text-anchor="middle">B</text></g>
+          <g data-od="6"><rect class="s-akcent" x="155" y="70" width="75" height="50"/><text class="s-tekst" x="192.5" y="101" text-anchor="middle">H</text></g>
+          <g data-od="2" data-do="6"><rect class="s-akcent" x="240" y="70" width="75" height="50"/><text class="s-tekst" x="277.5" y="101" text-anchor="middle">C</text></g>
+          <g data-od="2"><rect class="s-akcent" x="325" y="70" width="75" height="50"/><text class="s-tekst" x="362.5" y="101" text-anchor="middle">D</text></g>
+          <g data-od="4"><rect class="s-akcent" x="410" y="70" width="75" height="50"/><text class="s-tekst" x="447.5" y="101" text-anchor="middle">E</text></g>
+          <g data-od="4"><rect class="s-akcent" x="495" y="70" width="75" height="50"/><text class="s-tekst" x="532.5" y="101" text-anchor="middle">F</text></g>
+        </g>
+        <g class="s-slaby" font-size="12" text-anchor="middle">
+          <text x="107.5" y="138">0</text><text x="192.5" y="138">1</text><text x="277.5" y="138">2</text>
+          <text x="362.5" y="138">3</text><text x="447.5" y="138">4</text><text x="532.5" y="138">5</text>
+        </g>
+        <g class="s-kod" font-size="13" text-anchor="middle">
+          <text class="s-tekst" data-tylko="1 2" x="107.5" y="62">head ↓</text>
+          <text class="s-tekst" data-tylko="3 4 5 6" x="277.5" y="62">head ↓</text>
+          <text class="s-tekst" data-tylko="7" x="362.5" y="62">head ↓</text>
+          <text class="s-tekst" data-tylko="1 4" x="107.5" y="160">↑ tail</text>
+          <text class="s-tekst" data-tylko="5" x="192.5" y="160">↑ tail</text>
+          <text class="s-tekst" data-tylko="6 7" x="277.5" y="160">↑ tail</text>
+          <text class="s-tekst" data-tylko="2 3" x="447.5" y="160">↑ tail</text>
+        </g>
+        <path class="s-strzalka" d="M570 95 C 630 95, 630 200, 320 200 C 10 200, 10 95, 66 95" stroke-dasharray="5 4" marker-end="url(#p4-grot)"/>
+        <text class="s-slaby s-kod" x="320" y="222" font-size="12" text-anchor="middle">po indeksie 5 następuje 0 (mod N)</text>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Pusta kolejka, \(N = 6\): <code>head = 0</code>, <code>count = 0</code>, więc <code>tail = 0</code>.</p>
+      <p class="krok-opis" data-krok="2"><code>enqueue</code> A, B, C, D: elementy trafiają do komórek 0–3, <code>tail = 4</code>.</p>
+      <p class="krok-opis" data-krok="3"><code>dequeue</code> dwa razy zwraca A i B, czyli najstarsze elementy. <code>head = 2</code>.</p>
+      <p class="krok-opis" data-krok="4"><code>enqueue</code> E, F zapełnia komórki 4 i 5. <code>tail = (2 + 4) mod 6 = 0</code>: indeks się zawija.</p>
+      <p class="krok-opis" data-krok="5"><code>enqueue</code> G trafia do komórki 0, zwolnionej wcześniej przez A.</p>
+      <p class="krok-opis" data-krok="6"><code>enqueue</code> H zapełnia bufor. Kolejne <code>enqueue(I)</code> zwraca <code>false</code>: bufor pełny, nic nie zostaje nadpisane.</p>
+      <p class="krok-opis" data-krok="7"><code>dequeue</code> zwraca C. <code>head = 3</code>, zwolniło się jedno miejsce.</p>
+      <figcaption>Operacje <code>enqueue</code> i <code>dequeue</code> w buforze cyklicznym o pojemności 6: kolejność FIFO bez przesuwania danych
+        <a class="cyt" href="#zr-knuth" data-str="rozdz. 2.2"></a>.</figcaption>
+    </figure>
+
+    <p>Nie ma tu żadnej alokacji w czasie działania, a obie operacje trwają \(O(1)\). Trzeba tylko obsłużyć pełny bufor.
+      Kolejkę bez limitu robi się na liście ze wskaźnikami na początek i koniec. Poniższa implementacja łączy oba wątki pytania:
+      jest strukturą statyczną i szablonem z parametrem nietypowym <code>N</code> oraz ograniczeniami C++20.
+      Biblioteka standardowa udostępnia też gotowe <code>std::stack</code> i <code>std::queue</code>. Są to adaptery kontenerów:
+      domyślnie przechowują dane w <code>std::deque</code> i udostępniają tylko operacje stosu lub kolejki
+      <a class="cyt" href="#zr-iso" data-str="rozdz. 22.6"></a>.</p>
+    <pre data-plik="ring_queue.hpp"><code class="language-cpp">#pragma once
+#include &lt;array&gt;
+#include &lt;concepts&gt;
+#include &lt;cstddef&gt;
+#include &lt;optional&gt;
+#include &lt;utility&gt;
+
+template &lt;typename T, std::size_t N&gt;         // N: parametr nietypowy (pojemność)
+    requires std::default_initializable&lt;T&gt; &amp;&amp; std::movable&lt;T&gt;   // C++20 concepts
+class RingQueue {                            // kolejka FIFO na buforze cyklicznym
+    std::array&lt;T, N&gt; buf_{};                 // stały blok pamięci, bez new/delete
+    std::size_t head_ = 0;                   // indeks najstarszego elementu
+    std::size_t count_ = 0;
+
+public:
+    bool enqueue(T x) {                      // O(1); false = bufor pełny
+        if (count_ == N) return false;
+        buf_[(head_ + count_) % N] = std::move(x);
+        ++count_;
+        return true;
+    }
+    std::optional&lt;T&gt; dequeue() {             // O(1); brak wartości = pusta
+        if (count_ == 0) return std::nullopt;
+        T x = std::move(buf_[head_]);
+        head_ = (head_ + 1) % N;
+        --count_;
+        return x;
+    }
+    bool empty() const { return count_ == 0; }
+    bool full() const { return count_ == N; }
+};
+
+// Użycie: RingQueue&lt;std::uint8_t, 16&gt; rx;  // np. bufor odbiorczy UART</code></pre>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-wirth" data-rodzaj="podręcznik">N. Wirth, <i>Algorithms + Data Structures = Programs</i>. Englewood Cliffs, NJ, USA: Prentice-Hall, 1976,
+        ISBN 0-13-022418-9. Wyd. pol.: <i>Algorytmy + struktury danych = programy</i>. Warszawa: WNT, 2002, ISBN 83-204-2740-1.</li>
+      <li id="zr-stroustrup" data-rodzaj="podręcznik">B. Stroustrup, <i>The C++ Programming Language</i>, 4th ed. Addison-Wesley, 2013,
+        ISBN 978-0-321-56384-2.</li>
+      <li id="zr-cormen" data-rodzaj="podręcznik">T. H. Cormen, C. E. Leiserson, R. L. Rivest, and C. Stein, <i>Introduction to Algorithms</i>, 4th ed.
+        Cambridge, MA, USA: MIT Press, 2022, ISBN 978-0-262-04630-5.</li>
+      <li id="zr-hennessy" data-rodzaj="podręcznik">J. L. Hennessy and D. A. Patterson, <i>Computer Architecture: A Quantitative Approach</i>, 6th ed.
+        Morgan Kaufmann (Elsevier), 2017, ISBN 978-0-12-811905-1.</li>
+      <li id="zr-vandevoorde" data-rodzaj="podręcznik">D. Vandevoorde, N. M. Josuttis, and D. Gregor, <i>C++ Templates: The Complete Guide</i>, 2nd ed.
+        Addison-Wesley, 2017, ISBN 978-0-321-71412-1.</li>
+      <li id="zr-iso" data-rodzaj="norma"><i>Programming Languages — C++</i>, ISO/IEC 14882:2020, 2020.
+        Numeracja rozdziałów jak w wersji roboczej N4861. Norma zastąpiona przez ISO/IEC 14882:2024.</li>
+      <li id="zr-knuth" data-rodzaj="podręcznik">D. E. Knuth, <i>The Art of Computer Programming, Vol. 1: Fundamental Algorithms</i>, 3rd ed.
+        Reading, MA, USA: Addison-Wesley, 1997, ISBN 0-201-89683-4.</li>
+      <li id="zr-ti" data-rodzaj="dokumentacja">Texas Instruments, „TL16C550D, TL16C550DI: Asynchronous communications element with autoflow control,”
+        datasheet SLLS597E, Apr. 2004, rev. Dec. 2008. [Online]. Available: <a href="https://www.ti.com/lit/gpn/TL16C550D">https://www.ti.com/lit/gpn/TL16C550D</a></li>
     </ol>
   </section>
 </article>
@@ -68,7 +584,7 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Ta strona nie ma własnych skryptów: animacje krokowe obsługuje common.js (data-kroki). */
 </script>
 </body>
 </html>

@@ -7,7 +7,7 @@
 window.PYTANIA = [
   {
     n: 1,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "programowanie",
     krotki: "Szablony oraz statyczne i dynamiczne struktury danych",
     tytul: "Szablony oraz statyczne i dynamiczne struktury danych.",
