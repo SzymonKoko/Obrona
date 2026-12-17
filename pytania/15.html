@@ -7,6 +7,40 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków i dem tej strony (kolory z motywu). */
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-ostrz { fill: var(--uwaga-linia); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-impuls { fill: var(--uwaga-tlo); stroke: var(--uwaga-linia); }
+  svg .s-mediana { fill: none; stroke: var(--def-linia); stroke-width: 3; }
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-grot { fill: var(--tekst-2); }
+
+  .demo-ster { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: center; font-family: var(--font-ui); font-size: .9rem; margin-bottom: .7rem; }
+  .demo-ster label { display: inline-flex; align-items: center; gap: .4rem; }
+  .demo-ster select { font: inherit; padding: .2rem .4rem; color: var(--tekst); background: var(--powierzchnia); border: 1px solid var(--linia); border-radius: 6px; }
+  .demo-ster input[type=range] { width: 8rem; }
+  .demo-ster output { min-width: 2.2rem; font-variant-numeric: tabular-nums; }
+  .demo-filtry { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; margin-bottom: .8rem; }
+  .demo-filtry .przycisk[aria-pressed="true"] { background: var(--akcent); color: #fff; border-color: var(--akcent); }
+  .demo-obrazy { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .6rem; font-family: var(--font-ui); font-size: .8rem; color: var(--tekst-2); }
+  .demo-obrazy > div { text-align: center; }
+  .demo-obrazy canvas { width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--linia); border-radius: 4px; background: #888; display: block; }
+  .demo-obrazy b { display: block; margin-top: .25rem; font-weight: 600; color: var(--tekst); }
+  .demo-tab { margin: .9rem auto 0; font-family: var(--font-ui); font-size: .85rem; border-collapse: collapse; }
+  .demo-tab th, .demo-tab td { padding: .2rem .8rem; border-bottom: 1px solid var(--linia); text-align: left; }
+  .demo-tab td.l { text-align: right; font-variant-numeric: tabular-nums; }
+  .demo-tab tr.najlepszy td { color: var(--ok); font-weight: 600; }
+  .demo-tab tr.wybrany td:first-child::before { content: "▸ "; }
+  .kolor-okno { display: grid; grid-template-columns: repeat(3, 2.2rem); gap: 2px; }
+  .kolor-okno i { display: block; width: 2.2rem; height: 2.2rem; border: 1px solid var(--linia); }
+  .kolor-wiersz { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: center; align-items: flex-start; font-family: var(--font-ui); font-size: .8rem; color: var(--tekst-2); margin-bottom: 1rem; }
+  .kolor-wiersz > div { text-align: center; }
+  .kolor-wiersz canvas { width: 9.5rem; height: 9.5rem; image-rendering: pixelated; border: 1px solid var(--linia); display: block; margin: 0 auto; }
+  .kolor-wiersz .probka { display: block; width: 4.4rem; height: 4.4rem; border: 1px solid var(--linia); margin: 0 auto; }
+  .kolor-wiersz b { display: block; font-weight: 600; color: var(--tekst); margin-top: .25rem; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="15">
 <main class="uklad">
@@ -27,39 +61,265 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Filtracja splotowa: piksel wyniku to ważona suma sąsiadów, wagi zapisuje maska przesuwana po obrazie. Filtr jest liniowy i niezmienniczy przesunięciowo, a w dziedzinie częstotliwości splot staje się mnożeniem widm.</li>
+      <li>Dolnoprzepustowy (uśrednianie, Gauss): suma maski = 1, wygładza, tłumi szum, rozmywa krawędzie. Górnoprzepustowy (Laplace, maska nieostra): suma maski = 0, podkreśla krawędzie i szum.</li>
+      <li>Brzeg: zerowanie (ciemny brzeg), replikacja, odbicie (zwykle najlepsze), zawijanie (tak działa DFT), obcięcie. Normalizacja: maski przez sumę wag, a wyniku HP (wartości ujemne i powyżej 255) przez obcięcie, skalowanie lub przesunięcie.</li>
+      <li>Mediana: filtr nieliniowy, sortowanie próbek w oknie. Usuwa szum impulsowy i zachowuje krawędzie, ale na szum gaussowski nie ma przewagi nad uśrednianiem. Ważona mediana powiela próbki zgodnie z wagami: waga środka 1 daje zwykłą medianę, a równa liczbie próbek w oknie nie zmienia obrazu.</li>
+      <li>Kolor: mediana osobno w kanałach R, G, B tworzy fałszywe kolory. Wektorowa mediana (VMF) wybiera z okna piksel o najmniejszej sumie odległości do pozostałych, więc wynik zawsze jest kolorem istniejącym w oknie. Koszt: około \(N^2/2\) odległości.</li>
+      <li>Dziedzina częstotliwości: DFT 2D, mnożenie widma przez \(H(u,v)\), odwrotna DFT. Filtr idealny daje dzwonienie (Gibbs), Gauss nie. Opłaca się przy dużych maskach (FFT); mnożenie widm to splot kołowy, więc trzeba dopełnić zerami. Szum okresowy usuwa filtr zaporowy na pikach widma.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Zasada filtracji splotowej, różnica między filtracją dolno- i górnoprzepustową.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Splot, LP i HP"><span class="litera">a.</span> Zasada filtracji splotowej, różnica między filtracją dolno- i górnoprzepustową.</h2>
+
+    <h3>Splot i maska</h3>
+    <p>W filtracji splotowej każdy piksel obrazu wyjściowego jest ważoną sumą pikseli z otoczenia odpowiadającego mu piksela wejściowego.
+      Wagi zapisuje maska (jądro) \(h\), zwykle o rozmiarze 3×3 lub 5×5, przesuwana po całym obrazie <a class="cyt" href="#zr-gonzalez"></a><a class="cyt" href="#zr-pratt"></a>:</p>
+    <div class="wzor">$$ g(x,y) \;=\; \sum_{s=-a}^{a}\sum_{t=-b}^{b} h(s,t)\, f(x-s,\;y-t). $$</div>
+    <p>Taki filtr jest liniowy: odpowiedź na sumę obrazów jest sumą odpowiedzi, a przeskalowanie obrazu skaluje wynik.
+      Jest też niezmienniczy względem przesunięcia, bo w każdym miejscu działa ta sama maska. Dlatego cały filtr opisuje jedna maska,
+      czyli jego odpowiedź impulsowa. Dla masek symetrycznych splot i korelacja (maska bez odwracania) dają ten sam wynik.
+      W dziedzinie częstotliwości splot zamienia się w mnożenie widm, do czego wrócę w punkcie e.</p>
+
+    <h3>Filtry dolno- i górnoprzepustowe</h3>
+    <p>Filtr dolnoprzepustowy (LP) przepuszcza składowe wolnozmienne, czyli jednolite obszary, a tłumi szybkie zmiany jasności:
+      drobne detale, krawędzie i szum. Efektem jest wygładzenie, ale też rozmycie krawędzi. Typowe maski to uśredniająca i gaussowska.
+      Filtr górnoprzepustowy (HP) działa odwrotnie. Podkreśla krawędzie i detale, a obszary o stałej jasności sprowadza do zera,
+      przy okazji wzmacniając szum. Należą tu operator Laplace’a i wyostrzanie. W wyostrzaniu maską nieostrą od obrazu odejmuje się jego wersję
+      rozmytą filtrem LP i dodaje różnicę ze współczynnikiem \(k\) (dla \(k>1\) mówimy o <i>high-boost</i>):</p>
+    <div class="wzor">$$ g \;=\; f + k\,\bigl(f - f_{LP}\bigr). $$</div>
+    <p>Najprostszy test maski to suma jej współczynników. Dla filtru LP wynosi 1, więc średnia jasność obrazu się nie zmienia.
+      Dla filtru HP wynosi 0, więc obszar o stałej jasności daje na wyjściu zero (tab. 1).</p>
+
+    <figure class="tabela">
+      <figcaption>Przykładowe maski 3×3. Poniżej każdej widać, że suma współczynników odróżnia LP od HP.</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Maska</th><th>Współczynniki</th><th>Suma</th><th>Rodzaj i efekt</th></tr></thead>
+        <tbody>
+          <tr><td>Uśredniająca</td><td>\(\tfrac19\begin{bmatrix}1&1&1\\1&1&1\\1&1&1\end{bmatrix}\)</td><td>1</td><td>LP: wygładzanie, tłumienie szumu</td></tr>
+          <tr><td>Gaussa (przybliżenie)</td><td>\(\tfrac1{16}\begin{bmatrix}1&2&1\\2&4&2\\1&2&1\end{bmatrix}\)</td><td>1</td><td>LP: łagodniejsze rozmycie niż uśrednianie</td></tr>
+          <tr><td>Laplace’a</td><td>\(\begin{bmatrix}0&1&0\\1&-4&1\\0&1&0\end{bmatrix}\)</td><td>0</td><td>HP: wykrywanie krawędzi, wynik ma wartości ujemne</td></tr>
+          <tr><td>Wyostrzająca</td><td>\(\begin{bmatrix}0&-1&0\\-1&5&-1\\0&-1&0\end{bmatrix}\)</td><td>1</td><td>obraz plus HP: krawędzie podkreślone, tło bez zmian</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Warunki brzegowe, potrzeba normalizacji obrazu.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Brzeg i normalizacja"><span class="litera">b.</span> Warunki brzegowe, potrzeba normalizacji obrazu.</h2>
+
+    <h3>Warunki brzegowe</h3>
+    <p>Gdy maska stoi na pikselu przy brzegu, część jej współczynników wypada poza obraz i trzeba założyć, co tam jest <a class="cyt" href="#zr-gonzalez"></a>.
+      Najczęstsze rozwiązania pokazuje rysunek 1:</p>
+    <ul>
+      <li><strong>zerowanie</strong>: poza obrazem są zera. Najprostsze, ale filtr LP przyciemnia brzeg, a na granicy powstaje sztuczna krawędź;</li>
+      <li><strong>replikacja</strong>: powielany jest skrajny piksel;</li>
+      <li><strong>odbicie lustrzane</strong>: obraz jest odbijany względem krawędzi. W zdjęciach zwykle daje najmniej artefaktów;</li>
+      <li><strong>zawijanie</strong>: obraz traktowany jest jako okresowy. Tak działa DFT, więc ten wariant jest naturalny przy filtracji w częstotliwości;</li>
+      <li><strong>obcięcie</strong>: liczy się tylko piksele, dla których maska mieści się w obrazie. Brzeg nie ma artefaktów, ale wynik jest mniejszy o \(m-1\) pikseli w każdym wymiarze dla maski \(m\times m\).</li>
+    </ul>
+    <figure class="rysunek">
+      <div class="svg-przewijany" id="rys-brzeg"></div>
+      <figcaption>Cztery warianty dopełnienia jednego wiersza obrazu (3, 7, 5, 9) dwoma pikselami z każdej strony. Po prawej średnia z pięciu próbek dla pierwszego piksela: ten sam sygnał, a wynik zależy od przyjętego warunku.</figcaption>
+    </figure>
+
+    <h3>Normalizacja</h3>
+    <p>Normalizacja ma dwa znaczenia. Po pierwsze, normalizacja maski: współczynniki dzieli się przez ich sumę, jeśli jest różna od zera,
+      żeby filtr nie zmieniał średniej jasności. Dotyczy to filtrów LP. Maska Gaussa jest próbkowana i obcinana do okna, więc jej suma nie wynosi dokładnie 1 i trzeba ją znormalizować.
+      Maski HP mają sumę zero i nie normalizuje się ich.</p>
+    <p>Po drugie, normalizacja obrazu wynikowego. Po filtracji HP wartości wychodzą poza zakres 0–255, w tym są ujemne.
+      Przed wyświetleniem wybiera się jedno z rozwiązań: obcięcie do zakresu, liniowe skalowanie od minimum do maksimum,
+      wartość bezwzględną albo przesunięcie o stałą, np. 128. Przy wyostrzaniu zwykle wystarcza obcięcie.
+      Obliczenia trzeba prowadzić na liczbach ze znakiem lub zmiennoprzecinkowych, bo na 8 bitach bez znaku wynik się przepełni.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Filtracja nieliniowa – filtry medianowe i ważone filtry medianowe.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Mediana i ważona mediana"><span class="litera">c.</span> Filtracja nieliniowa – filtry medianowe i ważone filtry medianowe.</h2>
+
+    <h3>Filtr medianowy</h3>
+    <p>Filtr medianowy zastępuje piksel środkową wartością z posortowanych próbek okna, dla okna 3×3 piątą z dziewięciu.
+      Jest nieliniowy, bo mediana sumy nie jest sumą median, więc nie opisuje go żadna maska ani transmitancja.</p>
+    <p>Na rysunku 2 w oknie jest impuls 255 wśród wartości około 60. Po posortowaniu impuls ląduje na końcu i nie wpływa na wynik.
+      Mediana wynosi 61, a średnia około 82 i rozmyłaby impuls na sąsiednie piksele. Dlatego mediana dobrze usuwa szum impulsowy (sól i pieprz).
+      Zachowuje też krawędzie: wynik jest zawsze jedną z wartości z okna, więc skok jasności nie jest rozmywany.
+      Wady to utrata cienkich linii i zaokrąglanie narożników przy zbyt dużym oknie, brak przewagi nad uśrednianiem przy szumie gaussowskim
+      (uśrednianie jest dla niego bliższe optimum) oraz koszt sortowania w każdym oknie.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2200">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 230" width="640" role="img" aria-label="Okno 3 na 3 z impulsem 255 w środku, jego posortowane wartości i wybór środkowej, 61, zamiast średniej 81,6">
+        <defs><marker id="p15-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+        <text class="s-tekst" x="20" y="24" font-size="14" font-weight="600">Okno 3×3</text>
+        <g font-size="16" text-anchor="middle">
+          <rect class="s-pole" x="20" y="36" width="46" height="46"/><text class="s-tekst" x="43" y="65">52</text>
+          <rect class="s-pole" x="66" y="36" width="46" height="46"/><text class="s-tekst" x="89" y="65">55</text>
+          <rect class="s-pole" x="112" y="36" width="46" height="46"/><text class="s-tekst" x="135" y="65">61</text>
+          <rect class="s-pole" x="20" y="82" width="46" height="46"/><text class="s-tekst" x="43" y="111">59</text>
+          <rect class="s-impuls" x="66" y="82" width="46" height="46"/><text class="s-tekst" x="89" y="111" font-weight="700">255</text>
+          <rect class="s-pole" x="112" y="82" width="46" height="46"/><text class="s-tekst" x="135" y="111">63</text>
+          <rect class="s-pole" x="20" y="128" width="46" height="46"/><text class="s-tekst" x="43" y="157">62</text>
+          <rect class="s-pole" x="66" y="128" width="46" height="46"/><text class="s-tekst" x="89" y="157">59</text>
+          <rect class="s-pole" x="112" y="128" width="46" height="46"/><text class="s-tekst" x="135" y="157">68</text>
+        </g>
+        <text class="s-ostrz" x="89" y="192" text-anchor="middle" font-size="12">impuls</text>
+
+        <g data-od="2">
+          <path class="s-strzalka" d="M170 105 L208 105" marker-end="url(#p15-grot)"/>
+          <text class="s-tekst" x="222" y="62" font-size="14" font-weight="600">Posortowane rosnąco</text>
+          <g font-size="16" text-anchor="middle">
+            <rect class="s-pole" x="222" y="76" width="44" height="44"/><text class="s-tekst" x="244" y="104">52</text>
+            <rect class="s-pole" x="266" y="76" width="44" height="44"/><text class="s-tekst" x="288" y="104">55</text>
+            <rect class="s-pole" x="310" y="76" width="44" height="44"/><text class="s-tekst" x="332" y="104">59</text>
+            <rect class="s-pole" x="354" y="76" width="44" height="44"/><text class="s-tekst" x="376" y="104">59</text>
+            <rect class="s-pole" x="398" y="76" width="44" height="44"/><text class="s-tekst" x="420" y="104">61</text>
+            <rect class="s-pole" x="442" y="76" width="44" height="44"/><text class="s-tekst" x="464" y="104">62</text>
+            <rect class="s-pole" x="486" y="76" width="44" height="44"/><text class="s-tekst" x="508" y="104">63</text>
+            <rect class="s-pole" x="530" y="76" width="44" height="44"/><text class="s-tekst" x="552" y="104">68</text>
+            <rect class="s-impuls" x="574" y="76" width="44" height="44"/><text class="s-tekst" x="596" y="104" font-weight="700">255</text>
+          </g>
+          <g class="s-slaby" font-size="12" text-anchor="middle">
+            <text x="244" y="138">1.</text><text x="288" y="138">2.</text><text x="332" y="138">3.</text><text x="376" y="138">4.</text><text x="420" y="138">5.</text>
+            <text x="464" y="138">6.</text><text x="508" y="138">7.</text><text x="552" y="138">8.</text><text x="596" y="138">9.</text>
+          </g>
+        </g>
+
+        <g data-od="3">
+          <rect class="s-mediana" x="396" y="74" width="48" height="48" rx="3"/>
+          <text class="s-wynik" x="420" y="168" text-anchor="middle" font-size="15">mediana = 61</text>
+          <text class="s-ostrz" x="420" y="198" text-anchor="middle" font-size="14">średnia = 734/9 ≈ 81,6</text>
+        </g>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Krok 1. Okno 3×3 wokół przetwarzanego piksela: dziewięć próbek, z których jedna (255) jest impulsem.</p>
+      <p class="krok-opis" data-krok="2">Krok 2. Próbki są sortowane rosnąco. Impuls, jako wartość skrajna, trafia na koniec.</p>
+      <p class="krok-opis" data-krok="3">Krok 3. Wynikiem jest wartość środkowa (piąta z dziewięciu): 61. Średnia z tego samego okna to ok. 82, czyli impuls przesunąłby wynik.</p>
+      <figcaption>Okno filtru medianowego 3×3: sortowanie dziewięciu próbek i wybór środkowej.</figcaption>
+    </figure>
+
+    <h3>Ważony filtr medianowy</h3>
+    <p>W ważonym filtrze medianowym próbce \(x_i\) przypisuje się całkowitą wagę \(w_i\), czyli powiela się ją \(w_i\) razy, i bierze medianę tak powiększonego zbioru <a class="cyt" href="#zr-brownrigg"></a>:</p>
+    <div class="wzor">$$ y \;=\; \operatorname{med}\bigl\{\, w_1 \lozenge x_1,\; w_2 \lozenge x_2,\; \dots,\; w_N \lozenge x_N \,\bigr\}, $$</div>
+    <p>gdzie \(w \lozenge x\) oznacza \(w\) kopii próbki \(x\). Wszystkie wagi równe 1 dają zwykłą medianę.
+      W filtrze centralnie ważonym tylko środkowa próbka dostaje wagę \(w_c\). Dla okna 3×3 i \(w_c=3\) zbiór ma 11 elementów, a wynikiem jest szósty z nich.
+      Gdy \(w_c\) dorówna liczbie próbek w oknie, czyli 9, środek zawsze wygrywa i obraz nie zmienia się.
+      Zwiększając wagę środka, przesuwamy filtr od silnego tłumienia szumu (zwykła mediana) ku zachowaniu detali.
+      Wagi można też dobierać optymalizacyjnie pod zadane kryterium <a class="cyt" href="#zr-yin"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Filtracja nieliniowa obrazów kolorowych – wektorowe filtry medianowe.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Wektorowa mediana"><span class="litera">d.</span> Filtracja nieliniowa obrazów kolorowych – wektorowe filtry medianowe.</h2>
+
+    <h3>Problem fałszywych kolorów</h3>
+    <p>W obrazie kolorowym piksel jest wektorem \((R,G,B)\). Najprostsze rozwiązanie to mediana policzona osobno w każdym kanale (marginalna).
+      Ma ona wadę: składa wynik z wartości pochodzących z różnych pikseli, więc wynikowy kolor może w ogóle nie występować w oknie.
+      Powstają fałszywe kolory, a związek między kanałami jest ignorowany.
+      Rysunek 3 pokazuje to w miejscu zetknięcia trzech obszarów.</p>
+
+    <h3>Wektorowa mediana (VMF)</h3>
+    <p>Wektorowy filtr medianowy wybiera z okna ten wektor, który leży najbliżej pozostałych, czyli minimalizuje sumę odległości <a class="cyt" href="#zr-astola"></a>:</p>
+    <div class="wzor">$$ \mathbf{y} \;=\; \arg\min_{\mathbf{x}_i \in W}\; \sum_{j=1}^{N} \lVert \mathbf{x}_i - \mathbf{x}_j \rVert. $$</div>
+    <p>Odległość jest zwykle euklidesowa lub miejska. Wynik zawsze należy do zbioru próbek okna, więc nie powstają nowe kolory.
+      Kolor jest traktowany jako całość. Impuls leży daleko od pozostałych wektorów, ma dużą sumę odległości i nie zostaje wybrany.
+      Koszt jest większy niż przy zwykłej medianie: dla okna 3×3 trzeba policzyć 36 odległości między parami.</p>
+    <p>Są też inne filtry wektorowe. Filtr kierunkowy (BVDF) porównuje kąty między wektorami, czyli barwę niezależnie od jasności,
+      a filtr DDF łączy odległość i kąt. Istnieją także odmiany ważone i adaptacyjne <a class="cyt" href="#zr-lukac"></a>.</p>
+
+    <figure class="rysunek">
+      <div id="rys-kolor"></div>
+      <figcaption>Mediana na kanałach i VMF (norma euklidesowa, okno 3×3) na styku trzech obszarów. Fragment ma 16×16 pikseli (bloki 4×4) i jest powiększony. Zliczane są piksele o kolorze, którego nie ma w oryginale.</figcaption>
+    </figure>
+
+    <h3>Porównanie filtrów na obrazie z szumem</h3>
+    <p>Demo poniżej dodaje do obrazu syntetycznego szum gaussowski albo impulsowy i stosuje pięć filtrów.
+      Obraz ma kształty, gradient i cienką linię. PSNR względem obrazu bez szumu jest tylko miarą poglądową i zależy od obrazu oraz od ustawień.
+      Warto porównać szum gaussowski z impulsowym, a mediana na kanałach z VMF.</p>
+    <figure class="rysunek" id="demo-filtry">
+      <div class="demo-ster">
+        <label>Szum
+          <select id="d-szum"><option value="g">gaussowski</option><option value="i">impulsowy (sól i pieprz)</option></select></label>
+        <label><span id="d-par-nazwa">σ</span> = <output id="d-par-wart">25</output>
+          <input type="range" id="d-par" min="5" max="60" value="25" aria-label="Natężenie szumu"></label>
+        <label>Okno
+          <select id="d-okno"><option value="1">3×3</option><option value="2">5×5</option></select></label>
+        <button type="button" class="przycisk" id="d-nowy">Nowy szum</button>
+      </div>
+      <div class="demo-filtry" id="d-filtry" role="group" aria-label="Wybór filtru">
+        <button type="button" class="przycisk" data-f="mean" aria-pressed="false">Średnia</button>
+        <button type="button" class="przycisk" data-f="gauss" aria-pressed="false">Gauss</button>
+        <button type="button" class="przycisk" data-f="median" aria-pressed="false">Mediana</button>
+        <button type="button" class="przycisk" data-f="wmedian" aria-pressed="false">Ważona mediana</button>
+        <button type="button" class="przycisk" data-f="vmf" aria-pressed="true">VMF</button>
+      </div>
+      <div class="demo-obrazy">
+        <div><canvas id="d-c0" width="128" height="128" role="img" aria-label="Obraz bez szumu"></canvas><b>Oryginał</b></div>
+        <div><canvas id="d-c1" width="128" height="128" role="img" aria-label="Obraz z szumem"></canvas><b>Z szumem</b></div>
+        <div><canvas id="d-c2" width="128" height="128" role="img" aria-label="Obraz po filtracji"></canvas><b id="d-c2-opis">Po filtracji</b></div>
+      </div>
+      <table class="demo-tab" id="d-tab" aria-label="PSNR dla poszczególnych filtrów"></table>
+      <figcaption>Porównanie filtrów. Mediana ważona: waga środka 3. Gauss: \(\sigma = (2r+1)/4\) dla okna \((2r+1)^2\), maska normalizowana. Brzeg: replikacja. PSNR w dB, wartości poglądowe.</figcaption>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="e">
-    <h2><span class="litera">e.</span> Filtracja obrazu w dziedzinie częstotliwości.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="e. Dziedzina częstotliwości"><span class="litera">e.</span> Filtracja obrazu w dziedzinie częstotliwości.</h2>
+
+    <h3>Schemat i twierdzenie o splocie</h3>
+    <p>Dwuwymiarowa DFT zamienia obraz w widmo \(F(u,v)\), w którym każdy punkt odpowiada jednej częstotliwości przestrzennej.
+      Zero częstotliwości (średnia jasność) po przesunięciu widma ląduje w środku, a krawędzie i drobne detale leżą dalej od środka <a class="cyt" href="#zr-gonzalez"></a>.
+      Z twierdzenia o splocie wynika, że splot w dziedzinie obrazu odpowiada mnożeniu widm:</p>
+    <div class="wzor">$$ g = h * f \quad\Longleftrightarrow\quad G(u,v) = H(u,v)\,F(u,v). $$</div>
+    <p>Filtracja przebiega więc tak: dopełnienie obrazu zerami, DFT, mnożenie przez transmitancję \(H(u,v)\), odwrotna DFT, przycięcie wyniku.
+      Dopełnienie jest potrzebne, bo mnożenie widm daje splot kołowy, czyli zawijanie z punktu b.</p>
+
+    <h3>Filtry LP i HP</h3>
+    <p>Filtr dolnoprzepustowy zostawia częstotliwości w pobliżu środka widma, w odległości \(D\le D_0\), a obcina resztę. Filtr górnoprzepustowy jest jego dopełnieniem: \(H_{HP}=1-H_{LP}\).
+      Kształt transmitancji ma znaczenie:</p>
+    <ul>
+      <li><strong>idealny</strong>: \(H=1\) dla \(D\le D_0\), poza tym 0. Odpowiada mu w obrazie funkcja typu sinc, więc wokół krawędzi pojawia się dzwonienie (efekt Gibbsa);</li>
+      <li><strong>Butterwortha</strong> rzędu \(n\): \(H=1/\bigl(1+(D/D_0)^{2n}\bigr)\). Przejście jest łagodne, a dzwonienie niewielkie i rośnie z rzędem;</li>
+      <li><strong>Gaussa</strong>: \(H=e^{-D^2/(2D_0^2)}\). Jego odpowiednikiem w obrazie jest też gaussian, więc dzwonienia nie ma.</li>
+    </ul>
+    <p>Szum okresowy, np. prążki interferencyjne, widać w widmie jako izolowane piki. Usuwa się go filtrem zaporowym (notch), który wycina małe otoczenia tych pików,
+      nie ruszając reszty obrazu. W demo poniżej można to sprawdzić.</p>
+
+    <figure class="rysunek" id="demo-fft">
+      <div class="demo-ster">
+        <label>Filtr
+          <select id="f-typ"><option value="lp">dolnoprzepustowy</option><option value="hp">górnoprzepustowy</option><option value="nt">zaporowy (notch) na szum okresowy</option></select></label>
+        <label>Kształt
+          <select id="f-ksz"><option value="id">idealny</option><option value="bw">Butterwortha (n = 2)</option><option value="ga">Gaussa</option></select></label>
+        <label>\(D_0\) = <output id="f-d-wart">20</output>
+          <input type="range" id="f-d" min="2" max="60" value="20" aria-label="Promień odcięcia D0"></label>
+        <label><input type="checkbox" id="f-szum"> szum okresowy</label>
+      </div>
+      <div class="demo-obrazy">
+        <div><canvas id="f-c0" width="128" height="128" role="img" aria-label="Obraz wejściowy"></canvas><b>Obraz</b></div>
+        <div><canvas id="f-c1" width="128" height="128" role="img" aria-label="Widmo amplitudowe w skali logarytmicznej"></canvas><b>Widmo (skala log.)</b></div>
+        <div><canvas id="f-c2" width="128" height="128" role="img" aria-label="Maska filtru H(u,v)"></canvas><b>Maska H(u,v)</b></div>
+        <div><canvas id="f-c3" width="128" height="128" role="img" aria-label="Obraz po filtracji"></canvas><b id="f-c3-opis">Wynik</b></div>
+      </div>
+      <figcaption>Filtracja w dziedzinie częstotliwości obrazu 128×128 (jasność). \(D_0\) w cyklach na obraz. Dla filtru górnoprzepustowego do wyniku dodano 128, żeby wartości ujemne dało się wyświetlić.</figcaption>
+    </figure>
+
+    <h3>Kiedy to się opłaca</h3>
+    <p>Bezpośredni splot kosztuje tyle mnożeń na piksel, ile ma maska, a FFT kosztuje mniej więcej tyle samo niezależnie od rozmiaru maski.
+      Dla małych masek, np. 3×3, bezpośredni splot jest prostszy i tańszy. Dla dużych jąder, np. silnego rozmycia, filtracja w częstotliwości wygrywa.
+      Daje też bezpośrednią kontrolę nad tym, które częstotliwości zostają, i pozwala projektować filtry w terminach pasm, a nie współczynników maski <a class="cyt" href="#zr-pratt"></a>.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-gonzalez" data-rodzaj="podręcznik">R. C. Gonzalez and R. E. Woods, <i>Digital Image Processing</i>, 4th ed. New York, NY, USA: Pearson, 2018, ISBN 978-0-13-335672-4.</li>
+      <li id="zr-pratt" data-rodzaj="podręcznik">W. K. Pratt, <i>Digital Image Processing: PIKS Scientific Inside</i>, 4th ed. Wiley-Interscience, 2007, ISBN 978-0-471-76777-0.</li>
+      <li id="zr-brownrigg" data-rodzaj="artykuł">D. R. K. Brownrigg, “The weighted median filter,” <i>Commun. ACM</i>, vol. 27, no. 8, pp. 807–818, Aug. 1984, doi: <a href="https://doi.org/10.1145/358198.358222">10.1145/358198.358222</a>.</li>
+      <li id="zr-yin" data-rodzaj="artykuł">L. Yin, R. Yang, M. Gabbouj, and Y. Neuvo, “Weighted median filters: A tutorial,” <i>IEEE Trans. Circuits Syst. II, Analog Digit. Signal Process.</i>, vol. 43, no. 3, pp. 157–192, Mar. 1996, doi: <a href="https://doi.org/10.1109/82.486465">10.1109/82.486465</a>.</li>
+      <li id="zr-astola" data-rodzaj="artykuł">J. Astola, P. Haavisto, and Y. Neuvo, “Vector median filters,” <i>Proc. IEEE</i>, vol. 78, no. 4, pp. 678–689, Apr. 1990, doi: <a href="https://doi.org/10.1109/5.54807">10.1109/5.54807</a>.</li>
+      <li id="zr-lukac" data-rodzaj="artykuł">R. Lukac, B. Smolka, K. Martin, K. N. Plataniotis, and A. N. Venetsanopoulos, “Vector filtering for color imaging,” <i>IEEE Signal Process. Mag.</i>, vol. 22, no. 1, pp. 74–86, Jan. 2005, doi: <a href="https://doi.org/10.1109/MSP.2005.1407717">10.1109/MSP.2005.1407717</a>.</li>
     </ol>
   </section>
 </article>
@@ -74,7 +334,413 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+/* Skrypty tej strony: algorytmy filtracji (bez bibliotek), schemat warunków brzegowych, demo filtrów i demo widma. */
+var Filtry15 = (function () {
+  "use strict";
+  var W = 128, H = 128;
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function rng(seed) { // mulberry32
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function randn(r) { var u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+  /* ---------- obraz testowy: gradient, koło, prostokąt, trójkąt, cienka linia (RGB) ---------- */
+  function scena() {
+    var img = new Float32Array(W * H * 3), x, y, p, c;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var t = (x + y) / (W + H - 2);
+      c = [235 - 145 * t, 225 - 75 * t, 200 - 30 * t];
+      if ((x - 40) * (x - 40) + (y - 42) * (y - 42) <= 24 * 24) c = [205, 50, 45];
+      if (x >= 72 && x <= 112 && y >= 22 && y <= 68) c = [40, 80, 190];
+      // trójkąt (30,112), (64,76), (98,112)
+      if (y >= 76 && y <= 112 && x >= 64 - (y - 76) * 34 / 36 + 0 && x <= 64 + (y - 76) * 34 / 36 && y >= 76) c = [235, 190, 40];
+      // cienka linia po przekątnej
+      if (Math.abs((y - 84) + (x - 70) * 0.55) < 0.8 && x >= 76 && x <= 124) c = [30, 90, 50];
+      p = (y * W + x) * 3; img[p] = c[0]; img[p + 1] = c[1]; img[p + 2] = c[2];
+    }
+    return img;
+  }
+  function szary(img) {
+    var g = new Float64Array(W * H);
+    for (var i = 0; i < W * H; i++) g[i] = 0.299 * img[3 * i] + 0.587 * img[3 * i + 1] + 0.114 * img[3 * i + 2];
+    return g;
+  }
+
+  /* ---------- szum ---------- */
+  function szumGauss(src, sigma, seed) {
+    var r = rng(seed), out = new Float32Array(src.length);
+    for (var i = 0; i < src.length; i++) out[i] = clamp(Math.round(src[i] + sigma * randn(r)), 0, 255);
+    return out;
+  }
+  function szumImpuls(src, p, seed) {
+    var r = rng(seed), out = new Float32Array(src);
+    for (var i = 0; i < src.length / 3; i++) {
+      var u = r();
+      if (u < p) { var v = (u < p / 2) ? 0 : 255; out[3 * i] = v; out[3 * i + 1] = v; out[3 * i + 2] = v; }
+    }
+    return out;
+  }
+
+  /* ---------- filtry (brzeg: replikacja) ---------- */
+  function jadroGaussa(r) {
+    var s = (2 * r + 1) / 4, k = [], sum = 0, i, j;
+    for (j = -r; j <= r; j++) for (i = -r; i <= r; i++) { var v = Math.exp(-(i * i + j * j) / (2 * s * s)); k.push(v); sum += v; }
+    for (i = 0; i < k.length; i++) k[i] /= sum;
+    return k;
+  }
+  function sortuj(t, L) {
+    for (var i = 1; i < L; i++) { var v = t[i], j = i - 1; while (j >= 0 && t[j] > v) { t[j + 1] = t[j]; j--; } t[j + 1] = v; }
+  }
+  /* rodzaj: mean | gauss | median | wmedian | vmf; wc = waga środka (wmedian, nieparzysta) */
+  function filtruj(src, w, h, r, rodzaj, wc) {
+    var n = (2 * r + 1) * (2 * r + 1), out = new Float32Array(src.length), idx = new Int32Array(n);
+    var kern = rodzaj === "gauss" ? jadroGaussa(r) : null;
+    wc = wc || 3;
+    var tmp = new Float64Array(n + wc), srodek = (n - 1) / 2;
+    var x, y, k, c, dx, dy, p, s, L, i, j;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      k = 0;
+      for (dy = -r; dy <= r; dy++) { var yy = clamp(y + dy, 0, h - 1); for (dx = -r; dx <= r; dx++) idx[k++] = (yy * w + clamp(x + dx, 0, w - 1)) * 3; }
+      p = (y * w + x) * 3;
+      if (rodzaj === "mean" || rodzaj === "gauss") {
+        for (c = 0; c < 3; c++) { s = 0; for (k = 0; k < n; k++) s += (kern ? kern[k] : 1 / n) * src[idx[k] + c]; out[p + c] = Math.round(s); }
+      } else if (rodzaj === "median" || rodzaj === "wmedian") {
+        for (c = 0; c < 3; c++) {
+          L = 0;
+          for (k = 0; k < n; k++) tmp[L++] = src[idx[k] + c];
+          if (rodzaj === "wmedian") for (k = 1; k < wc; k++) tmp[L++] = src[idx[srodek] + c];
+          sortuj(tmp, L);
+          out[p + c] = tmp[L >> 1];
+        }
+      } else if (rodzaj === "vmf") {
+        var sumy = new Float64Array(n), best = 0;
+        for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+          var a = src[idx[i]] - src[idx[j]], b = src[idx[i] + 1] - src[idx[j] + 1], d = src[idx[i] + 2] - src[idx[j] + 2];
+          var dist = Math.sqrt(a * a + b * b + d * d); sumy[i] += dist; sumy[j] += dist;
+        }
+        for (i = 1; i < n; i++) if (sumy[i] < sumy[best]) best = i;
+        out[p] = src[idx[best]]; out[p + 1] = src[idx[best] + 1]; out[p + 2] = src[idx[best] + 2];
+      }
+    }
+    return out;
+  }
+  function psnr(a, b) {
+    var s = 0; for (var i = 0; i < a.length; i++) { var d = a[i] - b[i]; s += d * d; }
+    var mse = s / a.length; return mse === 0 ? Infinity : 10 * Math.log10(255 * 255 / mse);
+  }
+  function naCanvas(cv, img, w, h) {
+    var ctx = cv.getContext("2d"), d = ctx.createImageData(w, h);
+    for (var i = 0; i < w * h; i++) { d.data[4 * i] = img[3 * i]; d.data[4 * i + 1] = img[3 * i + 1]; d.data[4 * i + 2] = img[3 * i + 2]; d.data[4 * i + 3] = 255; }
+    ctx.putImageData(d, 0, 0);
+  }
+
+  /* ---------- FFT 2D (radix-2), dane wierszami: indeks y*M + x ---------- */
+  function fft1(re, im, n, inv) {
+    var i, j, bit, t, len, k;
+    for (i = 1, j = 0; i < n; i++) {
+      bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+      if (i < j) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (len = 2; len <= n; len <<= 1) {
+      var ang = 2 * Math.PI / len * (inv ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang), half = len >> 1;
+      for (i = 0; i < n; i += len) {
+        var cr = 1, ci = 0;
+        for (k = 0; k < half; k++) {
+          var ur = re[i + k], ui = im[i + k], xr = re[i + k + half], xi = im[i + k + half];
+          var vr = xr * cr - xi * ci, vi = xr * ci + xi * cr;
+          re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + half] = ur - vr; im[i + k + half] = ui - vi;
+          var ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr;
+        }
+      }
+    }
+    if (inv) for (i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+  function fft2(re, im, M, N, inv) {
+    var y, x;
+    for (y = 0; y < N; y++) fft1(re.subarray(y * M, (y + 1) * M), im.subarray(y * M, (y + 1) * M), M, inv);
+    var cr = new Float64Array(N), ci = new Float64Array(N);
+    for (x = 0; x < M; x++) {
+      for (y = 0; y < N; y++) { cr[y] = re[y * M + x]; ci[y] = im[y * M + x]; }
+      fft1(cr, ci, N, inv);
+      for (y = 0; y < N; y++) { re[y * M + x] = cr[y]; im[y * M + x] = ci[y]; }
+    }
+  }
+  var U0 = 12, V0 = 5, AMP = 50; // szum okresowy: cos(2π(U0 x/M + V0 y/N))
+  /* transmitancja LP dla odległości D */
+  function lp(D, D0, ksz) {
+    if (ksz === "id") return D <= D0 ? 1 : 0;
+    if (ksz === "bw") return 1 / (1 + Math.pow(D / D0, 4));
+    return Math.exp(-D * D / (2 * D0 * D0));
+  }
+  /* maska w układzie niewycentrowanym (zero częstotliwości w rogu) */
+  function maska(M, N, typ, ksz, D0) {
+    var m = new Float64Array(M * N), u, v, du, dv, D;
+    for (v = 0; v < N; v++) for (u = 0; u < M; u++) {
+      if (typ === "nt") {
+        var d1 = Math.hypot(u - U0, v - V0), d2 = Math.hypot(u - (M - U0), v - (N - V0));
+        m[v * M + u] = (1 - lp(d1, D0, ksz)) * (1 - lp(d2, D0, ksz));
+      } else {
+        du = Math.min(u, M - u); dv = Math.min(v, N - v); D = Math.hypot(du, dv);
+        m[v * M + u] = typ === "lp" ? lp(D, D0, ksz) : 1 - lp(D, D0, ksz);
+      }
+    }
+    return m;
+  }
+  function obrazFFT(szary0, szum) {
+    var a = new Float64Array(W * H);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++)
+      a[y * W + x] = szary0[y * W + x] + (szum ? AMP * Math.cos(2 * Math.PI * (U0 * x / W + V0 * y / H)) : 0);
+    return a;
+  }
+  function filtrFFT(a, m) {
+    var re = new Float64Array(a), im = new Float64Array(W * H), i;
+    fft2(re, im, W, H, false);
+    var Fre = new Float64Array(re), Fim = new Float64Array(im);
+    for (i = 0; i < W * H; i++) { re[i] *= m[i]; im[i] *= m[i]; }
+    fft2(re, im, W, H, true);
+    return { wynik: re, Fre: Fre, Fim: Fim };
+  }
+
+  /* ---------- samotest ---------- */
+  function samoTest() {
+    var t = [], r, i;
+    function ok(nazwa, warunek) { t.push([nazwa, !!warunek]); }
+    // maska Gaussa: suma = 1
+    [1, 2, 3].forEach(function (rr) { var s = jadroGaussa(rr).reduce(function (a, b) { return a + b; }, 0); ok("suma maski Gaussa r=" + rr + " = 1", Math.abs(s - 1) < 1e-12); });
+    // mediana usuwa pojedynczy impuls, średnia nie
+    var im = new Float32Array(7 * 7 * 3).fill(100); im[(3 * 7 + 3) * 3] = im[(3 * 7 + 3) * 3 + 1] = im[(3 * 7 + 3) * 3 + 2] = 255;
+    var med = filtruj(im, 7, 7, 1, "median"), mean = filtruj(im, 7, 7, 1, "mean");
+    ok("mediana 3x3 usuwa pojedynczy impuls", med.every(function (v) { return v === 100; }));
+    ok("średnia 3x3 nie usuwa impulsu (środek = 117)", mean[(3 * 7 + 3) * 3] === 117);
+    ok("VMF usuwa pojedynczy impuls", filtruj(im, 7, 7, 1, "vmf").every(function (v) { return v === 100; }));
+    // mediana z rysunku: 52 55 61 59 255 63 62 59 68 → 61
+    var okno = new Float32Array(3 * 3 * 3), wart = [52, 55, 61, 59, 255, 63, 62, 59, 68];
+    for (i = 0; i < 9; i++) okno[3 * i] = okno[3 * i + 1] = okno[3 * i + 2] = wart[i];
+    ok("mediana okna z rysunku = 61", filtruj(okno, 3, 3, 1, "median")[(1 * 3 + 1) * 3] === 61);
+    ok("średnia okna z rysunku = 734/9", wart.reduce(function (a, b) { return a + b; }, 0) === 734);
+    // ważona mediana: waga środka = 9 → obraz bez zmian; waga 1 → zwykła mediana
+    var rr0 = rng(7), los = new Float32Array(12 * 12 * 3);
+    for (i = 0; i < los.length; i++) los[i] = Math.floor(rr0() * 256);
+    var w9 = filtruj(los, 12, 12, 1, "wmedian", 9), w1 = filtruj(los, 12, 12, 1, "wmedian", 1), m0 = filtruj(los, 12, 12, 1, "median");
+    ok("ważona mediana z wagą środka 9 nie zmienia obrazu", w9.every(function (v, j) { return v === los[j]; }));
+    ok("ważona mediana z wagą 1 = zwykła mediana", w1.every(function (v, j) { return v === m0[j]; }));
+    // VMF zawsze zwraca wektor z okna (sprawdzenie na losowym obrazie 5x5)
+    var v5 = filtruj(los, 12, 12, 2, "vmf"), dobry = true;
+    for (var y = 0; y < 12 && dobry; y++) for (var x = 0; x < 12 && dobry; x++) {
+      var znaleziono = false;
+      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+        var q = (clamp(y + dy, 0, 11) * 12 + clamp(x + dx, 0, 11)) * 3, p = (y * 12 + x) * 3;
+        if (los[q] === v5[p] && los[q + 1] === v5[p + 1] && los[q + 2] === v5[p + 2]) znaleziono = true;
+      }
+      dobry = znaleziono;
+    }
+    ok("VMF 5x5 zwraca zawsze piksel z okna", dobry);
+    // FFT: odwrotność
+    var re = new Float64Array(16 * 8), imm = new Float64Array(16 * 8), orig;
+    for (i = 0; i < re.length; i++) re[i] = rr0() * 10;
+    orig = new Float64Array(re); fft2(re, imm, 16, 8, false); fft2(re, imm, 16, 8, true);
+    ok("FFT 2D · odwrotna FFT 2D odtwarza obraz", orig.every(function (v, j) { return Math.abs(v - re[j]) < 1e-9; }));
+    // twierdzenie o splocie: splot kołowy bezpośrednio = mnożenie widm
+    var M = 16, N = 16, f = new Float64Array(M * N), hh = new Float64Array(M * N), bez = new Float64Array(M * N);
+    for (i = 0; i < f.length; i++) f[i] = rr0() * 10;
+    var jadro = [[1, 2, 1], [2, 4, 2], [1, 2, 1]];
+    for (var jy = -1; jy <= 1; jy++) for (var jx = -1; jx <= 1; jx++) hh[((jy + N) % N) * M + ((jx + M) % M)] = jadro[jy + 1][jx + 1] / 16;
+    for (y = 0; y < N; y++) for (x = 0; x < M; x++) {
+      var s = 0;
+      for (jy = -1; jy <= 1; jy++) for (jx = -1; jx <= 1; jx++) s += jadro[jy + 1][jx + 1] / 16 * f[((y - jy + N) % N) * M + ((x - jx + M) % M)];
+      bez[y * M + x] = s;
+    }
+    var fr = new Float64Array(f), fi = new Float64Array(M * N), hr = new Float64Array(hh), hi = new Float64Array(M * N);
+    fft2(fr, fi, M, N, false); fft2(hr, hi, M, N, false);
+    for (i = 0; i < M * N; i++) { var a = fr[i] * hr[i] - fi[i] * hi[i], b = fr[i] * hi[i] + fi[i] * hr[i]; fr[i] = a; fi[i] = b; }
+    fft2(fr, fi, M, N, true);
+    ok("twierdzenie o splocie: IDFT(F·H) = splot kołowy", bez.every(function (v, j) { return Math.abs(v - fr[j]) < 1e-9; }));
+    // maski
+    ok("maska LP: H(0,0) = 1; maska HP: H(0,0) = 0", maska(W, H, "lp", "ga", 20)[0] === 1 && maska(W, H, "hp", "ga", 20)[0] === 0);
+    // piki szumu okresowego w widmie
+    var sz = szary(scena()), F = filtrFFT(obrazFFT(sz, true), maska(W, H, "lp", "id", 100000));
+    var mag = function (u, v) { return Math.hypot(F.Fre[v * W + u], F.Fim[v * W + u]); };
+    ok("szum okresowy daje pik widma w (12, 5)", mag(U0, V0) > 3 * mag(U0 + 3, V0 + 3) && mag(U0, V0) > 3 * mag(U0 - 3, V0 + 2));
+    var nt = filtrFFT(obrazFFT(sz, true), maska(W, H, "nt", "ga", 4));
+    var czysty = filtrFFT(obrazFFT(sz, false), maska(W, H, "lp", "id", 100000));
+    var e0 = 0, e1 = 0; for (i = 0; i < W * H; i++) { e0 += Math.pow(F.wynik[i] - czysty.wynik[i], 2); e1 += Math.pow(nt.wynik[i] - czysty.wynik[i], 2); }
+    ok("filtr zaporowy zmniejsza błąd względem obrazu bez szumu okresowego", e1 < 0.2 * e0);
+    return t;
+  }
+
+  return { W: W, H: H, scena: scena, szary: szary, szumGauss: szumGauss, szumImpuls: szumImpuls, filtruj: filtruj, psnr: psnr, naCanvas: naCanvas,
+    fft2: fft2, maska: maska, obrazFFT: obrazFFT, filtrFFT: filtrFFT, samoTest: samoTest, clamp: clamp };
+})();
+
+/* ---------- schemat warunków brzegowych (1D) ---------- */
+(function () {
+  var sygnal = [3, 7, 5, 9], n = 4, pad = 2;
+  var warianty = [
+    ["zerowanie", function (i) { return (i < 0 || i > n - 1) ? 0 : sygnal[i]; }],
+    ["replikacja", function (i) { return sygnal[Math.min(Math.max(i, 0), n - 1)]; }],
+    ["odbicie lustrzane", function (i) { if (i < 0) i = -i - 1; if (i > n - 1) i = 2 * n - 1 - i; return sygnal[i]; }],
+    ["zawijanie", function (i) { return sygnal[((i % n) + n) % n]; }]
+  ];
+  var x0 = 170, cw = 40, ch = 36, y0 = 58, krok = 46, s = "";
+  s += '<svg viewBox="0 0 640 250" width="640" role="img" aria-label="Cztery warianty dopełnienia wiersza obrazu: zerowanie, replikacja, odbicie lustrzane i zawijanie, oraz średnia z pięciu próbek dla pierwszego piksela">';
+  s += '<text class="s-slaby" x="' + (x0 + cw) + '" y="42" text-anchor="middle" font-size="12">poza obrazem</text>';
+  s += '<text class="s-tekst" x="' + (x0 + 4 * cw) + '" y="42" text-anchor="middle" font-size="12" font-weight="600">obraz</text>';
+  s += '<text class="s-slaby" x="' + (x0 + 7 * cw) + '" y="42" text-anchor="middle" font-size="12">poza obrazem</text>';
+  s += '<text class="s-slaby" x="506" y="34" font-size="12">średnia z 5 próbek,</text><text class="s-slaby" x="506" y="49" font-size="12">piksel nr 1 (wartość 3)</text>';
+  warianty.forEach(function (w, r) {
+    var y = y0 + r * krok;
+    s += '<text class="s-tekst" x="' + (x0 - 12) + '" y="' + (y + 23) + '" text-anchor="end" font-size="14">' + w[0] + '</text>';
+    for (var k = -pad; k < n + pad; k++) {
+      var x = x0 + (k + pad) * cw, v = w[1](k), wew = k >= 0 && k < n;
+      s += '<rect class="' + (wew ? "s-akcent" : "s-pole") + '" x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '"' + (wew ? "" : ' stroke-dasharray="4 3"') + '/>';
+      s += '<text class="s-tekst" x="' + (x + cw / 2) + '" y="' + (y + 23) + '" text-anchor="middle" font-size="15"' + (wew ? ' font-weight="600"' : "") + '>' + v + '</text>';
+    }
+    var suma = 0; for (var q = -2; q <= 2; q++) suma += w[1](q);
+    s += '<text class="s-wynik" x="506" y="' + (y + 23) + '" font-size="15">' + (suma / 5).toFixed(1).replace(".", ",") + '</text>';
+  });
+  s += '</svg>';
+  document.getElementById("rys-brzeg").innerHTML = s;
+})();
+
+/* ---------- porównanie: mediana na kanałach a VMF ---------- */
+(function () {
+  var P = [[220, 40, 40], [40, 200, 60], [50, 70, 220]]; // czerwony, zielony, niebieski (odcienie)
+  var w = 16, h = 16, src = new Float32Array(w * h * 3), x, y, c, i;
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) { // bloki 4×4 ułożone „na cegłę”: wiele styków trzech kolorów
+    var by = Math.floor(y / 4), bx = Math.floor((x + (by % 2) * 2) / 4);
+    c = P[(bx + by) % 3];
+    for (i = 0; i < 3; i++) src[(y * w + x) * 3 + i] = c[i];
+  }
+  var marg = Filtry15.filtruj(src, w, h, 1, "median"), vec = Filtry15.filtruj(src, w, h, 1, "vmf");
+  function nowe(out) { // piksele o kolorze spoza trzech kolorów obrazu
+    var n = 0;
+    for (var p = 0; p < w * h; p++) {
+      var znany = P.some(function (k) { return k[0] === out[3 * p] && k[1] === out[3 * p + 1] && k[2] === out[3 * p + 2]; });
+      if (!znany) n++;
+    }
+    return n;
+  }
+  // pierwszy piksel (w kolejności wierszy), dla którego mediana na kanałach daje kolor spoza okna
+  var okno = [], dx, dy, px = 0, py = 0, znaleziony = false;
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function wOknie(out, X, Y) {
+    var p = (Y * w + X) * 3;
+    for (var b = -1; b <= 1; b++) for (var a = -1; a <= 1; a++) {
+      var q = (clamp(Y + b, 0, h - 1) * w + clamp(X + a, 0, w - 1)) * 3;
+      if (src[q] === out[p] && src[q + 1] === out[p + 1] && src[q + 2] === out[p + 2]) return true;
+    }
+    return false;
+  }
+  for (y = 1; y < h - 1 && !znaleziony; y++) for (x = 1; x < w - 1 && !znaleziony; x++) if (!wOknie(marg, x, y)) { px = x; py = y; znaleziony = true; }
+  for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) { var q = ((py + dy) * w + (px + dx)) * 3; okno.push([src[q], src[q + 1], src[q + 2]]); }
+  var pm = (py * w + px) * 3;
+  function rgb(a) { return "rgb(" + a[0] + "," + a[1] + "," + a[2] + ")"; }
+  function tekst(a) { return "(" + a[0] + ", " + a[1] + ", " + a[2] + ")"; }
+  var m = [marg[pm], marg[pm + 1], marg[pm + 2]], v = [vec[pm], vec[pm + 1], vec[pm + 2]];
+  var host = document.getElementById("rys-kolor");
+  host.innerHTML =
+    '<div class="kolor-wiersz">' +
+      '<div><div class="kolor-okno">' + okno.map(function (a) { return '<i style="background:' + rgb(a) + '"></i>'; }).join("") + '</div><b>Okno wokół piksela (' + px + ', ' + py + ')</b></div>' +
+      '<div><span class="probka" style="background:' + rgb(m) + '"></span><b>Mediana na kanałach</b>' + tekst(m) + '<br>koloru nie ma w oknie</div>' +
+      '<div><span class="probka" style="background:' + rgb(v) + '"></span><b>VMF</b>' + tekst(v) + '<br>jeden z pikseli okna</div>' +
+    '</div>' +
+    '<div class="kolor-wiersz">' +
+      '<div><canvas id="k-c0" width="16" height="16" role="img" aria-label="Fragment obrazu: trzy kolorowe obszary"></canvas><b>Oryginał</b></div>' +
+      '<div><canvas id="k-c1" width="16" height="16" role="img" aria-label="Wynik mediany na kanałach: na styku obszarów fałszywe kolory"></canvas><b>Mediana na kanałach</b>pikseli z fałszywym kolorem: ' + nowe(marg) + '</div>' +
+      '<div><canvas id="k-c2" width="16" height="16" role="img" aria-label="Wynik VMF: bez nowych kolorów"></canvas><b>VMF</b>pikseli z fałszywym kolorem: ' + nowe(vec) + '</div>' +
+    '</div>';
+  Filtry15.naCanvas(document.getElementById("k-c0"), src, w, h);
+  Filtry15.naCanvas(document.getElementById("k-c1"), marg, w, h);
+  Filtry15.naCanvas(document.getElementById("k-c2"), vec, w, h);
+})();
+
+/* ---------- demo: porównanie filtrów ---------- */
+(function () {
+  var W = Filtry15.W, H = Filtry15.H;
+  var czysty = Filtry15.scena(), seed = 12345, stan = { f: "vmf" };
+  var el = function (id) { return document.getElementById(id); };
+  var nazwy = [["mean", "Średnia"], ["gauss", "Gauss"], ["median", "Mediana (kanały)"], ["wmedian", "Ważona mediana"], ["vmf", "VMF"]];
+  var zaszum, wyniki = {}, opisSzumu = "";
+
+  function przelicz(nowySzum) {
+    var typ = el("d-szum").value, par = +el("d-par").value, r = +el("d-okno").value;
+    if (nowySzum) seed = (seed * 1664525 + 1013904223) | 0;
+    zaszum = typ === "g" ? Filtry15.szumGauss(czysty, par, seed) : Filtry15.szumImpuls(czysty, par / 100, seed);
+    nazwy.forEach(function (n) { wyniki[n[0]] = Filtry15.filtruj(zaszum, W, H, r, n[0], 3); });
+    pokaz();
+  }
+  function pokaz() {
+    Filtry15.naCanvas(el("d-c0"), czysty, W, H);
+    Filtry15.naCanvas(el("d-c1"), zaszum, W, H);
+    Filtry15.naCanvas(el("d-c2"), wyniki[stan.f], W, H);
+    var nazwa = nazwy.filter(function (n) { return n[0] === stan.f; })[0][1];
+    el("d-c2-opis").textContent = "Po filtracji: " + nazwa;
+    var wiersze = [["Obraz z szumem (bez filtracji)", Filtry15.psnr(czysty, zaszum), null]];
+    nazwy.forEach(function (n) { wiersze.push([n[1], Filtry15.psnr(czysty, wyniki[n[0]]), n[0]]); });
+    var najl = -1, max = -1;
+    wiersze.forEach(function (w, i) { if (i > 0 && w[1] > max) { max = w[1]; najl = i; } });
+    el("d-tab").innerHTML = '<thead><tr><th>Filtr</th><th>PSNR [dB]</th></tr></thead><tbody>' + wiersze.map(function (w, i) {
+      return '<tr class="' + (i === najl ? "najlepszy " : "") + (w[2] === stan.f ? "wybrany" : "") + '"><td>' + w[0] + '</td><td class="l">' + w[1].toFixed(1).replace(".", ",") + '</td></tr>';
+    }).join("") + '</tbody>';
+  }
+  function etykieta() {
+    var g = el("d-szum").value === "g", p = el("d-par");
+    el("d-par-nazwa").textContent = g ? "σ" : "p [%]";
+    p.min = g ? 5 : 1; p.max = g ? 60 : 30;
+    el("d-par-wart").textContent = p.value;
+  }
+  el("d-szum").addEventListener("change", function () { var g = this.value === "g"; el("d-par").value = g ? 25 : 10; etykieta(); przelicz(false); });
+  el("d-par").addEventListener("input", function () { etykieta(); przelicz(false); });
+  el("d-okno").addEventListener("change", function () { przelicz(false); });
+  el("d-nowy").addEventListener("click", function () { przelicz(true); });
+  el("d-filtry").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-f]"); if (!b) return;
+    stan.f = b.getAttribute("data-f");
+    [].forEach.call(el("d-filtry").querySelectorAll("button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    pokaz();
+  });
+  el("d-szum").value = "g"; etykieta(); przelicz(false);
+})();
+
+/* ---------- demo: filtracja w dziedzinie częstotliwości ---------- */
+(function () {
+  var W = Filtry15.W, H = Filtry15.H, sz = Filtry15.szary(Filtry15.scena());
+  var el = function (id) { return document.getElementById(id); };
+  var domyslne = { lp: 20, hp: 12, nt: 4 };
+
+  function gray(cv, f) { // f(i) → 0..255
+    var ctx = cv.getContext("2d"), d = ctx.createImageData(W, H);
+    for (var i = 0; i < W * H; i++) { var v = Filtry15.clamp(Math.round(f(i)), 0, 255); d.data[4 * i] = d.data[4 * i + 1] = d.data[4 * i + 2] = v; d.data[4 * i + 3] = 255; }
+    ctx.putImageData(d, 0, 0);
+  }
+  function przesun(i) { // indeks wycentrowany → niewycentrowany
+    var x = i % W, y = (i / W) | 0; return ((y + H / 2) % H) * W + ((x + W / 2) % W);
+  }
+  function rysuj() {
+    var typ = el("f-typ").value, ksz = el("f-ksz").value, D0 = +el("f-d").value, szum = el("f-szum").checked;
+    el("f-d-wart").textContent = D0;
+    var a = Filtry15.obrazFFT(sz, szum), m = Filtry15.maska(W, H, typ, ksz, D0), F = Filtry15.filtrFFT(a, m);
+    var logi = new Float64Array(W * H), mx = 0, i;
+    for (i = 0; i < W * H; i++) { logi[i] = Math.log(1 + Math.hypot(F.Fre[i], F.Fim[i])); if (logi[i] > mx) mx = logi[i]; }
+    gray(el("f-c0"), function (j) { return a[j]; });
+    gray(el("f-c1"), function (j) { return 255 * Math.pow(logi[przesun(j)] / mx, 3); });
+    gray(el("f-c2"), function (j) { return 255 * m[przesun(j)]; });
+    var przes = typ === "hp" ? 128 : 0;
+    gray(el("f-c3"), function (j) { return F.wynik[j] + przes; });
+    el("f-c3-opis").textContent = "Wynik" + (typ === "hp" ? " (+128)" : "");
+  }
+  el("f-typ").addEventListener("change", function () { el("f-d").value = domyslne[this.value]; if (this.value === "nt") el("f-szum").checked = true; rysuj(); });
+  el("f-ksz").addEventListener("change", rysuj);
+  el("f-d").addEventListener("input", rysuj);
+  el("f-szum").addEventListener("change", rysuj);
+  rysuj();
+})();
 </script>
 </body>
 </html>
