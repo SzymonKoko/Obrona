@@ -7,6 +7,89 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków i symulacji tej strony (kolory z motywu). */
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  .svg-przewijany { overflow-x: auto; }
+  .svg-przewijany > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  @media (max-width: 40rem) { .svg-przewijany > svg { max-width: none; width: 34rem; } }
+
+  /* graf cyklu życia */
+  svg .start { fill: var(--tekst-2); }
+  svg .kraw { fill: none; stroke: var(--tekst-2); stroke-width: 2; }
+  svg .kraw.kropki { stroke-dasharray: 6 4; }
+  svg .kraw.sciezka { stroke: var(--akcent); stroke-width: 3.2; }
+  svg .kraw.grot.sciezka { marker-end: url(#p12-grot-a); }
+  svg .met rect { fill: var(--powierzchnia); stroke: var(--tekst-2); stroke-width: 1.2; }
+  svg .met text { font-family: var(--font-kod); font-size: 12.5px; fill: var(--tekst); }
+  svg .met.sciezka rect { stroke: var(--akcent); fill: var(--akcent-tlo); }
+  svg .met.teraz rect { fill: var(--akcent); stroke: var(--akcent); }
+  svg .met.teraz text { fill: var(--powierzchnia); }
+  svg .met.kill rect { stroke: var(--blad); stroke-dasharray: 4 3; }
+  svg .met.kill .t1 { font-family: var(--font-ui); font-size: 12px; font-weight: 600; fill: var(--blad); }
+  svg .met.kill .t2 { font-family: var(--font-ui); font-size: 10.5px; fill: var(--tekst-3); }
+  svg .met.kill.sciezka rect { fill: var(--akcent-tlo); }
+  svg .met.kill.teraz rect { fill: var(--blad); stroke: var(--blad); }
+  svg .met.kill.teraz .t1, svg .met.kill.teraz .t2 { fill: var(--powierzchnia); }
+  svg .stan rect { fill: var(--powierzchnia); stroke: var(--tekst-2); stroke-width: 1.5; }
+  svg .stan.glowny rect { fill: var(--akcent-tlo); stroke: var(--akcent); }
+  svg .stan .nazwa { font-family: var(--font-ui); font-size: 14.5px; font-weight: 600; fill: var(--tekst); }
+  svg .stan .podpis { font-family: var(--font-ui); font-size: 10.5px; fill: var(--tekst-3); }
+  svg .stan .znacznik { font-family: var(--font-ui); font-size: 12px; font-weight: 700; fill: var(--akcent); }
+  svg .stan.teraz rect { fill: var(--akcent); stroke: var(--akcent-2); stroke-width: 2.5; }
+  svg .stan.teraz .nazwa, svg .stan.teraz .podpis, svg .stan.teraz .znacznik { fill: var(--powierzchnia); }
+  svg .nawias path { fill: none; stroke-width: 2; }
+  svg .nawias text { font-family: var(--font-ui); font-size: 11px; fill: var(--tekst-2); }
+  svg .nawias.n1 path { stroke: var(--wykres-3); }
+  svg .nawias.n2 path { stroke: var(--wykres-2); }
+  svg .nawias.n3 path { stroke: var(--wykres-1); }
+
+  /* stos aktywności (animacja krokowa) */
+  svg .zadanie { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .akt-nazwa { font-family: var(--font-ui); font-size: 14px; font-weight: 600; fill: var(--tekst); }
+  svg .akt-stan { font-family: var(--font-ui); font-size: 12px; fill: var(--tekst-2); }
+  svg .duch rect { fill: none; stroke: var(--tekst-3); stroke-dasharray: 4 3; stroke-width: 1.5; }
+  svg .duch text { font-family: var(--font-ui); font-size: 12px; fill: var(--tekst-3); }
+  svg .wyjscie { fill: none; stroke: var(--tekst-3); stroke-width: 1.8; }
+
+  /* symulator */
+  .sym-przyciski { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; }
+  .sym-przyciski .przycisk { min-height: 2.1rem; }
+  .sym-przyciski .przycisk[data-zd="reset"] { margin-left: .6rem; }
+  .sym-opcje { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; justify-content: center; margin: .7rem 0; font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); }
+  .sym-opcje label { display: inline-flex; gap: .35rem; align-items: center; cursor: pointer; }
+  .sym-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: .8rem; margin-bottom: .8rem; }
+  @media (max-width: 40rem) { .sym-panel { grid-template-columns: minmax(0, 1fr); } }
+  .sym-ramka { border: 1px solid var(--linia); border-radius: var(--promien); padding: .55rem .7rem; background: var(--powierzchnia); font-family: var(--font-ui); font-size: .85rem; min-width: 0; text-align: left; }
+  .sym-tyt { margin: 0 0 .4rem; font-weight: 600; color: var(--tekst); font-size: .85rem; }
+  .sym-proces { margin: 0 0 .5rem; color: var(--tekst-2); }
+  .sym-proces b { font-weight: 600; }
+  .sym-proces[data-proces="zabity"] b { color: var(--blad); }
+  .sym-proces[data-proces="dziala"] b { color: var(--ok); }
+  .sym-stos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; min-height: 8.4rem; justify-content: flex-start; }
+  .sym-stos li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .3rem .55rem; border: 1px solid var(--linia); border-left-width: 4px; border-radius: 6px; background: var(--tlo-2); font-variant-numeric: tabular-nums; }
+  .sym-stos li .stan-chip { font-size: .78rem; color: var(--tekst-2); }
+  .sym-stos li[data-stan="Resumed"] { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--powierzchnia)); }
+  .sym-stos li[data-stan="Paused"] { border-left-color: var(--ostrzezenie); }
+  .sym-stos li[data-stan="Stopped"] { border-left-color: var(--tekst-3); }
+  .sym-stos li[data-stan="Zabita"], .sym-stos li[data-stan="Destroyed"] { border-left-color: var(--blad); text-decoration: none; opacity: .8; }
+  .sym-stos li.pusty { border-style: dashed; border-left-width: 1px; color: var(--tekst-3); justify-content: center; background: transparent; }
+  .sym-log { margin: 0; padding: 0; list-style: none; max-height: 15.5rem; overflow-y: auto; font-size: .84rem; }
+  .sym-log li { padding: .08rem 0; line-height: 1.4; }
+  .sym-log li.zd { margin-top: .45rem; padding-top: .35rem; border-top: 1px solid var(--linia); font-weight: 600; color: var(--akcent-2); }
+  .sym-log li.zd:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+  .sym-log li.w { font-family: var(--font-kod); font-size: .82rem; color: var(--tekst); }
+  .sym-log li.zap { font-family: var(--font-kod); font-size: .8rem; color: var(--tekst-3); }
+  .sym-log li.nota { color: var(--tekst-3); font-style: italic; }
+  .sym-log li.kill { color: var(--blad); font-weight: 600; }
+  .sym-log .nr { display: inline-block; min-width: 1.9rem; color: var(--tekst-3); font-family: var(--font-ui); }
+  .sym-log li.teraz { background: var(--akcent-tlo); border-radius: 3px; }
+  .przewin-wskazowka { display: none; margin: 0 0 .3rem; text-align: center; font-family: var(--font-ui); font-size: .8rem; color: var(--tekst-3); }
+  @media (max-width: 40rem) { .przewin-wskazowka { display: block; } }
+  .sym-pusty { color: var(--tekst-3); font-style: italic; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="12">
 <main class="uklad">
@@ -25,29 +108,357 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Aktywność to ekran aplikacji, a jej cyklem życia zarządza system: o każdej zmianie stanu informuje metodami zwrotnymi. Powód: mało pamięci,
+        system może zabić proces. Aktywności leżą na stosie zadania (LIFO).</li>
+      <li>Graf: <code>onCreate</code> → Created, <code>onStart</code> → Started, <code>onResume</code> → Resumed. Z Resumed <code>onPause</code> → Paused (z powrotem <code>onResume</code>),
+        potem <code>onStop</code> → Stopped. Ze Stopped: <code>onRestart</code> + <code>onStart</code> albo <code>onDestroy</code> → Destroyed. Zabicie procesu pomija <code>onDestroy</code>.</li>
+      <li>Trzy pętle: cały czas życia (<code>onCreate</code>–<code>onDestroy</code>), czas widoczności (<code>onStart</code>–<code>onStop</code>), pierwszy plan (<code>onResume</code>–<code>onPause</code>).
+        Zasób zajęty w jednej metodzie zwalniamy w jej parze.</li>
+      <li>Stany: Created i Started są przejściowe; Resumed, Paused, Stopped stabilne. W bibliotece Lifecycle: INITIALIZED, CREATED, STARTED, RESUMED, DESTROYED;
+        Paused odpowiada STARTED, Stopped odpowiada CREATED.</li>
+      <li>Scenariusze: A→B to <code>A.onPause</code>, B tworzy się i wznawia, potem <code>A.onStop</code>. Home: <code>onPause</code>, <code>onStop</code>. Wstecz: <code>onPause</code>, <code>onStop</code>, <code>onDestroy</code>.
+        Nakładka: tylko <code>onPause</code>. Obrót: zniszczenie i odtworzenie instancji.</li>
+      <li>System zabija proces, nie aktywność: ryzyko rośnie od Resumed przez Paused/Started do Stopped. Po zabiciu nie ma <code>onDestroy</code>,
+        a aktywność wraca przez <code>onCreate</code> z zapisanym <code>Bundle</code>.</li>
+      <li>Stan: <code>Bundle</code> (mało danych), <code>ViewModel</code> (przeżywa obrót, nie śmierć procesu), <code>SavedStateHandle</code> i pamięć trwała.
+        Badanie OOPSLA 2016: wiele błędów wywołuje samo Home lub Wstecz.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Jak wygląda graf przejść dla cyklu życia aktywności?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Graf przejść"><span class="litera">a.</span> Jak wygląda graf przejść dla cyklu życia aktywności?</h2>
+
+    <h3>Aktywność i kto nią zarządza</h3>
+    <p>Aktywność (<i>Activity</i>) to komponent aplikacji z interfejsem użytkownika, zwykle jeden ekran. Jej cyklem życia nie zarządza program, tylko system Android.
+      Gdy użytkownik wchodzi do aplikacji, przechodzi między ekranami i z niej wychodzi, instancje aktywności zmieniają stany,
+      a system zgłasza każdą zmianę wywołaniem metody zwrotnej klasy <code>Activity</code> <a class="cyt" href="#zr-cykl"></a>.
+      Dzięki temu aplikacja nie przestaje działać po telefonie, nie zajmuje zasobów w tle i nie traci postępów użytkownika, także po obrocie ekranu <a class="cyt" href="#zr-cykl"></a>.
+      Pamięć urządzenia jest ograniczona, więc gdy jej zabraknie, system zamyka procesy aplikacji z aktywnościami w tle <a class="cyt" href="#zr-cykl"></a>.</p>
+    <p>Aktywności układają się na stosie (<i>back stack</i>) w ramach zadania (<i>task</i>). Nowa aktywność trafia na wierzch i przejmuje fokus,
+      poprzednia zostaje pod nią zatrzymana, a przy cofnięciu wierzchnia jest zdejmowana i niszczona. Stos działa więc jak kolejka LIFO <a class="cyt" href="#zr-stos"></a>.</p>
+
+    <h3>Metody zwrotne i graf przejść</h3>
+    <p>Graf przejść ma stany jako wierzchołki, a metody zwrotne jako krawędzie. Rdzeń to sześć metod:
+      <code>onCreate</code>, <code>onStart</code>, <code>onResume</code>, <code>onPause</code>, <code>onStop</code> i <code>onDestroy</code> <a class="cyt" href="#zr-cykl"></a>.
+      Dochodzi <code>onRestart</code>, wywoływana, gdy zatrzymana aktywność wraca na ekran <a class="cyt" href="#zr-activity"></a>.
+      Na rysunku prostokąty to metody, a owale to stany.</p>
+
+    <figure class="rysunek">
+      <p class="przewin-wskazowka">Schemat jest szerszy niż ekran: przewiń go w bok.</p>
+      <div class="svg-przewijany" id="graf-miejsce"><svg id="graf-cyklu" class="graf-cyklu" viewBox="0 0 780 696" width="780" role="img" aria-label="Graf przejść cyklu życia aktywności: z punktu startowego metoda onCreate prowadzi do stanu Created, onStart do Started, onResume do Resumed; z Resumed onPause prowadzi do Paused, z którego onResume wraca do Resumed, a onStop prowadzi do Stopped; ze Stopped onRestart i onStart wracają do Started, onDestroy prowadzi do Destroyed; zabicie procesu przez system pomija onDestroy i po powrocie użytkownika kończy się nową instancją i onCreate z zapisanym stanem">
+<defs><marker id="p12-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker><marker id="p12-grot-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker></defs>
+<g class="nawias n1"><path d="M34 62 H26 V598 H34"/><text transform="rotate(-90 20 330)" x="20" y="330" text-anchor="middle">cały czas życia</text></g>
+<g class="nawias n2"><path d="M66 170 H58 V491 H66"/><text transform="rotate(-90 52 330)" x="52" y="330" text-anchor="middle">czas widoczności</text></g>
+<g class="nawias n3"><path d="M98 274 H90 V381 H98"/><text transform="rotate(-90 84 327)" x="84" y="327" text-anchor="middle">pierwszy plan</text></g>
+<circle class="start" cx="430" cy="30" r="7"/>
+<text class="s-slaby" x="446" y="34" font-size="11.5">start: instancja utworzona (INITIALIZED)</text>
+<path class="kraw grot" data-k="create" d="M430 37 V95" marker-end="url(#p12-grot)"/>
+<path class="kraw grot" data-k="start" d="M430 141 V199" marker-end="url(#p12-grot)"/>
+<path class="kraw grot" data-k="resume" d="M430 245 V303" marker-end="url(#p12-grot)"/>
+<path class="kraw grot" data-k="pause" d="M430 349 V413" marker-end="url(#p12-grot)"/>
+<path class="kraw grot" data-k="stop" d="M430 459 V523" marker-end="url(#p12-grot)"/>
+<path class="kraw grot" data-k="destroy" d="M430 569 V627" marker-end="url(#p12-grot)"/>
+<path class="kraw grot" data-k="resume2" d="M505 436 H600 V326 H507" marker-end="url(#p12-grot)"/>
+<path class="kraw" data-k="restart" d="M355 546 H196 V340"/>
+<path class="kraw grot" data-k="start2" d="M196 340 V222 H353" marker-end="url(#p12-grot)"/>
+<path class="kraw kropki" data-k="kill" d="M505 546 H722 V335"/>
+<path class="kraw grot kropki" data-k="create2" d="M722 335 V118 H507" marker-end="url(#p12-grot)"/>
+<g class="stan" data-s="Created"><rect x="355" y="95" width="150" height="46" rx="23"/><text class="nazwa" x="430" y="116" text-anchor="middle">Created</text><text class="podpis" x="430" y="131" text-anchor="middle">Lifecycle: CREATED</text><text class="znacznik" data-s="Created" x="493" y="110" text-anchor="end"></text></g>
+<g class="stan" data-s="Started"><rect x="355" y="199" width="150" height="46" rx="23"/><text class="nazwa" x="430" y="220" text-anchor="middle">Started</text><text class="podpis" x="430" y="235" text-anchor="middle">Lifecycle: STARTED</text><text class="znacznik" data-s="Started" x="493" y="214" text-anchor="end"></text></g>
+<g class="stan glowny" data-s="Resumed"><rect x="355" y="303" width="150" height="46" rx="23"/><text class="nazwa" x="430" y="324" text-anchor="middle">Resumed</text><text class="podpis" x="430" y="339" text-anchor="middle">Lifecycle: RESUMED</text><text class="znacznik" data-s="Resumed" x="493" y="318" text-anchor="end"></text></g>
+<g class="stan" data-s="Paused"><rect x="355" y="413" width="150" height="46" rx="23"/><text class="nazwa" x="430" y="434" text-anchor="middle">Paused</text><text class="podpis" x="430" y="449" text-anchor="middle">Lifecycle: STARTED</text><text class="znacznik" data-s="Paused" x="493" y="428" text-anchor="end"></text></g>
+<g class="stan" data-s="Stopped"><rect x="355" y="523" width="150" height="46" rx="23"/><text class="nazwa" x="430" y="544" text-anchor="middle">Stopped</text><text class="podpis" x="430" y="559" text-anchor="middle">Lifecycle: CREATED</text><text class="znacznik" data-s="Stopped" x="493" y="538" text-anchor="end"></text></g>
+<g class="stan" data-s="Destroyed"><rect x="355" y="627" width="150" height="46" rx="23"/><text class="nazwa" x="430" y="648" text-anchor="middle">Destroyed</text><text class="podpis" x="430" y="663" text-anchor="middle">Lifecycle: DESTROYED</text><text class="znacznik" data-s="Destroyed" x="493" y="642" text-anchor="end"></text></g>
+<g class="met" data-k="create" data-m="onCreate"><rect x="385" y="51" width="90" height="22" rx="4"/><text x="430" y="66" text-anchor="middle">onCreate()</text></g>
+<g class="met" data-k="start" data-m="onStart"><rect x="390" y="159" width="80" height="22" rx="4"/><text x="430" y="174" text-anchor="middle">onStart()</text></g>
+<g class="met" data-k="resume" data-m="onResume"><rect x="385" y="263" width="90" height="22" rx="4"/><text x="430" y="278" text-anchor="middle">onResume()</text></g>
+<g class="met" data-k="pause" data-m="onPause"><rect x="389" y="370" width="82" height="22" rx="4"/><text x="430" y="385" text-anchor="middle">onPause()</text></g>
+<g class="met" data-k="stop" data-m="onStop"><rect x="393" y="480" width="74" height="22" rx="4"/><text x="430" y="495" text-anchor="middle">onStop()</text></g>
+<g class="met" data-k="destroy" data-m="onDestroy"><rect x="381" y="587" width="98" height="22" rx="4"/><text x="430" y="602" text-anchor="middle">onDestroy()</text></g>
+<g class="met" data-k="resume2" data-m="onResume"><rect x="555" y="370" width="90" height="22" rx="4"/><text x="600" y="385" text-anchor="middle">onResume()</text></g>
+<g class="met" data-k="restart" data-m="onRestart"><rect x="147" y="429" width="98" height="22" rx="4"/><text x="196" y="444" text-anchor="middle">onRestart()</text></g>
+<g class="met" data-k="start2" data-m="onStart"><rect x="156" y="269" width="80" height="22" rx="4"/><text x="196" y="284" text-anchor="middle">onStart()</text></g>
+<g class="met" data-k="create2" data-m="onCreate"><rect x="543" y="107" width="138" height="22" rx="4"/><text x="612" y="122" text-anchor="middle">onCreate(Bundle)</text></g>
+<g class="met kill" data-k="kill" data-m="kill"><rect x="670" y="428" width="104" height="40" rx="6"/><text x="722" y="445" text-anchor="middle" class="t1">proces zabity</text><text x="722" y="460" text-anchor="middle" class="t2">brak pamięci</text></g>
+<text class="s-slaby" x="722" y="576" text-anchor="middle" font-size="11">bez onDestroy()</text>
+</svg>
+</div>
+      <figcaption>Graf przejść cyklu życia aktywności <a class="cyt" href="#zr-cykl"></a>, <a class="cyt" href="#zr-activity"></a>. Przerywana linia: zabicie procesu przez system
+        (bez wywołania <code>onDestroy</code>) i późniejsze odtworzenie aktywności. Podpisy w owalach to odpowiadające stany biblioteki Lifecycle.
+        Kolorowe nawiasy z lewej to trzy zagnieżdżone okresy życia.</figcaption>
+    </figure>
+
+    <p>Ścieżka wygląda tak. Po utworzeniu instancji system woła <code>onCreate</code>, potem <code>onStart</code> i <code>onResume</code>, i aktywność jest na pierwszym planie.
+      Gdy traci fokus, dostaje <code>onPause</code>. Jeśli użytkownik wraca, następuje <code>onResume</code>. Jeśli aktywność przestaje być widoczna, system woła <code>onStop</code>.
+      Ze stanu Stopped prowadzą dwie drogi: powrót przez <code>onRestart</code> i <code>onStart</code> albo koniec przez <code>onDestroy</code> <a class="cyt" href="#zr-activity"></a>.
+      Jest też trzecia, której nie wywołuje aplikacja: system zabija proces, a wtedy nie ma gwarancji, że <code>onDestroy</code> zostanie wywołane <a class="cyt" href="#zr-zmiany"></a>.</p>
+
+    <h3>Pary metod i trzy pętle</h3>
+    <p>Metody tworzą pary: <code>onCreate</code> i <code>onDestroy</code>, <code>onStart</code> i <code>onStop</code>, <code>onResume</code> i <code>onPause</code>.
+      Z par wynikają trzy zagnieżdżone okresy <a class="cyt" href="#zr-activity"></a>.
+      <b>Cały czas życia</b> trwa od pierwszego <code>onCreate</code> do jedynego, końcowego <code>onDestroy</code>. Tu powstaje stan globalny, na przykład wątek pobierający dane.
+      <b>Czas widoczności</b> trwa od <code>onStart</code> do <code>onStop</code> i może się powtarzać. Tu rejestruje się na przykład odbiornik zmian wpływających na interfejs, a wyrejestrowuje w <code>onStop</code>.
+      <b>Czas pierwszego planu</b> trwa od <code>onResume</code> do <code>onPause</code> i zmienia się najczęściej, na przykład przy uśpieniu ekranu, więc kod w tych metodach musi być lekki. Zasada ogólna: zasób zajęty w jednej metodzie zwalnia się w jej parze <a class="cyt" href="#zr-cykl"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Metody cyklu życia: kiedy są wywoływane i co w nich robić <a class="cyt" href="#zr-cykl"></a>, <a class="cyt" href="#zr-activity"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Metoda</th><th>Kiedy jest wywoływana</th><th>Co w niej robić</th></tr></thead>
+          <tbody>
+            <tr><td><code>onCreate(Bundle)</code></td><td>raz, gdy system tworzy instancję; dostaje zapisany stan albo null</td><td>jednorazowa konfiguracja: układ i dane w widokach, powiązanie z <code>ViewModel</code>, odczyt stanu</td></tr>
+            <tr><td><code>onStart()</code></td><td>aktywność staje się widoczna (po <code>onCreate</code> lub <code>onRestart</code>)</td><td>to, co potrzebne, gdy ekran jest widoczny: odbiorniki, animacje, odświeżanie widoku</td></tr>
+            <tr><td><code>onResume()</code></td><td>aktywność wchodzi na pierwszy plan i dostaje dane wejściowe</td><td>zasoby tylko dla aktywnego ekranu, np. podgląd kamery; ponowne zajęcie tego, co zwolniono w <code>onPause</code></td></tr>
+            <tr><td><code>onPause()</code></td><td>pierwszy sygnał opuszczania: utrata fokusu (nakładka, rozmowa, inne okno)</td><td>krótko wstrzymać pracę i zwolnić zasoby pierwszego planu; nie robić tu ciężkiego zapisu ani sieci</td></tr>
+            <tr><td><code>onStop()</code></td><td>aktywność przestaje być widoczna</td><td>zwolnić zasoby zbędne w tle; cięższe operacje zamknięcia, np. zapis szkicu</td></tr>
+            <tr><td><code>onRestart()</code></td><td>po <code>onStop</code>, gdy użytkownik wraca do zatrzymanej instancji</td><td>rzadko potrzebna; zwykle wystarcza <code>onStart</code></td></tr>
+            <tr><td><code>onDestroy()</code></td><td>przed zniszczeniem: zakończenie aktywności albo zmiana konfiguracji</td><td>zwolnić resztę zasobów; rozróżnić powód przez <code>isFinishing</code>; nie ma gwarancji wywołania po zabiciu procesu</td></tr>
+            <tr><td><code>onSaveInstanceState(Bundle)</code></td><td>przed możliwym zabiciem; dla docelowego API 28 i nowszych po <code>onStop</code></td><td>zapisać mały stan interfejsu jako pary klucz–wartość</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Jakie można wymienić główne stany w cyklu życia aktywności?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Główne stany"><span class="litera">b.</span> Jakie można wymienić główne stany w cyklu życia aktywności?</h2>
+
+    <h3>Cztery sytuacje według klasy Activity</h3>
+    <p>Dokumentacja klasy <code>Activity</code> wyróżnia cztery sytuacje <a class="cyt" href="#zr-activity"></a>.
+      Aktywność <b>aktywna</b> jest na pierwszym planie, a użytkownik z nią pracuje.
+      Aktywność <b>widoczna</b> straciła fokus, ale nadal jest na ekranie, na przykład pod półprzezroczystym oknem albo w trybie wielu okien. Jest w pełni żywa i zachowuje stan.
+      Aktywność <b>zatrzymana</b> jest całkowicie zasłonięta: ma zachowane pola i stan, lecz jej okno jest ukryte, więc system często ją zabija, gdy potrzebuje pamięci.
+      Aktywność <b>zniszczona</b> została usunięta z pamięci i przy powrocie trzeba ją uruchomić od nowa.</p>
+
+    <h3>Sześć stanów w poradniku</h3>
+    <p>Poradnik o cyklu życia nazywa stany dokładniej: Created, Started, Resumed, Paused, Stopped i Destroyed <a class="cyt" href="#zr-cykl"></a>.
+      Created i Started są przejściowe: po zakończeniu <code>onCreate</code> system w szybkiej sekwencji woła <code>onStart</code> i <code>onResume</code> <a class="cyt" href="#zr-cykl"></a>.
+      Stabilne są trzy. Resumed to pierwszy plan, w którym aplikacja współdziała z użytkownikiem. Paused następuje po <code>onPause</code>:
+      aktywność straciła fokus, ale może być w pełni widoczna. Stopped następuje po <code>onStop</code>, gdy aktywność jest niewidoczna. Destroyed to stan końcowy.</p>
+
+    <h3>Stany w bibliotece Lifecycle</h3>
+    <p>Biblioteka Jetpack Lifecycle modeluje to samo jako graf stanów: INITIALIZED, CREATED, STARTED, RESUMED i DESTROYED <a class="cyt" href="#zr-lstate"></a>.
+      Krawędziami są zdarzenia ON_CREATE, ON_START, ON_RESUME, ON_PAUSE, ON_STOP i ON_DESTROY <a class="cyt" href="#zr-levent"></a>.
+      Nie ma w niej osobnych stanów Paused i Stopped. Dla aktywności stan CREATED zachodzi po zakończeniu <code>onCreate</code> albo tuż przed <code>onStop</code>,
+      a STARTED po zakończeniu <code>onStart</code> albo tuż przed <code>onPause</code> <a class="cyt" href="#zr-lstate"></a>.
+      Zatem Paused w sensie aktywności to STARTED w bibliotece, a Stopped to CREATED. Tak podpisano owale na grafie.
+      Przejścia są ściśle sekwencyjne: przejście z RESUMED do DESTROYED wysyła po kolei ON_PAUSE, ON_STOP i ON_DESTROY <a class="cyt" href="#zr-lstate"></a>.
+      Dzięki temu komponent świadomy cyklu życia, na przykład obsługujący kamerę, sam reaguje na te zdarzenia <a class="cyt" href="#zr-cykl"></a>.</p>
+
+    <h3>Stan aktywności a ryzyko zabicia procesu</h3>
+    <p>System nigdy nie zabija samej aktywności, tylko cały jej proces, a razem z nim wszystko, co w nim działa <a class="cyt" href="#zr-cykl"></a>.
+      Prawdopodobieństwo zabicia zależy od stanu aktywności, jak w tabeli poniżej. Po <code>onStop</code> proces można zabić bez wykonania ani jednej kolejnej linii kodu aplikacji
+      <a class="cyt" href="#zr-activity"></a>. Im mniej widoczna aktywność, tym pilniej trzeba mieć jej stan bezpiecznie zapisany.</p>
+
+    <figure class="tabela">
+      <figcaption>Stan aktywności a ryzyko zabicia procesu (dla procesu bez innych komponentów) <a class="cyt" href="#zr-cykl"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Stan aktywności</th><th>Stan procesu</th><th>Ryzyko zabicia</th></tr></thead>
+          <tbody>
+            <tr><td>Resumed</td><td>pierwszoplanowy (ma lub zaraz dostanie fokus)</td><td>najniższe</td></tr>
+            <tr><td>Started lub Paused</td><td>widoczny, bez fokusu</td><td>niskie</td></tr>
+            <tr><td>Stopped</td><td>w tle (niewidoczny)</td><td>wyższe</td></tr>
+            <tr><td>Destroyed</td><td>pusty</td><td>najwyższe</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Omów poszczególne stany w grafie i przejścia pomiędzy nimi.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Stany i przejścia"><span class="litera">c.</span> Omów poszczególne stany w grafie i przejścia pomiędzy nimi.</h2>
+
+    <p class="wstep">Stany i przejścia omówię na scenariuszach, które pokazuje symulator niżej.</p>
+
+    <h3>Uruchomienie i przełączanie aktywności</h3>
+    <p>Przy uruchomieniu system woła kolejno <code>onCreate</code>, <code>onStart</code> i <code>onResume</code>. Metoda <code>onCreate</code> dostaje <code>Bundle</code> z zapisanym stanem,
+      albo null przy pierwszym utworzeniu, i robi jednorazową konfigurację, na przykład łączy aktywność z <code>ViewModel</code> <a class="cyt" href="#zr-cykl"></a>.
+      Gdy aktywność A uruchamia B, kolejność jest ustalona: <code>onPause</code> w A, potem <code>onCreate</code>, <code>onStart</code> i <code>onResume</code> w B,
+      a gdy A przestanie być widoczna, <code>onStop</code> w A <a class="cyt" href="#zr-cykl"></a>.
+      Zatrzymywanie A nakłada się na start B, więc dane wspólne dla obu ekranów trzeba zatwierdzić w <code>onPause</code> aktywności A, zanim B je odczyta <a class="cyt" href="#zr-activity"></a>.
+      Przy cofaniu wierzchnia aktywność przechodzi przez <code>onPause</code>, <code>onStop</code>, <code>onDestroy</code> i znika ze stosu, a poprzednia wraca przez <code>onRestart</code>, <code>onStart</code>, <code>onResume</code> <a class="cyt" href="#zr-zmiany"></a>.</p>
+
+    <figure class="rysunek" data-kroki="5" data-interwal="2600">
+      <div class="svg-przewijany"><svg viewBox="0 0 540 250" width="540" role="img" aria-label="Animacja: stos aktywności w zadaniu. Uruchomienie daje aktywność A na wierzchu; A uruchamia B, a B uruchamia C, przy czym aktywności pod spodem są Stopped; dwa naciśnięcia Wstecz zdejmują kolejno C i B, a A wraca do stanu Resumed">
+        <rect class="zadanie" x="120" y="12" width="230" height="228" rx="10"/>
+        <text class="s-slaby" x="132" y="30" font-size="12">zadanie (task), spód stosu na dole</text>
+
+        <!-- A: slot 0 -->
+        <rect class="s-akcent" data-tylko="1 5" x="140" y="182" width="190" height="44" rx="6"/>
+        <rect class="s-pole" data-tylko="2 3 4" x="140" y="182" width="190" height="44" rx="6"/>
+        <text class="akt-nazwa" x="156" y="209">Aktywność A</text>
+        <text class="akt-stan" data-tylko="1 5" x="316" y="209" text-anchor="end">Resumed</text>
+        <text class="akt-stan" data-tylko="2 3 4" x="316" y="209" text-anchor="end">Stopped</text>
+
+        <!-- B: slot 1 -->
+        <g data-od="2" data-do="4">
+          <rect class="s-akcent" data-tylko="2 4" x="140" y="130" width="190" height="44" rx="6"/>
+          <rect class="s-pole" data-tylko="3" x="140" y="130" width="190" height="44" rx="6"/>
+          <text class="akt-nazwa" x="156" y="157">Aktywność B</text>
+          <text class="akt-stan" data-tylko="2 4" x="316" y="157" text-anchor="end">Resumed</text>
+          <text class="akt-stan" data-tylko="3" x="316" y="157" text-anchor="end">Stopped</text>
+        </g>
+
+        <!-- C: slot 2 -->
+        <g data-tylko="3">
+          <rect class="s-akcent" x="140" y="78" width="190" height="44" rx="6"/>
+          <text class="akt-nazwa" x="156" y="105">Aktywność C</text>
+          <text class="akt-stan" x="316" y="105" text-anchor="end">Resumed</text>
+        </g>
+
+        <!-- zdjęte ze stosu -->
+        <g class="duch" data-tylko="4">
+          <path class="wyjscie" d="M330 100 H 372" marker-end="url(#p12-krok-grot)"/>
+          <rect x="376" y="78" width="150" height="44" rx="6"/>
+          <text x="388" y="97">C zdjęta ze stosu</text>
+          <text x="388" y="113">onDestroy()</text>
+        </g>
+        <g class="duch" data-tylko="5">
+          <path class="wyjscie" d="M330 152 H 372" marker-end="url(#p12-krok-grot)"/>
+          <rect x="376" y="130" width="150" height="44" rx="6"/>
+          <text x="388" y="149">B zdjęta ze stosu</text>
+          <text x="388" y="165">onDestroy()</text>
+        </g>
+        <defs><marker id="p12-krok-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Uruchomienie aplikacji: powstaje zadanie, a aktywność A jest na wierzchu w stanie Resumed.</p>
+      <p class="krok-opis" data-krok="2">A uruchamia B. B trafia na wierzch (Resumed), a A zostaje pod spodem jako Stopped; system zachowuje stan jej interfejsu.</p>
+      <p class="krok-opis" data-krok="3">B uruchamia C. Na stosie są trzy aktywności, ale tylko wierzchnia (C) jest aktywna.</p>
+      <p class="krok-opis" data-krok="4">Wstecz: C jest zdejmowana i niszczona (onPause, onStop, onDestroy), a B wraca do Resumed.</p>
+      <p class="krok-opis" data-krok="5">Wstecz: B jest zdejmowana i niszczona, A znów jest na pierwszym planie.</p>
+      <figcaption>Stos aktywności w zadaniu przy przechodzeniu między ekranami <a class="cyt" href="#zr-stos"></a>. Stos działa jak LIFO: aktywności są tylko dokładane i zdejmowane z wierzchu.</figcaption>
+    </figure>
+
+    <h3>Home, Wstecz i nakładki</h3>
+    <p>Home albo przegląd aplikacji system traktuje tak, jakby aktywność została całkowicie zasłonięta: dostaje ona <code>onPause</code> i <code>onStop</code>, a przy powrocie <code>onRestart</code>, <code>onStart</code> i <code>onResume</code> <a class="cyt" href="#zr-zmiany"></a>.
+      Wstecz kończy aktywność: <code>onPause</code>, <code>onStop</code>, <code>onDestroy</code>, i zdejmuje ją ze stosu <a class="cyt" href="#zr-zmiany"></a>.
+      Wyjątek: od Androida 12 Wstecz na głównej aktywności startowej przenosi zadanie do tła, bez kończenia aktywności <a class="cyt" href="#zr-stos"></a>.
+      Gdy nowa aktywność tylko częściowo zasłania bieżącą, ta traci fokus i dostaje jedynie <code>onPause</code>, a po zamknięciu nakładki <code>onResume</code> <a class="cyt" href="#zr-zmiany"></a>.
+      W trybie wielu okien aktywność w oknie bez fokusu jest w stanie Paused, choć w pełni widoczna, więc gdzie zajmować wspólne zasoby, takie jak kamera, trzeba przemyśleć <a class="cyt" href="#zr-cykl"></a>.</p>
+
+    <h3>Obrót ekranu i zmiana konfiguracji</h3>
+    <p>Obrót to zmiana konfiguracji, jak zmiana języka. Domyślnie system niszczy aktywność i tworzy ją od nowa.
+      Stara instancja przechodzi <code>onPause</code>, <code>onStop</code>, <code>onDestroy</code>, a nowa <code>onCreate</code>, <code>onStart</code>, <code>onResume</code> <a class="cyt" href="#zr-zmiany"></a>.
+      Nowa dostaje stan zapisany przez poprzednią w <code>onSaveInstanceState</code> <a class="cyt" href="#zr-activity"></a>.
+      Powód: układy, grafiki i napisy zależą od konfiguracji, więc najbezpieczniej wczytać zasoby jeszcze raz <a class="cyt" href="#zr-activity"></a>.
+      Skutek: zwykłe pola aktywności znikają <a class="cyt" href="#zr-cykl"></a>.</p>
+
+    <h3>Zabicie procesu</h3>
+    <p>Gdy aplikacja jest w tle, a systemowi brakuje pamięci, zabija jej proces. Znikają wszystkie jego aktywności, bez gwarancji wywołania <code>onDestroy</code> <a class="cyt" href="#zr-zmiany"></a>.
+      System pamięta jednak, że aktywność istniała. Gdy użytkownik wróci, tworzy nową instancję, a jej <code>onCreate</code> dostaje zapisany wcześniej <code>Bundle</code> <a class="cyt" href="#zr-cykl"></a>, <a class="cyt" href="#zr-activity"></a>.</p>
+
+    <figure class="rysunek" id="sym">
+      <div class="sym-przyciski" role="group" aria-label="Zdarzenia symulacji">
+        <button class="przycisk" type="button" data-zd="uruchom">Uruchom aplikację</button>
+        <button class="przycisk" type="button" data-zd="home">Home</button>
+        <button class="przycisk" type="button" data-zd="wroc">Wróć do aplikacji</button>
+        <button class="przycisk" type="button" data-zd="wstecz">Wstecz</button>
+        <button class="przycisk" type="button" data-zd="obroc">Obróć ekran</button>
+        <button class="przycisk" type="button" data-zd="inna">Inna aktywność</button>
+        <button class="przycisk" type="button" data-zd="nakladka">Nakładka</button>
+        <button class="przycisk" type="button" data-zd="kill">Brak pamięci</button>
+        <button class="przycisk" type="button" data-zd="reset">Od nowa</button>
+      </div>
+      <div class="sym-opcje">
+        <label><input type="checkbox" id="sym-szybko"> bez opóźnienia (od razu cały scenariusz)</label>
+        <label><input type="checkbox" id="sym-a12"> Wstecz na aktywności głównej jak Home (Android 12+)</label>
+      </div>
+      <div class="sym-panel">
+        <div class="sym-ramka">
+          <p class="sym-tyt">Stos aktywności (wierzch u góry)</p>
+          <p class="sym-proces" id="sym-proces"></p>
+          <ul class="sym-stos" id="sym-stos"></ul>
+        </div>
+        <div class="sym-ramka">
+          <p class="sym-tyt">Kolejność wywołań</p>
+          <ol class="sym-log" id="sym-log" role="log" aria-live="polite"></ol>
+        </div>
+      </div>
+      <p class="przewin-wskazowka">Graf jest szerszy niż ekran: przewiń go w bok.</p>
+      <div class="svg-przewijany" id="sym-graf"></div>
+      <figcaption>Symulator cyklu życia: przyciski wywołują zdarzenia, dziennik wypisuje wywołania metod w kolejności, a graf podświetla przebytą ścieżkę
+        (ciemne pole to ostatni krok). Kolejności według dokumentacji <a class="cyt" href="#zr-cykl"></a>, <a class="cyt" href="#zr-activity"></a>, <a class="cyt" href="#zr-zmiany"></a>;
+        wywołania <code>onSaveInstanceState</code> i <code>onRestoreInstanceState</code> pokazano w układzie dla docelowego API 28 i nowszych.
+        Symulator jest uproszczeniem: pomija fragmenty, tryby uruchamiania i inne komponenty procesu.</figcaption>
+    </figure>
+
+    <h3>Co przetrwa: stan, ViewModel i dane trwałe</h3>
+    <p>System wywołuje <code>onSaveInstanceState</code> przed możliwym zabiciem aktywności. Od docelowego API 28 dzieje się to po <code>onStop</code> <a class="cyt" href="#zr-activity"></a>.
+      Zapisany stan to pary klucz–wartość, domyślnie z tekstem wpisanym w pola i pozycjami przewijania <a class="cyt" href="#zr-cykl"></a>.
+      Nadaje się tylko do małych danych, bo wymaga serializacji w głównym wątku i zajmuje pamięć procesu systemowego <a class="cyt" href="#zr-cykl"></a>.
+      Nie jest zapisywany, gdy użytkownik zamyka aktywność albo wywołano <code>finish</code> <a class="cyt" href="#zr-cykl"></a>.
+      Większe dane trzyma <code>ViewModel</code>. Jest związany z właścicielem, a nie z instancją aktywności, więc przeżywa obrót, a praca asynchroniczna w nim trwa dalej <a class="cyt" href="#zr-vm"></a>.
+      Śmierci procesu nie przeżyje. Do tego służy <code>SavedStateHandle</code> <a class="cyt" href="#zr-vm"></a>.
+      Dane trwałe zapisuje się, gdy aktywność jest na pierwszym planie, a jeśli takiej okazji nie było, w <code>onStop</code> <a class="cyt" href="#zr-cykl"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Co przetrwa poszczególne zdarzenia <a class="cyt" href="#zr-cykl"></a>, <a class="cyt" href="#zr-vm"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Miejsce przechowywania</th><th>Obrót ekranu</th><th>Zabicie procesu w tle</th><th>Zakończenie aktywności (Wstecz, <code>finish</code>)</th></tr></thead>
+          <tbody>
+            <tr><td>zwykłe pole aktywności</td><td>nie</td><td>nie</td><td>nie</td></tr>
+            <tr><td><code>Bundle</code> z <code>onSaveInstanceState</code></td><td>tak</td><td>tak</td><td>nie</td></tr>
+            <tr><td><code>ViewModel</code></td><td>tak</td><td>nie</td><td>nie</td></tr>
+            <tr><td><code>ViewModel</code> z <code>SavedStateHandle</code></td><td>tak</td><td>tak</td><td>nie</td></tr>
+            <tr><td>pamięć trwała (baza, pliki, preferencje)</td><td>tak</td><td>tak</td><td>tak, jeśli zapisano</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Typowe błędy</h3>
+    <p>Autorzy badania z konferencji OOPSLA 2016 zauważają, że aplikacja może zostać wstrzymana, wysłana w tło albo zabita w dowolnej chwili.
+      Jeśli stan nie zostanie zapisany i odtworzony, dochodzi do utraty danych, awarii albo wznowienia w złym stanie.
+      Wiele takich błędów wywołuje samo naciśnięcie Home lub Wstecz. Ich narzędzie wykryło 49 błędów, także w popularnych aplikacjach <a class="cyt" href="#zr-shan"></a>.
+      Ghanem i Zein przypominają wcześniejsze badania, według których programiści słabo znają model aktywności, a narzędzia mało ich wspierają.
+      Skutki to wycieki pamięci, utrata danych i awarie <a class="cyt" href="#zr-ghanem"></a>.
+      Motan i Zein podkreślają, że brakuje badań nad automatycznym generowaniem testów zgodności metod cyklu życia <a class="cyt" href="#zr-motan"></a>.</p>
+    <p>W praktyce wracają trzy pułapki: zasób zajęty w <code>onResume</code> i niezwolniony w <code>onPause</code> (kamera blokuje inną aplikację w trybie wielu okien),
+      stan trzymany w zwykłym polu, który ginie po obrocie, oraz ciężki zapis w <code>onPause</code>, który może nie zdążyć się zakończyć <a class="cyt" href="#zr-cykl"></a>.
+      W Jetpack Compose zamiast tych metod używa się API świadomych cyklu życia, na przykład <code>rememberSaveable</code> <a class="cyt" href="#zr-cykl"></a>.
+      Szersze omówienie daje podręcznik Meiera i Lake'a <a class="cyt" href="#zr-meier"></a>.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-cykl" data-rodzaj="dokumentacja">Android Developers (Google), „The activity lifecycle,” dokumentacja platformy Android. [Online]. Available:
+        <a href="https://developer.android.com/guide/components/activities/activity-lifecycle">https://developer.android.com/guide/components/activities/activity-lifecycle</a>
+        (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-stos" data-rodzaj="dokumentacja">Android Developers (Google), „Tasks and the back stack,” dokumentacja platformy Android. [Online]. Available:
+        <a href="https://developer.android.com/guide/components/activities/tasks-and-back-stack">https://developer.android.com/guide/components/activities/tasks-and-back-stack</a>
+        (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-activity" data-rodzaj="dokumentacja">Android Developers (Google), „Activity,” <i>Android API reference</i>, <code>android.app.Activity</code>, sekcje „Activity Lifecycle,” „Configuration Changes” i opisy metod. [Online]. Available:
+        <a href="https://developer.android.com/reference/android/app/Activity">https://developer.android.com/reference/android/app/Activity</a>
+        (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-zmiany" data-rodzaj="dokumentacja">Android Developers (Google), „Activity state changes,” dokumentacja platformy Android. [Online]. Available:
+        <a href="https://developer.android.com/guide/components/activities/state-changes">https://developer.android.com/guide/components/activities/state-changes</a>
+        (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-lstate" data-rodzaj="dokumentacja">Android Developers (Google), „Lifecycle.State,” <i>AndroidX API reference</i>, <code>androidx.lifecycle</code>. [Online]. Available:
+        <a href="https://developer.android.com/reference/androidx/lifecycle/Lifecycle.State">https://developer.android.com/reference/androidx/lifecycle/Lifecycle.State</a>
+        (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-levent" data-rodzaj="dokumentacja">Android Developers (Google), „Lifecycle.Event,” <i>AndroidX API reference</i>, <code>androidx.lifecycle</code>. [Online]. Available:
+        <a href="https://developer.android.com/reference/androidx/lifecycle/Lifecycle.Event">https://developer.android.com/reference/androidx/lifecycle/Lifecycle.Event</a>
+        (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-vm" data-rodzaj="dokumentacja">Android Developers (Google), „ViewModel overview,” dokumentacja Android Jetpack. [Online]. Available:
+        <a href="https://developer.android.com/topic/libraries/architecture/viewmodel">https://developer.android.com/topic/libraries/architecture/viewmodel</a>
+        (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-shan" data-rodzaj="artykuł">Z. Shan, T. Azim, and I. Neamtiu, „Finding resume and restart errors in Android applications,”
+        in <i>Proc. 2016 ACM SIGPLAN Int. Conf. Object-Oriented Programming, Systems, Languages, and Applications (OOPSLA)</i>, Amsterdam, The Netherlands: ACM, 2016, pp. 864–880,
+        doi: <a href="https://doi.org/10.1145/2983990.2984011">10.1145/2983990.2984011</a>.</li>
+      <li id="zr-ghanem" data-rodzaj="artykuł">T. Ghanem and S. Zein, „A model-based approach to assist Android activity lifecycle development,”
+        in <i>Proc. 4th Int. Symp. Multidisciplinary Studies and Innovative Technologies (ISMSIT)</i>, Istanbul, Turkey: IEEE, Oct. 2020, pp. 1–12,
+        doi: <a href="https://doi.org/10.1109/ISMSIT50672.2020.9254687">10.1109/ISMSIT50672.2020.9254687</a>.</li>
+      <li id="zr-motan" data-rodzaj="artykuł">M. Motan and S. Zein, „Android app testing: A model for generating automated lifecycle tests,”
+        in <i>Proc. 4th Int. Symp. Multidisciplinary Studies and Innovative Technologies (ISMSIT)</i>, Istanbul, Turkey: IEEE, Oct. 2020, pp. 1–11,
+        doi: <a href="https://doi.org/10.1109/ISMSIT50672.2020.9254285">10.1109/ISMSIT50672.2020.9254285</a>.</li>
+      <li id="zr-meier" data-rodzaj="podręcznik">R. Meier and I. Lake, <i>Professional Android</i>. Wrox (John Wiley &amp; Sons), 2018, ISBN 978-1-118-94952-8,
+        doi: <a href="https://doi.org/10.1002/9781119419389">10.1002/9781119419389</a>.</li>
     </ol>
   </section>
 </article>
@@ -62,7 +473,241 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+/* Symulator cyklu życia aktywności (pytanie 12).
+   Model: stos aktywności + proces. Każdy scenariusz to lista kroków wykonywanych po kolei;
+   krok "w" to wywołanie metody (dziennik + podświetlenie krawędzi i stanu na grafie). */
+(function () {
+  "use strict";
+  var fig = document.getElementById("sym");
+  var wzorzec = document.getElementById("graf-cyklu");
+  if (!fig || !wzorzec) return;
+
+  /* kopia grafu do symulatora (bez defs: znaczniki strzałek bierze z oryginału) */
+  var graf = wzorzec.cloneNode(true);
+  graf.removeAttribute("id");
+  var defs = graf.querySelector("defs"); if (defs) defs.parentNode.removeChild(defs);
+  graf.setAttribute("aria-label", "Graf przejść z podświetleniem ścieżki z symulatora: ciemne pole to ostatnio wykonany krok");
+  document.getElementById("sym-graf").appendChild(graf);
+
+  var elStos = document.getElementById("sym-stos");
+  var elLog = document.getElementById("sym-log");
+  var elProces = document.getElementById("sym-proces");
+  var cbSzybko = document.getElementById("sym-szybko");
+  var cbA12 = document.getElementById("sym-a12");
+  var przyciski = {};
+  [].forEach.call(fig.querySelectorAll("button[data-zd]"), function (b) { przyciski[b.getAttribute("data-zd")] = b; });
+  cbSzybko.checked = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  var model, kolejka = [], zajety = false, licznik = 0, timer = null;
+
+  function reset() {
+    clearTimeout(timer); kolejka = []; zajety = false; licznik = 0;
+    model = { stos: [], proc: "brak", nakladka: false, gen: {} };
+    elLog.innerHTML = "";
+    wyczyscGraf(true);
+    rysuj(); odswiez();
+    var p = document.createElement("li"); p.className = "sym-pusty"; p.textContent = "Wybierz zdarzenie, np. „Uruchom aplikację”."; p.id = "sym-start-info";
+    elLog.appendChild(p);
+  }
+
+  /* ---------- model ---------- */
+  function nowy(n) { model.gen[n] = (model.gen[n] || 0) + 1; return { n: n, gen: model.gen[n], st: "Initialized" }; }
+  function nazwa(a) { return a.n + "#" + a.gen; }
+  function top() { return model.stos[model.stos.length - 1]; }
+  function w(a, met, kraw, st, arg) { return { t: "w", a: a, met: met, kraw: kraw, st: st, arg: arg || "" }; }
+  function zd(txt) { return { t: "zd", txt: txt }; }
+  function zap(txt) { return { t: "zap", txt: txt }; }
+  function nota(txt) { return { t: "nota", txt: txt }; }
+  function m(fn) { return { t: "m", fn: fn }; }
+  function zabij(txt) { return { t: "kill", txt: txt }; }
+
+  var SAVE = function (a) { return zap(nazwa(a) + ".onSaveInstanceState(Bundle)  ← po onStop (API ≥ 28)"); };
+  var REST = function (a) { return zap(nazwa(a) + ".onRestoreInstanceState(Bundle)  ← po onStart"); };
+
+  var scen = {
+    uruchom: function () {
+      var a = nowy("A");
+      return [zd("Uruchomienie aplikacji"), m(function () { model.stos = [a]; model.proc = "dziala"; }),
+        w(a, "onCreate", "create", "Created", "null"), w(a, "onStart", "start", "Started"), w(a, "onResume", "resume", "Resumed")];
+    },
+    home: function () {
+      var t = top();
+      return [zd("Home: aplikacja idzie w tło"), w(t, "onPause", "pause", "Paused"), w(t, "onStop", "stop", "Stopped"), SAVE(t)];
+    },
+    wroc: function () {
+      var t = top(), idx = model.stos.length - 1;
+      if (model.proc === "zabity") {
+        var n = nowy(t.n);
+        var s = [zd("Powrót do aplikacji po zabiciu procesu"), m(function () { model.proc = "dziala"; model.stos[idx] = n; }),
+          w(n, "onCreate", "create2", "Created", "Bundle ≠ null"), w(n, "onStart", "start", "Started"), REST(n), w(n, "onResume", "resume", "Resumed")];
+        if (idx > 0) s.push(nota("Aktywności niżej na stosie są odtwarzane dopiero przy cofaniu."));
+        return s;
+      }
+      return [zd("Powrót do aplikacji (proces nadal żyje)"), w(t, "onRestart", "restart", null), w(t, "onStart", "start2", "Started"), w(t, "onResume", "resume", "Resumed")];
+    },
+    wstecz: function () {
+      var t = top(), idx = model.stos.length - 1;
+      if (idx > 0) {
+        var a = model.stos[idx - 1];
+        var s = [zd("Wstecz: aktywność " + t.n + " się kończy"), w(t, "onPause", "pause", "Paused")];
+        if (a.st === "Zabita") {
+          var a2 = nowy(a.n);
+          s.push(m(function () { model.stos[idx - 1] = a2; }), w(a2, "onCreate", "create2", "Created", "Bundle ≠ null"), w(a2, "onStart", "start", "Started"), REST(a2), w(a2, "onResume", "resume", "Resumed"));
+        } else {
+          s.push(w(a, "onRestart", "restart", null), w(a, "onStart", "start2", "Started"), w(a, "onResume", "resume", "Resumed"));
+        }
+        s.push(w(t, "onStop", "stop", "Stopped"), w(t, "onDestroy", "destroy", "Destroyed"),
+          nota("ViewModel aktywności " + t.n + ": czyszczony (onCleared), bo aktywność się kończy."), m(function () { model.stos.pop(); }));
+        return s;
+      }
+      if (cbA12.checked) {
+        return [zd("Wstecz na aktywności głównej (Android 12+): zadanie idzie w tło, aktywność nie jest kończona"),
+          w(t, "onPause", "pause", "Paused"), w(t, "onStop", "stop", "Stopped"), SAVE(t)];
+      }
+      return [zd("Wstecz na aktywności głównej (Android ≤ 11): aktywność się kończy"),
+        w(t, "onPause", "pause", "Paused"), w(t, "onStop", "stop", "Stopped"), w(t, "onDestroy", "destroy", "Destroyed"),
+        nota("ViewModel: czyszczony (onCleared). Proces może zostać w pamięci jako pusty."), m(function () { model.stos = []; })];
+    },
+    obroc: function () {
+      var t = top(), idx = model.stos.length - 1, n = nowy(t.n);
+      return [zd("Obrót ekranu: zmiana konfiguracji, aktywność jest tworzona od nowa"),
+        w(t, "onPause", "pause", "Paused"), w(t, "onStop", "stop", "Stopped"), SAVE(t), w(t, "onDestroy", "destroy", "Destroyed"),
+        nota("ViewModel zostaje w pamięci i trafi do nowej instancji."),
+        m(function () { model.stos[idx] = n; }),
+        w(n, "onCreate", "create", "Created", "Bundle ≠ null"), w(n, "onStart", "start", "Started"), REST(n), w(n, "onResume", "resume", "Resumed")];
+    },
+    inna: function () {
+      var a = top(), b = nowy(String.fromCharCode(65 + model.stos.length));
+      return [zd("Aktywność " + a.n + " uruchamia pełnoekranową aktywność " + b.n), w(a, "onPause", "pause", "Paused"),
+        m(function () { model.stos.push(b); }),
+        w(b, "onCreate", "create", "Created", "null"), w(b, "onStart", "start", "Started"), w(b, "onResume", "resume", "Resumed"),
+        w(a, "onStop", "stop", "Stopped"), zap(nazwa(a) + ".onSaveInstanceState(Bundle)  ← system może to pominąć, jeśli nie zabije " + a.n)];
+    },
+    nakladka: function () {
+      var t = top();
+      if (model.nakladka) {
+        return [zd("Nakładka zamknięta"), w(t, "onResume", "resume2", "Resumed"), m(function () { model.nakladka = false; })];
+      }
+      return [zd("Nakładka: półprzezroczysta aktywność częściowo zasłania ekran"), w(t, "onPause", "pause", "Paused"), m(function () { model.nakladka = true; })];
+    },
+    kill: function () {
+      return [zd("System zabija proces aplikacji (brak pamięci)"),
+        zabij("Proces zabity: żadna aktywność nie dostaje onDestroy(). System zapamiętuje stos i zapisane stany.")];
+    }
+  };
+
+  /* ---------- dostępność przycisków ---------- */
+  function odswiez() {
+    var t = top(), pusty = !t, st = t ? t.st : "";
+    var resumed = st === "Resumed";
+    var wlacz = {
+      uruchom: pusty,
+      home: resumed,
+      wroc: !!t && (st === "Stopped" || st === "Zabita"),
+      wstecz: resumed,
+      obroc: resumed,
+      inna: resumed && model.stos.length < 4,
+      nakladka: resumed || (st === "Paused" && model.nakladka),
+      kill: !!t && st === "Stopped" && model.proc === "dziala",
+      reset: true
+    };
+    for (var k in przyciski) przyciski[k].disabled = zajety ? k !== "reset" : !wlacz[k];
+    przyciski.nakladka.textContent = model.nakladka ? "Zamknij nakładkę" : "Nakładka";
+  }
+
+  /* ---------- rysowanie ---------- */
+  function rysuj() {
+    elStos.innerHTML = "";
+    if (!model.stos.length) {
+      var p = document.createElement("li"); p.className = "pusty"; p.textContent = "stos pusty (brak zadania)"; elStos.appendChild(p);
+    }
+    for (var i = model.stos.length - 1; i >= 0; i--) {
+      var a = model.stos[i], li = document.createElement("li");
+      li.setAttribute("data-stan", a.st);
+      var n = document.createElement("strong"); n.textContent = "Aktywność " + nazwa(a);
+      var s = document.createElement("span"); s.className = "stan-chip";
+      s.textContent = a.st === "Zabita" ? "zniknęła (stan zapisany)" : a.st === "Initialized" ? "INITIALIZED" : a.st;
+      li.appendChild(n); li.appendChild(s); elStos.appendChild(li);
+    }
+    elProces.setAttribute("data-proces", model.proc);
+    elProces.innerHTML = "Proces aplikacji: <b>" + (model.proc === "dziala" ? "działa" : model.proc === "zabity" ? "zabity" : "nie uruchomiony") + "</b>";
+  }
+
+  function wyczyscGraf(calkiem) {
+    [].forEach.call(graf.querySelectorAll(".teraz"), function (e) { e.classList.remove("teraz"); });
+    [].forEach.call(graf.querySelectorAll(".znacznik"), function (e) { e.textContent = ""; });
+    if (calkiem) [].forEach.call(graf.querySelectorAll(".sciezka"), function (e) { e.classList.remove("sciezka"); });
+  }
+  function podswietl(kraw, st, tekstZnacznika) {
+    wyczyscGraf(false);
+    if (kraw) [].forEach.call(graf.querySelectorAll('[data-k="' + kraw + '"]'), function (e) { e.classList.add("sciezka"); if (e.classList.contains("met")) e.classList.add("teraz"); });
+    if (st) {
+      var g = graf.querySelector('.stan[data-s="' + st + '"]');
+      if (g) { g.classList.add("teraz"); var z = g.querySelector(".znacznik"); if (z) z.textContent = tekstZnacznika || ""; }
+    }
+  }
+
+  function linia(klasa, html) {
+    var puste = document.getElementById("sym-start-info"); if (puste) puste.parentNode.removeChild(puste);
+    var li = document.createElement("li"); li.className = klasa; li.innerHTML = html;
+    [].forEach.call(elLog.querySelectorAll("li.teraz"), function (e) { e.classList.remove("teraz"); });
+    if (klasa === "w" || klasa === "kill") li.classList.add("teraz");
+    elLog.appendChild(li); elLog.scrollTop = elLog.scrollHeight;
+    return li;
+  }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  /* ---------- wykonanie kroku ---------- */
+  function wykonaj(s) {
+    if (s.t === "m") { s.fn(); rysuj(); return; }
+    if (s.t === "zd") { wyczyscGraf(true); linia("zd", esc(s.txt)); return; }
+    if (s.t === "zap") { linia("zap", "<span class=\"nr\"></span>" + esc(s.txt)); return; }
+    if (s.t === "nota") { linia("nota", esc(s.txt)); return; }
+    if (s.t === "kill") {
+      model.stos.forEach(function (a) { a.st = "Zabita"; }); model.proc = "zabity"; model.nakladka = false;
+      podswietl("kill", null); rysuj();
+      licznik++; linia("kill", "<span class=\"nr\">" + licznik + ".</span>" + esc(s.txt)); return;
+    }
+    if (s.t === "w") {
+      if (s.st) s.a.st = s.st;
+      podswietl(s.kraw, s.st || null, s.a.n);
+      rysuj(); licznik++;
+      linia("w", "<span class=\"nr\">" + licznik + ".</span>" + esc(nazwa(s.a) + "." + s.met + "(" + s.arg + ")"));
+    }
+  }
+
+  function dalej() {
+    while (kolejka.length) {
+      var s = kolejka.shift();
+      wykonaj(s);
+      if (s.t === "m") continue;
+      if (!cbSzybko.checked && kolejka.length) { timer = setTimeout(dalej, 480); return; }
+    }
+    zajety = false; odswiez();
+  }
+  function uruchomScenariusz(nazwaZd) {
+    if (zajety) return;
+    kolejka = scen[nazwaZd](); zajety = true; odswiez(); dalej();
+  }
+
+  [].forEach.call(fig.querySelectorAll("button[data-zd]"), function (b) {
+    b.addEventListener("click", function () {
+      var zdarzenie = b.getAttribute("data-zd");
+      if (zdarzenie === "reset") { reset(); return; }
+      uruchomScenariusz(zdarzenie);
+    });
+  });
+
+  /* do testów z konsoli: Obrona12.klik("home"), Obrona12.dziennik() */
+  window.Obrona12 = {
+    klik: function (z) { cbSzybko.checked = true; uruchomScenariusz(z); },
+    dziennik: function () { return [].map.call(elLog.querySelectorAll("li"), function (l) { return l.textContent.replace(/^\s*\d+\.\s*/, ""); }); },
+    stos: function () { return model.stos.map(function (a) { return nazwa(a) + ":" + a.st; }); },
+    proces: function () { return model.proc; },
+    reset: reset
+  };
+  reset();
+})();
 </script>
 </body>
 </html>
