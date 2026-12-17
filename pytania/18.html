@@ -7,6 +7,27 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-alarm { fill: var(--blad); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-zbior-1 { fill: var(--akcent); fill-opacity: .10; stroke: var(--akcent); stroke-width: 2; }
+  svg .s-zbior-2 { fill: var(--ok); fill-opacity: .16; stroke: var(--ok); stroke-width: 2; }
+  svg .s-zbior-3 { fill: var(--wykres-2); fill-opacity: .13; stroke: var(--wykres-2); stroke-width: 2; }
+  svg .s-pas-it { fill: var(--akcent-tlo); stroke: var(--akcent); }
+  svg .s-pas-dmz { fill: none; stroke: var(--ostrzezenie); stroke-width: 1.5; stroke-dasharray: 5 3; }
+  svg .s-pas-ot { fill: var(--powierzchnia); stroke: var(--tekst-2); }
+  svg .s-krzywa { fill: none; stroke: var(--akcent); stroke-width: 2.5; }
+  svg .s-krzywa.przerywana { stroke-dasharray: 6 4; }
+  svg .s-prog-ostrz { stroke: var(--ostrzezenie); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .s-prog-awaria { stroke: var(--blad); stroke-width: 1.5; stroke-dasharray: 6 4; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="18">
 <main class="uklad">
@@ -26,34 +47,470 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>IoT to infrastruktura łącząca fizyczne i wirtualne „rzeczy” (ITU-T Y.2060). Składa się z czterech warstw: urządzenia (czujniki, aktuatory, RFID),
+        sieć (BLE, Wi-Fi, LoRaWAN, NB-IoT, 5G), platforma (MQTT, CoAP, chmura lub brzeg) i aplikacja z analityką (big data, uczenie maszynowe). Obok działają zarządzanie i bezpieczeństwo.</li>
+      <li>IIoT to IoT w przemyśle. Technika ta sama, inne konsekwencje błędu: niezawodność i ciągła dostępność, przewidywalne opóźnienia (TSN, 5G URLLC),
+        długi cykl życia sprzętu, trudne środowisko.</li>
+      <li>Bezpieczeństwo IIoT ma skutki fizyczne, więc priorytetem jest dostępność i bezpieczeństwo procesu. Norma: seria IEC 62443 (strefy i kanały, poziomy bezpieczeństwa,
+        wymagania dla komponentów i cyklu wytwarzania). Segmentacja według modelu Purdue.</li>
+      <li>Integracja IT/OT: poziomy 0–3 to OT (czujniki, PLC, SCADA, MES), poziomy 4–5 to IT (ERP), między nimi strefa DMZ. Brama brzegowa i OPC UA wynoszą dane do platformy
+        bez ingerencji w pętle sterowania.</li>
+      <li>Przemysł 4.0: nazwa z niemieckiej inicjatywy z 2011 r. (raport Kagermanna i in., 2013). Systemy cyber-fizyczne, Internet Rzeczy i Usług, trzy rodzaje integracji:
+        pozioma (sieci wartości), cyfrowa inżynieria w całym łańcuchu i pionowa (od czujnika do planowania). Model referencyjny RAMI 4.0, powłoka zasobu jako cyfrowy bliźniak.</li>
+      <li>IoT, IIoT i Przemysł 4.0 częściowo się pokrywają: IIoT jest podzbiorem IoT i głównym źródłem danych dla Przemysłu 4.0, który obejmuje też robotykę,
+        wytwarzanie przyrostowe i organizację produkcji. Przemysł 5.0 to kierunek polityki UE (2021): człowiek, zrównoważony rozwój, odporność.</li>
+      <li>Przykłady. IoT: inteligentny dom, wearables, smart city, rolnictwo precyzyjne, e-zdrowie. IIoT i Przemysł 4.0: konserwacja predykcyjna (drgania → analityka → alarm),
+        OEE, śledzenie produkcji, cyfrowy bliźniak, wizja maszynowa, AGV/AMR, smart grid.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Czym jest IoT i jakie technologie je tworzą (sensory, łączność, analityka)?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. IoT i jego technologie"><span class="litera">a.</span> Czym jest IoT i jakie technologie je tworzą (sensory, łączność, analityka)?</h2>
+
+    <h3>Definicja i pochodzenie pojęcia</h3>
+    <p>Według zalecenia ITU-T Y.2060 Internet Rzeczy (IoT) to globalna infrastruktura społeczeństwa informacyjnego, która umożliwia zaawansowane usługi
+      przez połączenie rzeczy, fizycznych i wirtualnych, na bazie istniejących i rozwijanych interoperacyjnych technologii informacyjno-komunikacyjnych
+      <a class="cyt" href="#zr-y2060"></a>. Rzecz to obiekt świata fizycznego albo informacyjnego, który da się zidentyfikować i włączyć do sieci.
+      Urządzenie musi umieć się komunikować, a wykrywanie i działanie na otoczeniu są jego możliwościami opcjonalnymi <a class="cyt" href="#zr-y2060"></a>.
+      Termin wprowadził Kevin Ashton w 1999 roku. Atzori i współautorzy opisują IoT jako efekt integracji kilku technologii: identyfikacji i śledzenia,
+      przewodowych i bezprzewodowych sieci czujników i elementów wykonawczych, ulepszonych protokołów komunikacyjnych i rozproszonej inteligencji obiektów
+      <a class="cyt" href="#zr-atzori"></a>.</p>
+
+    <h3>Warstwy architektury</h3>
+    <p>Model odniesienia z Y.2060 ma cztery warstwy: urządzeń, sieci, wsparcia usług i aplikacji oraz aplikacji. Z każdą z nich są związane funkcje zarządzania i bezpieczeństwa
+      <a class="cyt" href="#zr-y2060"></a>. W skrócie: czujnik, sieć, platforma, aplikacja.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 345" width="720" role="img" aria-label="Architektura warstwowa IoT według ITU-T Y.2060: od dołu warstwa urządzeń, warstwa sieci, warstwa wsparcia usług i aplikacji oraz warstwa aplikacji; po prawej pionowe pasy zarządzania i bezpieczeństwa obejmujące wszystkie warstwy">
+        <defs>
+          <marker id="p18a-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+        </defs>
+        <g font-size="12">
+          <rect class="s-pole" x="20" y="20" width="520" height="64" rx="6"/>
+          <text class="s-tekst" x="36" y="43" font-size="14" font-weight="600">Warstwa aplikacji</text>
+          <text class="s-slaby" x="36" y="64" font-size="12">inteligentny dom, monitoring produkcji, e-zdrowie, wizualizacja i analityka</text>
+
+          <rect class="s-akcent" x="20" y="102" width="520" height="64" rx="6"/>
+          <text class="s-tekst" x="36" y="125" font-size="14" font-weight="600">Warstwa wsparcia usług i aplikacji</text>
+          <text class="s-slaby" x="36" y="146" font-size="12">platforma IoT, chmura lub brzeg (edge), MQTT, CoAP, big data, uczenie maszynowe</text>
+
+          <rect class="s-pole" x="20" y="184" width="520" height="64" rx="6"/>
+          <text class="s-tekst" x="36" y="207" font-size="14" font-weight="600">Warstwa sieci</text>
+          <text class="s-slaby" x="36" y="228" font-size="12">BLE, ZigBee, Wi-Fi, LoRaWAN, NB-IoT, LTE-M, 5G, Ethernet</text>
+
+          <rect class="s-pole" x="20" y="266" width="520" height="64" rx="6"/>
+          <text class="s-tekst" x="36" y="289" font-size="14" font-weight="600">Warstwa urządzeń</text>
+          <text class="s-slaby" x="36" y="310" font-size="12">czujniki, elementy wykonawcze, znaczniki RFID, bramki (gateway)</text>
+        </g>
+        <g class="s-strzalka" stroke-width="1.8">
+          <path d="M440 266 V 250" marker-end="url(#p18a-grot)"/>
+          <path d="M440 184 V 168" marker-end="url(#p18a-grot)"/>
+          <path d="M440 102 V 86" marker-end="url(#p18a-grot)"/>
+          <path d="M470 86 V 102" marker-end="url(#p18a-grot)"/>
+          <path d="M470 168 V 184" marker-end="url(#p18a-grot)"/>
+          <path d="M470 250 V 266" marker-end="url(#p18a-grot)"/>
+        </g>
+        <text class="s-slaby" x="432" y="262" font-size="11" text-anchor="end">dane</text>
+        <text class="s-slaby" x="480" y="262" font-size="11">polecenia</text>
+
+        <rect class="s-akcent" x="566" y="20" width="62" height="310" rx="6"/>
+        <text class="s-tekst" font-size="14" font-weight="600" text-anchor="middle" transform="translate(603 175) rotate(-90)">Zarządzanie</text>
+        <rect class="s-akcent" x="642" y="20" width="62" height="310" rx="6"/>
+        <text class="s-tekst" font-size="14" font-weight="600" text-anchor="middle" transform="translate(679 175) rotate(-90)">Bezpieczeństwo</text>
+      </svg></div>
+      <figcaption>Model odniesienia IoT według ITU-T Y.2060: cztery warstwy oraz funkcje zarządzania i bezpieczeństwa związane ze wszystkimi warstwami
+        <a class="cyt" href="#zr-y2060"></a>. Przykłady technologii w warstwach dodano poglądowo.</figcaption>
+    </figure>
+
+    <h3>Sensory, łączność i analityka</h3>
+    <p><strong>Warstwa urządzeń</strong> zbiera dane i wykonuje polecenia. Czujniki mierzą wielkości fizyczne, elementy wykonawcze, jak zawory i siłowniki, zmieniają stan otoczenia,
+      a znaczniki RFID identyfikują obiekty. <strong>Łączność</strong> dobiera się jako kompromis między zasięgiem, szybkością przesyłu i zużyciem energii.
+      Przegląd technologii, protokołów i zastosowań daje Al-Fuqaha i współautorzy <a class="cyt" href="#zr-alfuqaha"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Wybrane technologie łączności IoT (zestawienie poglądowe, charakterystyki jakościowe)</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Technologia</th><th>Zasięg</th><th>Przepustowość</th><th>Pobór energii</th><th>Typowe użycie</th></tr></thead>
+          <tbody>
+            <tr><td>BLE, ZigBee</td><td>krótki</td><td>mała</td><td>bardzo mały</td><td>wearables, inteligentny dom</td></tr>
+            <tr><td>Wi-Fi</td><td>krótki do średniego</td><td>duża</td><td>większy</td><td>urządzenia z zasilaniem sieciowym, kamery</td></tr>
+            <tr><td>LoRaWAN</td><td>duży</td><td>bardzo mała</td><td>bardzo mały</td><td>rozproszone czujniki, rolnictwo, liczniki</td></tr>
+            <tr><td>NB-IoT, LTE-M</td><td>duży (sieć komórkowa)</td><td>mała do średniej</td><td>mały</td><td>liczniki, śledzenie, telemetria</td></tr>
+            <tr><td>5G</td><td>duży (sieć komórkowa)</td><td>duża</td><td>większy</td><td>przemysł, pojazdy, aplikacje o małym opóźnieniu</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <p><strong>Platforma i analityka.</strong> Dane trafiają do platformy w chmurze albo w węźle brzegowym, czyli blisko źródła. Urządzenia o ograniczonych zasobach korzystają z lekkich protokołów:
+      MQTT działa w modelu publikuj–subskrybuj przez brokera, a CoAP jest odpowiednikiem REST dla małych urządzeń. Analityka, czyli big data i uczenie maszynowe,
+      zamienia strumień pomiarów w wykrywanie anomalii i prognozy, a aplikacja pokazuje wynik użytkownikowi albo uruchamia działanie
+      <a class="cyt" href="#zr-alfuqaha"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Czym różni się IIoT (wymogi niezawodności, bezpieczeństwa i integracja z OT) od konsumenckiego IoT?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. IIoT a konsumenckie IoT"><span class="litera">b.</span> Czym różni się IIoT (wymogi niezawodności, bezpieczeństwa i integracja z OT) od konsumenckiego IoT?</h2>
+
+    <h3>Ta sama technika, inne konsekwencje</h3>
+    <p>Przemysłowy Internet Rzeczy (IIoT) to IoT zastosowany w przemyśle: w produkcji, energetyce, transporcie, górnictwie. Technika bazowa jest podobna,
+      różnią się wymagania i skutki błędu. Sisinni i współautorzy wskazują jako główne wyzwania IIoT efektywność energetyczną, działanie w czasie rzeczywistym,
+      współistnienie sieci, interoperacyjność oraz bezpieczeństwo i prywatność <a class="cyt" href="#zr-sisinni"></a>.</p>
+    <ul>
+      <li><strong>Niezawodność i dostępność.</strong> Gdy zawiedzie inteligentna żarówka, użytkownik ma niedogodność. Gdy zawiedzie czujnik lub łącze w linii produkcyjnej,
+        staje produkcja albo powstaje zagrożenie, więc projektuje się pod ciągłą pracę, z redundancją i diagnostyką.</li>
+      <li><strong>Determinizm i opóźnienia.</strong> Sterowanie wymaga, by komunikat dotarł w znanym, ograniczonym czasie, a nie tylko „zwykle szybko”.
+        Służą temu przemysłowe odmiany Ethernetu, w tym Time-Sensitive Networking (TSN), oraz tryb 5G o małych opóźnieniach (URLLC).</li>
+      <li><strong>Cykl życia i środowisko.</strong> Sterownik czy czujnik pracuje na hali wiele lat, w kurzu i drganiach, czasem w strefie zagrożonej wybuchem.
+        Aktualizacja bywa możliwa tylko w zaplanowanym postoju.</li>
+    </ul>
+
+    <h3>Bezpieczeństwo</h3>
+    <p>W IIoT atak lub błąd ma skutki fizyczne: uszkodzenie maszyny, wypadek, skażenie. Dlatego w przemyśle priorytety zwykle się odwraca: najpierw dostępność i bezpieczeństwo procesu,
+      potem poufność, inaczej niż w informatyce biurowej. Odpowiada na to seria IEC 62443 (ISA/IEC 62443). Obejmuje bezpieczeństwo systemów automatyki i sterowania w całym cyklu życia
+      i kieruje wymagania do właścicieli instalacji, dostawców produktów, integratorów i usługodawców <a class="cyt" href="#zr-iec62443"></a>.
+      Część 3-3 wiąże wymagania systemowe z poziomami bezpieczeństwa oraz ze strefami i kanałami (<i>zones and conduits</i>), część 4-2 dotyczy wymagań dla komponentów,
+      a część 4-1 bezpiecznego wytwarzania produktów <a class="cyt" href="#zr-iec62443"></a>. W praktyce to segmentacja sieci, z ruchem między strefami tylko kontrolowanymi kanałami.</p>
+
+    <h3>Integracja IT i OT</h3>
+    <p>IT to systemy przetwarzania danych i procesów biznesowych. OT, czyli technika operacyjna, to systemy sterujące procesem fizycznym: sterowniki PLC, systemy DCS i SCADA.
+      Kagermann i współautorzy opisują integrację pionową jako połączenie systemów IT na kolejnych poziomach hierarchii: czujników i elementów wykonawczych, sterowania,
+      zarządzania produkcją, wykonania i planowania przedsiębiorstwa <a class="cyt" href="#zr-kagermann"></a>. Ten układ pokazuje model Purdue, zgodny z hierarchią ISA-95 / IEC 62264.
+      Poziom 0 to proces fizyczny, 1 sterowanie (PLC), 2 nadzór (SCADA, HMI), 3 zarządzanie operacjami (MES), a 4–5 planowanie (ERP).
+      Między OT a IT stawia się strefę pośrednią (DMZ).</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 760 392" width="760" role="img" aria-label="Model Purdue z podziałem na IT i OT: od góry poziomy 4 i 5 planowanie przedsiębiorstwa z ERP, strefa pośrednia DMZ, poziom 3 zarządzanie operacjami z MES, poziom 2 nadzór z SCADA i HMI, poziom 1 sterowanie z PLC i DCS, poziom 0 proces fizyczny z czujnikami i elementami wykonawczymi; po prawej brama brzegowa przekazuje dane z poziomów 0 do 2 do platformy IIoT w chmurze przez strefę DMZ">
+        <defs>
+          <marker id="p18b-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+        </defs>
+        <!-- paski IT / OT -->
+        <path class="s-linia" d="M52 20 V 76 M52 122 V 370" stroke-width="2.5"/>
+        <text class="s-tekst" font-size="14" font-weight="700" text-anchor="middle" transform="translate(36 48) rotate(-90)">IT</text>
+        <text class="s-tekst" font-size="14" font-weight="700" text-anchor="middle" transform="translate(36 246) rotate(-90)">OT</text>
+
+        <g font-size="12">
+          <rect class="s-pas-it" x="70" y="20" width="450" height="56" rx="6"/>
+          <text class="s-tekst" x="84" y="43" font-size="14" font-weight="600">Poziomy 4–5: planowanie przedsiębiorstwa</text>
+          <text class="s-slaby" x="84" y="63" font-size="12">ERP, logistyka, finanse</text>
+
+          <rect class="s-pas-dmz" x="70" y="84" width="450" height="30" rx="6"/>
+          <text class="s-tekst" x="295" y="104" font-size="12" text-anchor="middle" font-weight="600">strefa pośrednia (DMZ): zapora, serwery pośredniczące</text>
+
+          <rect class="s-pas-ot" x="70" y="122" width="450" height="56" rx="6"/>
+          <text class="s-tekst" x="84" y="145" font-size="14" font-weight="600">Poziom 3: zarządzanie operacjami produkcji</text>
+          <text class="s-slaby" x="84" y="165" font-size="12">MES, archiwizacja danych procesowych</text>
+
+          <rect class="s-pas-ot" x="70" y="186" width="450" height="56" rx="6"/>
+          <text class="s-tekst" x="84" y="209" font-size="14" font-weight="600">Poziom 2: nadzór</text>
+          <text class="s-slaby" x="84" y="229" font-size="12">SCADA, HMI, stanowiska operatorskie</text>
+
+          <rect class="s-pas-ot" x="70" y="250" width="450" height="56" rx="6"/>
+          <text class="s-tekst" x="84" y="273" font-size="14" font-weight="600">Poziom 1: sterowanie</text>
+          <text class="s-slaby" x="84" y="293" font-size="12">sterowniki PLC, systemy DCS, regulatory</text>
+
+          <rect class="s-pas-ot" x="70" y="314" width="450" height="56" rx="6"/>
+          <text class="s-tekst" x="84" y="337" font-size="14" font-weight="600">Poziom 0: proces fizyczny</text>
+          <text class="s-slaby" x="84" y="357" font-size="12">czujniki, elementy wykonawcze, napędy, maszyny</text>
+        </g>
+
+        <!-- platforma i brama -->
+        <rect class="s-akcent" x="580" y="20" width="160" height="56" rx="6"/>
+        <text class="s-tekst" x="660" y="44" font-size="13" font-weight="600" text-anchor="middle">Platforma IIoT</text>
+        <text class="s-slaby" x="660" y="62" font-size="11" text-anchor="middle">chmura, analityka</text>
+        <rect class="s-akcent" x="580" y="190" width="160" height="56" rx="6"/>
+        <text class="s-tekst" x="660" y="214" font-size="13" font-weight="600" text-anchor="middle">Brama brzegowa</text>
+        <text class="s-slaby" x="660" y="232" font-size="11" text-anchor="middle">edge, OPC UA → MQTT</text>
+        <path class="s-strzalka akcent" d="M520 270 H 550 V 218 H 578" marker-end="url(#p18b-grot)"/>
+        <path class="s-strzalka akcent" d="M660 188 V 78" marker-end="url(#p18b-grot)"/>
+        <path class="s-pas-dmz" d="M520 99 H 750"/>
+        <text class="s-slaby" x="750" y="93" font-size="11" text-anchor="end">DMZ / zapora</text>
+        <text class="s-slaby" x="650" y="140" font-size="11" text-anchor="end">dane z poziomów 0–2</text>
+        <text class="s-slaby" x="650" y="155" font-size="11" text-anchor="end">w górę, bez ingerencji</text>
+        <text class="s-slaby" x="650" y="170" font-size="11" text-anchor="end">w pętle sterowania</text>
+      </svg></div>
+      <figcaption>Model Purdue (hierarchia poziomów automatyki) z podziałem na IT i OT oraz drogą danych IIoT przez bramę brzegową i strefę DMZ.
+        Poziomy odpowiadają hierarchii z raportu Kagermanna i in. <a class="cyt" href="#zr-kagermann"></a>, a podział na strefy wywodzi się z IEC 62443 <a class="cyt" href="#zr-iec62443"></a>. Schemat poglądowy.</figcaption>
+    </figure>
+
+    <p>IIoT wchodzi w ten układ przez bramę brzegową: zbiera dane z poziomów 0–2, często ujednoliconym protokołem OPC UA, i wysyła je do platformy.
+      Pętle sterowania zostają lokalnie w sterownikach. Protokoły przemysłowe, jak Modbus czy PROFINET, nadal działają, a OPC UA pełni rolę wspólnego modelu informacji między nimi a IT.
+      Różnice podsumowuje tabela.</p>
+
+    <figure class="tabela">
+      <figcaption>IoT konsumenckie a IIoT (zestawienie własne na podstawie <a class="cyt" href="#zr-sisinni"></a>, <a class="cyt" href="#zr-iec62443"></a>)</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Cecha</th><th>Konsumenckie IoT</th><th>IIoT</th></tr></thead>
+          <tbody>
+            <tr><td>Cel</td><td>wygoda i usługi dla użytkownika</td><td>wydajność, jakość i bezpieczeństwo procesu</td></tr>
+            <tr><td>Skutek awarii</td><td>niedogodność</td><td>przestój, straty, zagrożenie ludzi i środowiska</td></tr>
+            <tr><td>Opóźnienia</td><td>zwykle łagodne wymagania</td><td>ograniczone i przewidywalne (determinizm)</td></tr>
+            <tr><td>Dostępność</td><td>przerwy tolerowane</td><td>praca ciągła, redundancja</td></tr>
+            <tr><td>Cykl życia</td><td>krótszy, częsta wymiana</td><td>długi, aktualizacje tylko w postojach</td></tr>
+            <tr><td>Środowisko</td><td>dom, ciało, miasto</td><td>hala, pył, drgania, strefy zagrożone</td></tr>
+            <tr><td>Bezpieczeństwo</td><td>prywatność, konto użytkownika</td><td>skutki fizyczne, seria IEC 62443</td></tr>
+            <tr><td>Protokoły</td><td>BLE, Wi-Fi, MQTT, chmura producenta</td><td>OPC UA, Modbus, PROFINET, TSN, MQTT</td></tr>
+            <tr><td>Integracja</td><td>aplikacja mobilna, chmura producenta</td><td>PLC, SCADA, MES, ERP (IT/OT)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Jak Przemysł 4.0 wykorzystuje IIoT, automatyzację i dane w produkcji?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Przemysł 4.0"><span class="litera">c.</span> Jak Przemysł 4.0 wykorzystuje IIoT, automatyzację i dane w produkcji?</h2>
+
+    <h3>Geneza i relacje między pojęciami</h3>
+    <p>Przemysł 4.0 to nazwa z niemieckiej inicjatywy „Industrie 4.0”, uruchomionej w 2011 roku. Rekomendacje wdrożeniowe grupy roboczej,
+      której przewodzili Kagermann, Wahlster i Helbig, ukazały się w kwietniu 2013 roku <a class="cyt" href="#zr-kagermann"></a>.
+      Raport mówi o czterech stadiach industrializacji: mechanizacji napędzanej wodą i parą (pierwsze krosno mechaniczne, 1784), produkcji masowej opartej na energii elektrycznej
+      (pierwsza linia produkcyjna, 1870), automatyzacji z użyciem elektroniki i IT (pierwszy sterownik PLC, 1969) oraz czwartym stadium opartym na systemach cyber-fizycznych
+      <a class="cyt" href="#zr-kagermann"></a>. To periodyzacja z dokumentu programowego, a „czwarta rewolucja” jest nazwą nadaną razem z inicjatywą.
+      Pojęcie omawiają przeglądowo Lasi i współautorzy oraz Xu, Xu i Li <a class="cyt" href="#zr-lasi"></a>, <a class="cyt" href="#zr-xu"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 780 215" width="780" role="img" aria-label="Oś czasu etapów industrializacji: 1784 mechanizacja parą i wodą, 1870 produkcja masowa na energii elektrycznej, 1969 automatyzacja z elektroniką i IT, 2011 Przemysł 4.0 z systemami cyber-fizycznymi, 2021 Przemysł 5.0 jako kierunek Unii Europejskiej; oś nie jest w skali">
+        <defs>
+          <marker id="p18c-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+        </defs>
+        <path class="s-strzalka" d="M10 122 H 770" marker-end="url(#p18c-grot)"/>
+        <g font-size="11" text-anchor="middle">
+          <!-- 1 -->
+          <rect class="s-pole" x="10" y="12" width="140" height="88" rx="6"/>
+          <text class="s-tekst" x="80" y="32" font-size="13" font-weight="600">1. etap</text>
+          <text class="s-tekst" x="80" y="52">para i woda,</text><text class="s-tekst" x="80" y="67">mechanizacja,</text><text class="s-tekst" x="80" y="82">krosno mechaniczne</text>
+          <path class="s-linia" d="M80 100 V 114"/><circle class="s-akcent" cx="80" cy="122" r="6"/>
+          <text class="s-tekst" x="80" y="156" font-size="14" font-weight="700">1784</text>
+          <!-- 2 -->
+          <rect class="s-pole" x="165" y="12" width="140" height="88" rx="6"/>
+          <text class="s-tekst" x="235" y="32" font-size="13" font-weight="600">2. etap</text>
+          <text class="s-tekst" x="235" y="52">energia elektryczna,</text><text class="s-tekst" x="235" y="67">podział pracy,</text><text class="s-tekst" x="235" y="82">produkcja masowa</text>
+          <path class="s-linia" d="M235 100 V 114"/><circle class="s-akcent" cx="235" cy="122" r="6"/>
+          <text class="s-tekst" x="235" y="156" font-size="14" font-weight="700">1870</text>
+          <text class="s-slaby" x="235" y="173">pierwsza linia produkcyjna</text>
+          <!-- 3 -->
+          <rect class="s-pole" x="320" y="12" width="140" height="88" rx="6"/>
+          <text class="s-tekst" x="390" y="32" font-size="13" font-weight="600">3. etap</text>
+          <text class="s-tekst" x="390" y="52">elektronika i IT,</text><text class="s-tekst" x="390" y="67">automatyzacja,</text><text class="s-tekst" x="390" y="82">sterowniki PLC</text>
+          <path class="s-linia" d="M390 100 V 114"/><circle class="s-akcent" cx="390" cy="122" r="6"/>
+          <text class="s-tekst" x="390" y="156" font-size="14" font-weight="700">1969</text>
+          <text class="s-slaby" x="390" y="173">pierwszy PLC</text>
+          <!-- 4 -->
+          <rect class="s-akcent" x="475" y="12" width="140" height="88" rx="6"/>
+          <text class="s-tekst" x="545" y="32" font-size="13" font-weight="600">Przemysł 4.0</text>
+          <text class="s-tekst" x="545" y="52">systemy cyber-</text><text class="s-tekst" x="545" y="67">fizyczne, Internet</text><text class="s-tekst" x="545" y="82">Rzeczy i Usług</text>
+          <path class="s-linia" d="M545 100 V 114"/><circle class="s-akcent" cx="545" cy="122" r="6"/>
+          <text class="s-tekst" x="545" y="156" font-size="14" font-weight="700">2011</text>
+          <text class="s-slaby" x="545" y="173">start inicjatywy</text>
+          <text class="s-slaby" x="545" y="188">Industrie 4.0</text>
+          <!-- 5 -->
+          <rect class="s-pole" x="630" y="12" width="140" height="88" rx="6" stroke-dasharray="5 3"/>
+          <text class="s-tekst" x="700" y="32" font-size="13" font-weight="600">Przemysł 5.0</text>
+          <text class="s-tekst" x="700" y="52">kierunek UE:</text><text class="s-tekst" x="700" y="67">człowiek, zrównoważony</text><text class="s-tekst" x="700" y="82">rozwój, odporność</text>
+          <path class="s-linia" d="M700 100 V 114" stroke-dasharray="4 3"/><circle class="s-pole" cx="700" cy="122" r="6" stroke-dasharray="3 2"/>
+          <text class="s-tekst" x="700" y="156" font-size="14" font-weight="700">2021</text>
+          <text class="s-slaby" x="700" y="173">dokument Komisji</text>
+          <text class="s-slaby" x="700" y="188">Europejskiej</text>
+        </g>
+        <text class="s-slaby" x="10" y="208" font-size="11">oś nie jest w skali</text>
+      </svg></div>
+      <figcaption>Etapy industrializacji według raportu Kagermanna i in. <a class="cyt" href="#zr-kagermann"></a> oraz Przemysł 5.0 jako kierunek wskazany przez Komisję Europejską
+        <a class="cyt" href="#zr-i50"></a>. Daty i skojarzone wydarzenia podano za tymi dokumentami.</figcaption>
+    </figure>
+
+    <p>Trzy pojęcia z pytania częściowo się pokrywają (rysunek niżej). IIoT jest podzbiorem IoT i głównym źródłem danych dla Przemysłu 4.0.
+      Przemysł 4.0 obejmuje jednak także robotykę, wytwarzanie przyrostowe i organizację produkcji, a IIoT działa też poza produkcją, na przykład w energetyce. Granice zależą od definicji, więc to układ pojęciowy, nie ścisły podział.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 760 350" width="760" role="img" aria-label="Diagram zbiorów: IoT jest największym zbiorem, IIoT leży wewnątrz IoT, a Przemysł 4.0 częściowo pokrywa się z IIoT i obejmuje także elementy spoza IoT, takie jak robotyka, wytwarzanie przyrostowe i cyfrowy bliźniak">
+        <ellipse class="s-zbior-1" cx="240" cy="175" rx="225" ry="150"/>
+        <ellipse class="s-zbior-2" cx="355" cy="175" rx="105" ry="85"/>
+        <ellipse class="s-zbior-3" cx="540" cy="175" rx="200" ry="130"/>
+        <g text-anchor="middle" font-size="12">
+          <text class="s-tekst" x="130" y="72" font-size="14" font-weight="700">Internet Rzeczy (IoT)</text>
+          <text class="s-tekst" x="125" y="150">IoT konsumenckie</text>
+          <text class="s-slaby" x="125" y="170">inteligentny dom,</text><text class="s-slaby" x="125" y="186">wearables,</text><text class="s-slaby" x="125" y="202">smart city</text>
+
+          <text class="s-tekst" x="302" y="124" font-size="14" font-weight="700">IIoT</text>
+          <text class="s-slaby" x="298" y="156" font-size="11">poza produkcją:</text><text class="s-slaby" x="298" y="171" font-size="11">energetyka,</text><text class="s-slaby" x="298" y="186" font-size="11">logistyka,</text><text class="s-slaby" x="298" y="201" font-size="11">górnictwo</text>
+
+          <text class="s-tekst" x="402" y="150" font-size="11" font-weight="600">IIoT w fabryce</text>
+          <text class="s-slaby" x="402" y="168" font-size="11">dane z maszyn,</text><text class="s-slaby" x="402" y="183" font-size="11">łączność, edge,</text><text class="s-slaby" x="402" y="198" font-size="11">OPC UA</text>
+
+          <text class="s-tekst" x="620" y="82" font-size="14" font-weight="700">Przemysł 4.0</text>
+          <text class="s-tekst" x="600" y="140">poza samym IoT:</text>
+          <text class="s-slaby" x="600" y="160">robotyka i coboty,</text><text class="s-slaby" x="600" y="176">wytwarzanie przyrostowe,</text><text class="s-slaby" x="600" y="192">cyfrowy bliźniak, AI,</text><text class="s-slaby" x="600" y="208">organizacja produkcji,</text><text class="s-slaby" x="600" y="224">integracja pozioma i pionowa</text>
+        </g>
+      </svg></div>
+      <figcaption>Diagram zbiorów IoT, IIoT i Przemysłu 4.0: co wspólne, co różne. Rysunek poglądowy: granice zbiorów zależą od przyjętych definicji.</figcaption>
+    </figure>
+
+    <h3>Co zmienia Przemysł 4.0</h3>
+    <p>Kagermann i współautorzy opisują sieciowanie zasobów, informacji, obiektów i ludzi jako „Internet Rzeczy i Usług”, a fabryki jako systemy cyber-fizyczne:
+      inteligentne maszyny, magazyny i instalacje, w których integracja oparta na ICT obejmuje całość od logistyki przyjęcia po logistykę wysyłki
+      <a class="cyt" href="#zr-kagermann"></a>. Raport wskazuje trzy cechy: integrację poziomą przez sieci wartości, cyfrową integrację inżynierii w całym łańcuchu wartości
+      oraz integrację pionową z systemami produkcji sieciowej <a class="cyt" href="#zr-kagermann"></a>. Integracja pozioma dotyczy systemów w obrębie firmy i między firmami,
+      a pionowa kolejnych poziomów hierarchii, od czujnika po planowanie, czyli układu z rysunku z modelem Purdue <a class="cyt" href="#zr-kagermann"></a>.</p>
+
+    <h3>Rola IIoT, automatyzacji i danych</h3>
+    <p>Automatyka (PLC, napędy, roboty) steruje procesem w czasie rzeczywistym. IIoT dostarcza dodatkowe dane z maszyn i otoczenia
+      oraz przenosi je poza poziom sterowania: do MES, ERP i analityki. Analityka wykrywa anomalie, przewiduje awarie, liczy wskaźniki jak OEE i wspiera planowanie,
+      a wyniki wracają jako nastawy, harmonogramy i alarmy. Wspierają to cyfrowy bliźniak, big data i sztuczna inteligencja, chmura i przetwarzanie brzegowe,
+      roboty współpracujące, wytwarzanie przyrostowe i rzeczywistość rozszerzona.</p>
+
+    <h3>RAMI 4.0 i powłoka zasobu</h3>
+    <p>RAMI 4.0 to model referencyjny w postaci trójwymiarowej mapy: warstwy opisują zasób od fizycznej obecności po funkcje biznesowe, oś cyklu życia opisuje jego stany w czasie,
+      a oś hierarchii przypisuje go do poziomu w zakładzie <a class="cyt" href="#zr-rami"></a>. Został opisany specyfikacją IEC PAS 63088 (wcześniej jako DIN SPEC 91345)
+      <a class="cyt" href="#zr-rami"></a>.  Ramy ustalają pojęcia i metodykę opisu świata fizycznego w świecie informacyjnym, nie narzucają jednej architektury
+      <a class="cyt" href="#zr-rami"></a>. Powłoka zasobu (<i>Asset Administration Shell</i>) jest realizacją cyfrowego bliźniaka dla automatyki przemysłowej
+      <a class="cyt" href="#zr-rami"></a>.</p>
+
+    <h3>Przemysł 5.0</h3>
+    <p>Komisja Europejska w dokumencie z 2021 roku ujmuje Przemysł 5.0 jako uzupełnienie Przemysłu 4.0: badania i innowacje mają napędzać przejście do przemysłu zrównoważonego,
+      skoncentrowanego na człowieku i odpornego, z przesunięciem akcentu z wartości dla akcjonariuszy na wartość dla interesariuszy <a class="cyt" href="#zr-i50"></a>.
+      To kierunek polityki Unii, a nie nowy etap techniczny.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Podaj przykłady zastosowań dla IoT i IIoT/Przemysł 4.0.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Przykłady zastosowań"><span class="litera">d.</span> Podaj przykłady zastosowań dla IoT i IIoT/Przemysł 4.0.</h2>
+
+    <h3>IoT w życiu codziennym</h3>
+    <p>Najbardziej znane są zastosowania konsumenckie i miejskie: inteligentny dom (termostaty, oświetlenie, czujniki otwarcia), urządzenia noszone do pomiaru tętna i aktywności,
+      smart city z adaptacyjnym oświetleniem ulic i czujnikami zajętości miejsc parkingowych, rolnictwo precyzyjne z czujnikami wilgotności gleby
+      oraz e-zdrowie ze zdalnym monitoringiem pacjenta. Wspólne jest to, że pojedynczy pomiar jest tani, a wartość powstaje z ich ilości i analizy.</p>
+
+    <h3>IIoT i Przemysł 4.0 w produkcji</h3>
+    <p>W przemyśle dane łączą się z decyzjami o procesie. Najczęściej przywoływany przykład to konserwacja predykcyjna. Czujnik drgań na łożysku mierzy sygnał,
+      brama brzegowa wylicza z niego cechy, platforma porównuje je ze wzorcem zdrowej pracy, a przy odchyleniu zgłasza alarm i zlecenie remontu przed awarią.
+      Naprawę można więc zaplanować na postój zamiast czekać na awarię.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2600">
+      <div class="svg-przewijany"><svg viewBox="0 0 760 360" width="760" role="img" aria-label="Animacja poglądowa konserwacji predykcyjnej: czujnik drgań na maszynie, brama brzegowa, platforma analityczna i alarm; pod spodem wykres amplitudy drgań w czasie z progiem ostrzegawczym i progiem awarii">
+        <defs>
+          <marker id="p18d-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+        </defs>
+        <g font-size="12" text-anchor="middle">
+          <rect class="s-pole" data-podswietl="1" x="20" y="20" width="140" height="80" rx="6"/>
+          <text class="s-tekst" x="90" y="52" font-size="13" font-weight="600">Maszyna</text>
+          <text class="s-slaby" x="90" y="72" font-size="11">czujnik drgań</text><text class="s-slaby" x="90" y="86" font-size="11">na łożysku</text>
+
+          <rect class="s-pole" data-podswietl="2" x="210" y="20" width="140" height="80" rx="6"/>
+          <text class="s-tekst" x="280" y="52" font-size="13" font-weight="600">Brama brzegowa</text>
+          <text class="s-slaby" x="280" y="72" font-size="11">cechy sygnału:</text><text class="s-slaby" x="280" y="86" font-size="11">RMS, widmo</text>
+
+          <rect class="s-pole" data-podswietl="3" x="400" y="20" width="160" height="80" rx="6"/>
+          <text class="s-tekst" x="480" y="52" font-size="13" font-weight="600">Platforma analityczna</text>
+          <text class="s-slaby" x="480" y="72" font-size="11">porównanie ze wzorcem,</text><text class="s-slaby" x="480" y="86" font-size="11">wykrywanie anomalii</text>
+
+          <rect class="s-akcent" data-podswietl="5" x="610" y="20" width="130" height="80" rx="6"/>
+          <text class="s-tekst" x="675" y="52" font-size="13" font-weight="600">Alarm</text>
+          <text class="s-slaby" x="675" y="72" font-size="11">zlecenie remontu</text><text class="s-slaby" x="675" y="86" font-size="11">w systemie MES/CMMS</text>
+        </g>
+        <g class="s-strzalka akcent">
+          <path data-od="2" d="M162 60 H 208" marker-end="url(#p18d-grot)"/>
+          <path data-od="3" d="M352 60 H 398" marker-end="url(#p18d-grot)"/>
+          <path data-od="5" d="M562 60 H 608" marker-end="url(#p18d-grot)"/>
+        </g>
+        <text class="s-slaby" data-od="2" x="185" y="52" font-size="10" text-anchor="middle">pomiar</text>
+        <text class="s-slaby" data-od="3" x="375" y="52" font-size="10" text-anchor="middle">MQTT</text>
+
+        <!-- wykres -->
+        <text class="s-tekst" x="20" y="140" font-size="13" font-weight="600">Amplituda drgań w czasie (przebieg poglądowy)</text>
+        <path class="s-linia" d="M60 160 V 320 H 720" stroke-width="1.5"/>
+        <text class="s-slaby" x="56" y="170" font-size="11" text-anchor="end">amplituda</text>
+        <text class="s-slaby" x="720" y="338" font-size="11" text-anchor="end">czas (poglądowo)</text>
+        <path class="s-prog-ostrz" d="M60 250 H 700"/>
+        <text class="s-slaby" x="64" y="244" font-size="11">próg ostrzegawczy</text>
+        <path class="s-prog-awaria" d="M60 200 H 700"/>
+        <text class="s-slaby" x="64" y="194" font-size="11">próg awarii</text>
+
+        <path class="s-krzywa" data-od="2" d="M60 300 L100 298 L140 301 L180 299 L220 300 L260 298 L300 299"/>
+        <path class="s-krzywa" data-od="4" d="M300 299 L340 296 L380 290 L420 278 L460 262 L490 250"/>
+        <path class="s-krzywa przerywana" data-od="6" d="M490 250 L540 238 L590 222 L630 208 L660 200"/>
+        <text class="s-wynik" data-od="2" data-do="3" x="180" y="288" font-size="11" text-anchor="middle">stan normalny</text>
+
+        <g data-od="5">
+          <circle cx="490" cy="250" r="7" fill="var(--blad)"/>
+          <text class="s-alarm" x="490" y="274" font-size="12" text-anchor="middle">alarm</text>
+        </g>
+        <g data-od="6">
+          <circle cx="660" cy="200" r="6" fill="none" stroke="var(--blad)" stroke-width="2"/>
+          <text class="s-alarm" x="640" y="187" font-size="11" text-anchor="middle">awaria bez interwencji</text>
+          <path class="s-strzalka" d="M492 304 H 658" marker-start="url(#p18d-grot)" marker-end="url(#p18d-grot)"/>
+          <text class="s-wynik" x="575" y="322" font-size="12" text-anchor="middle">okno na planową naprawę</text>
+        </g>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Maszyna pracuje, a czujnik drgań zamocowany na łożysku mierzy sygnał (np. przyspieszenie drgań).</p>
+      <p class="krok-opis" data-krok="2">Brama brzegowa wylicza z surowego sygnału cechy, np. wartość skuteczną i widmo, i wysyła je do platformy. Amplituda mieści się w normie.</p>
+      <p class="krok-opis" data-krok="3">Platforma porównuje cechy ze wzorcem zdrowej pracy tej maszyny lub z modelem nauczonym na danych z wielu maszyn.</p>
+      <p class="krok-opis" data-krok="4">Zużycie łożyska narasta i amplituda drgań rośnie, choć maszyna jeszcze pracuje bez widocznych objawów.</p>
+      <p class="krok-opis" data-krok="5">Amplituda przekracza próg ostrzegawczy. Platforma zgłasza alarm i tworzy zlecenie remontu w systemie utrzymania ruchu.</p>
+      <p class="krok-opis" data-krok="6">Do progu awarii zostaje czas. Można zamówić część i wykonać naprawę w planowanym postoju. Bez interwencji nastąpiłaby awaria nieplanowana.</p>
+      <figcaption>Konserwacja predykcyjna: czujnik drgań, analityka, alarm przed awarią. Animacja poglądowa: kształt krzywej i progi są przykładowe, nie pochodzą z pomiarów.</figcaption>
+    </figure>
+
+    <p>Inne zastosowania to monitorowanie OEE, śledzenie partii, cyfrowy bliźniak linii, kontrola jakości z wizją maszynową, wózki AGV i roboty AMR oraz inteligentne sieci energetyczne (<i>smart grid</i>).
+      Wskaźnik OEE (całkowita efektywność wyposażenia) to iloczyn dostępności, wydajności i jakości:</p>
+    <div class="wzor">$$ \mathrm{OEE} = A \cdot P \cdot Q $$</div>
+    <p>Tu \(A\) to stosunek czasu pracy do planowanego, \(P\) to stosunek wydajności rzeczywistej do nominalnej, a \(Q\) to udział wyrobów dobrych.
+      Przykład poglądowy: \(A = 0{,}90\), \(P = 0{,}95\), \(Q = 0{,}98\) daje OEE ≈ 0,84. IIoT liczy te wskaźniki z danych maszyn, bez ręcznych raportów.</p>
+
+    <figure class="tabela">
+      <figcaption>Przykłady zastosowań IoT oraz IIoT i Przemysłu 4.0 (zestawienie własne)</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Obszar</th><th>Rodzaj</th><th>Co mierzy lub robi</th><th>Efekt</th></tr></thead>
+          <tbody>
+            <tr><td>Inteligentny dom</td><td>IoT</td><td>temperatura, oświetlenie, otwarcie drzwi</td><td>komfort, oszczędność energii</td></tr>
+            <tr><td>Urządzenia noszone, e-zdrowie</td><td>IoT</td><td>tętno, aktywność, parametry pacjenta</td><td>wczesne wykrycie odchyleń</td></tr>
+            <tr><td>Smart city</td><td>IoT</td><td>oświetlenie, zajętość parkingów</td><td>niższe koszty, mniej korków</td></tr>
+            <tr><td>Rolnictwo precyzyjne</td><td>IoT</td><td>wilgotność gleby, pogoda</td><td>celowe nawadnianie i nawożenie</td></tr>
+            <tr><td>Konserwacja predykcyjna</td><td>IIoT</td><td>drgania, temperatura maszyn</td><td>mniej nieplanowanych przestojów</td></tr>
+            <tr><td>Monitorowanie OEE, śledzenie produkcji</td><td>Przemysł 4.0</td><td>stan maszyn, liczba wyrobów, partie</td><td>przejrzystość i jakość danych</td></tr>
+            <tr><td>Cyfrowy bliźniak linii</td><td>Przemysł 4.0</td><td>model linii zasilany danymi z maszyn</td><td>symulacja zmian bez przerwy produkcji</td></tr>
+            <tr><td>Kontrola jakości z wizją maszynową</td><td>Przemysł 4.0</td><td>obrazy wyrobów, analiza ML</td><td>szybsze wykrycie wad</td></tr>
+            <tr><td>Logistyka wewnętrzna (AGV/AMR)</td><td>Przemysł 4.0</td><td>pozycja, zlecenia transportu</td><td>elastyczny przepływ materiałów</td></tr>
+            <tr><td>Smart grid</td><td>IIoT</td><td>pomiary w sieci, liczniki, magazyny energii</td><td>bilansowanie i szybsza diagnostyka</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-y2060" data-rodzaj="norma">ITU-T, „Overview of the Internet of things,” Recommendation ITU-T Y.2060, International Telecommunication Union, Geneva, Switzerland, June 2012
+        (od 2016 r. numer Y.4000 bez zmian treści). [Online]. Available: <a href="https://www.itu.int/rec/T-REC-Y.2060-201206-I">https://www.itu.int/rec/T-REC-Y.2060-201206-I</a> (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-atzori" data-rodzaj="artykuł">L. Atzori, A. Iera, and G. Morabito, „The Internet of Things: A survey,” <i>Comput. Netw.</i>, vol. 54, no. 15, pp. 2787–2805, Oct. 2010,
+        doi: <a href="https://doi.org/10.1016/j.comnet.2010.05.010">10.1016/j.comnet.2010.05.010</a>.</li>
+      <li id="zr-alfuqaha" data-rodzaj="artykuł">A. Al-Fuqaha, M. Guizani, M. Mohammadi, M. Aledhari, and M. Ayyash, „Internet of Things: A survey on enabling technologies, protocols, and applications,”
+        <i>IEEE Commun. Surveys Tuts.</i>, vol. 17, no. 4, pp. 2347–2376, 4th Quart. 2015, doi: <a href="https://doi.org/10.1109/COMST.2015.2444095">10.1109/COMST.2015.2444095</a>.</li>
+      <li id="zr-sisinni" data-rodzaj="artykuł">E. Sisinni, A. Saifullah, S. Han, U. Jennehag, and M. Gidlund, „Industrial Internet of Things: Challenges, opportunities, and directions,”
+        <i>IEEE Trans. Ind. Informat.</i>, vol. 14, no. 11, pp. 4724–4734, Nov. 2018, doi: <a href="https://doi.org/10.1109/TII.2018.2852491">10.1109/TII.2018.2852491</a>.</li>
+      <li id="zr-iec62443" data-rodzaj="norma">IEC 62443 (seria; wydawana też jako ISA/IEC 62443), <i>Security for industrial automation and control systems</i>
+        (w starszych częściach: <i>Industrial communication networks – Network and system security</i>), International Electrotechnical Commission, Geneva, Switzerland.
+        Opis serii i części: ISA, „ISA/IEC 62443 Series of Standards.” [Online]. Available:
+        <a href="https://www.isa.org/standards-and-publications/isa-standards/isa-iec-62443-series-of-standards">https://www.isa.org/standards-and-publications/isa-standards/isa-iec-62443-series-of-standards</a>
+        (dostęp: 17 grudnia 2026). Treści norm są płatne; strona opisuje zakres części.</li>
+      <li id="zr-kagermann" data-rodzaj="raport">H. Kagermann, W. Wahlster, and J. Helbig, Eds., <i>Recommendations for implementing the strategic initiative INDUSTRIE 4.0: Final report of the Industrie 4.0 Working Group</i>,
+        acatech – National Academy of Science and Engineering, Forschungsunion, Apr. 2013. [Online]. Available:
+        <a href="https://en.acatech.de/publication/recommendations-for-implementing-the-strategic-initiative-industrie-4-0-final-report-of-the-industrie-4-0-working-group/">https://en.acatech.de/publication/recommendations-for-implementing-the-strategic-initiative-industrie-4-0-final-report-of-the-industrie-4-0-working-group/</a>
+        (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-lasi" data-rodzaj="artykuł">H. Lasi, P. Fettke, H.-G. Kemper, T. Feld, and M. Hoffmann, „Industry 4.0,” <i>Bus. Inf. Syst. Eng.</i>, vol. 6, no. 4, pp. 239–242, Aug. 2014,
+        doi: <a href="https://doi.org/10.1007/s12599-014-0334-4">10.1007/s12599-014-0334-4</a>. Dane bibliograficzne sprawdzone w Crossref, pełny tekst nie był dostępny.</li>
+      <li id="zr-xu" data-rodzaj="artykuł">L. D. Xu, E. L. Xu, and L. Li, „Industry 4.0: state of the art and future trends,” <i>Int. J. Prod. Res.</i>, vol. 56, no. 8, pp. 2941–2962, 2018,
+        doi: <a href="https://doi.org/10.1080/00207543.2018.1444806">10.1080/00207543.2018.1444806</a>. Dane bibliograficzne sprawdzone w Crossref, pełny tekst nie był dostępny.</li>
+      <li id="zr-i50" data-rodzaj="raport">M. Breque, L. De Nul, and A. Petridis, <i>Industry 5.0: Towards a sustainable, human-centric and resilient European industry</i>,
+        European Commission, Directorate-General for Research and Innovation. Luxembourg: Publications Office of the European Union, 2021, ISBN 978-92-76-25308-2,
+        doi: <a href="https://doi.org/10.2777/308407">10.2777/308407</a>.</li>
+      <li id="zr-rami" data-rodzaj="dokumentacja">DKE (VDE), „RAMI 4.0: Ein Referenzarchitekturmodell als Kommunikationsgrundlage in der Industrie 4.0,” 11 Apr. 2022 (zawiera zestawienie norm, m.in. IEC PAS 63088). [Online]. Available:
+        <a href="https://www.dke.de/de/arbeitsfelder/industry/rami40">https://www.dke.de/de/arbeitsfelder/industry/rami40</a> (dostęp: 17 grudnia 2026).</li>
     </ol>
   </section>
 </article>
@@ -68,7 +525,7 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Ta strona nie ma własnych skryptów: animację krokową obsługuje common.js (data-kroki). */
 </script>
 </body>
 </html>
