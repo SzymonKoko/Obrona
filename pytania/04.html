@@ -7,6 +7,23 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-pusty { fill: var(--tlo-2); stroke: var(--tekst-3); stroke-dasharray: 4 3; }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .s-szyna { fill: var(--akcent-tlo); stroke: var(--akcent); stroke-width: 1.5; }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  svg text.s-kod, svg .s-kod text { font-family: var(--font-kod); }
+  /* Na wąskim ekranie schematy przewijają się w poziomie zamiast maleć do nieczytelnego rozmiaru. */
+  .svg-przewijany { overflow-x: auto; }
+  .svg-przewijany > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  @media (max-width: 40rem) { .svg-przewijany > svg { max-width: none; width: 36rem; } }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="4">
 <main class="uklad">
@@ -26,34 +43,559 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Mikrokontroler to cały komputer w jednym układzie: CPU (ALU, 32 rejestry, PC, SREG, SP), pamięć programu, pamięć danych, porty I/O,
+        zegar i reset, połączone magistralami. ATmega32: Flash 32 KB, SRAM 2 KB, EEPROM 1 KB, 4 porty po 8 linii, 8-bitowy RISC, architektura harwardzka.</li>
+      <li>Peryferia ATmega32: Timer0 i Timer2 (8 b), Timer1 (16 b), cztery kanały PWM, Timer2 z kwarcem zegarkowym, ADC 10 b z 8 kanałami,
+        komparator analogowy, USART, SPI, TWI, watchdog, BOD, JTAG, sześć trybów uśpienia.</li>
+      <li>Cykl rozkazowy: pobranie, dekodowanie, wykonanie, zapis wyniku, powtarzane dla każdego rozkazu. Cykl zegara to nie to samo co cykl rozkazowy.</li>
+      <li>AVR ma jednostopniowy potok: gdy jeden rozkaz się wykonuje, następny jest już pobierany. Większość rozkazów trwa 1 takt (do 1 MIPS na MHz),
+        a skoki, wywołania i dostęp do SRAM 2–4 takty.</li>
+      <li>Przerwanie to asynchroniczne zdarzenie, które wstrzymuje program główny i uruchamia procedurę obsługi (ISR). Daje szybką reakcję bez odpytywania (pollingu).</li>
+      <li>Obsługa: flaga + maska + bit I w SREG → dokończenie rozkazu → PC na stos, I = 0 → skok do wektora → ISR → <code>RETI</code> (PC ze stosu, I = 1).
+        Wejście min. 4 takty, powrót 4 takty. 21 wektorów, niższy adres = wyższy priorytet.</li>
+      <li>Dobre praktyki: krótkie ISR, <code>volatile</code> dla zmiennych wspólnych z <code>main</code>, sekcje krytyczne przez wyłączenie przerwań z zachowaniem SREG.
+        SREG nie jest zapisywany automatycznie.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Jakie są niezbędne elementy wewnętrzne mikrokontrolera jako kompletnego systemu komputerowego?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Elementy mikrokontrolera"><span class="litera">a.</span> Jakie są niezbędne elementy wewnętrzne mikrokontrolera jako kompletnego systemu komputerowego?</h2>
+
+    <h3>Mikrokontroler jako system komputerowy</h3>
+    <p>Mikrokontroler to kompletny komputer w jednym układzie scalonym. Mikroprocesor jest samym procesorem:
+      pamięć, porty i zegar trzeba do niego dołożyć na płytce. ATmega32 to 8-bitowy mikrokontroler o architekturze AVR typu RISC <a class="cyt" href="#zr-atmega32" data-str="s. 1"></a>,
+      <a class="cyt" href="#zr-mazidi"></a>.</p>
+    <div class="ramka definicja">
+      <p><strong>Elementy niezbędne</strong>: procesor (CPU), pamięć programu, pamięć danych, porty wejścia-wyjścia, zegar i reset
+        oraz magistrale, które to łączą.</p>
+    </div>
+
+    <h3>Procesor</h3>
+    <p>Rdzeń AVR tworzą jednostka arytmetyczno-logiczna (ALU), rejestry, licznik rozkazów i dekoder.
+      Trzydzieści dwa 8-bitowe rejestry robocze R0–R31 są połączone bezpośrednio z ALU,
+      więc operacja na dwóch z nich mieści się w jednym takcie.
+      Sześć z nich tworzy trzy 16-bitowe wskaźniki X, Y i Z <a class="cyt" href="#zr-atmega32" data-str="s. 8–12"></a>.
+      Licznik rozkazów PC ma 14 bitów, bo adresuje 16 K słów programu <a class="cyt" href="#zr-atmega32" data-str="s. 16"></a>.
+      Rejestr stanu SREG zawiera flagi wyniku oraz bit I, czyli globalne zezwolenie na przerwania
+      <a class="cyt" href="#zr-atmega32" data-str="s. 10"></a>. Wskaźnik stosu SP ma 16 bitów i wskazuje stos w SRAM.
+      Program musi go ustawić zaraz po resecie <a class="cyt" href="#zr-atmega32" data-str="s. 9, 12"></a>.</p>
+
+    <h3>Pamięci i magistrale</h3>
+    <p>AVR ma architekturę harwardzką: pamięć programu i pamięć danych mają osobne magistrale,
+      więc procesor może pobierać następny rozkaz, gdy poprzedni jeszcze pracuje na danych
+      <a class="cyt" href="#zr-atmega32" data-str="s. 8"></a>. Program leży we Flash o pojemności 32 KB, zorganizowanym jako 16 K słów po 16 bitów
+      <a class="cyt" href="#zr-atmega32" data-str="s. 16"></a>. Zmienne i stos trzyma SRAM o pojemności 2 KB.
+      Przestrzeń danych ma 2144 adresy: 32 rejestry robocze, 64 rejestry wejścia-wyjścia i 2048 bajtów SRAM
+      <a class="cyt" href="#zr-atmega32" data-str="s. 17"></a>. EEPROM 1 KB przechowuje nastawy, które mają przetrwać wyłączenie zasilania.
+      Flash i EEPROM są nieulotne, a SRAM traci zawartość.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 760 500" width="760" role="img" aria-label="Schemat blokowy ATmega32: pamięć Flash połączona magistralą programu z rdzeniem CPU, magistrala danych łączy rdzeń z SRAM, EEPROM, timerami, interfejsami szeregowymi, przetwornikiem ADC, układami nadzoru i portami wejścia-wyjścia A, B, C, D; obok zegar, reset i jednostka przerwań">
+        <defs>
+          <marker id="p4a-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+        </defs>
+        <rect class="s-ramka" x="4" y="4" width="752" height="492" rx="10"/>
+        <text class="s-slaby" x="16" y="22" font-size="12">ATmega32</text>
+
+        <!-- Flash -->
+        <rect class="s-pole" x="20" y="40" width="170" height="78" rx="6"/>
+        <text class="s-tekst" x="105" y="66" text-anchor="middle" font-size="14" font-weight="600">Pamięć programu</text>
+        <text class="s-tekst" x="105" y="86" text-anchor="middle" font-size="13">Flash 32 KB</text>
+        <text class="s-slaby" x="105" y="105" text-anchor="middle" font-size="12">16 K słów × 16 b</text>
+        <path class="s-strzalka" d="M190 79 H 258" marker-end="url(#p4a-grot)"/>
+        <text class="s-slaby" x="224" y="70" text-anchor="middle" font-size="11">magistrala</text>
+        <text class="s-slaby" x="224" y="96" text-anchor="middle" font-size="11">programu</text>
+
+        <!-- CPU -->
+        <rect class="s-akcent" x="262" y="28" width="300" height="214" rx="8"/>
+        <text class="s-tekst" x="412" y="48" text-anchor="middle" font-size="14" font-weight="600">Rdzeń AVR (CPU)</text>
+        <g font-size="12">
+          <rect class="s-pole" x="274" y="60" width="132" height="30"/><text class="s-tekst" x="340" y="80" text-anchor="middle">Licznik rozkazów PC</text>
+          <rect class="s-pole" x="274" y="98" width="132" height="30"/><text class="s-tekst" x="340" y="118" text-anchor="middle">Rejestr rozkazów</text>
+          <rect class="s-pole" x="274" y="136" width="132" height="30"/><text class="s-tekst" x="340" y="156" text-anchor="middle">Dekoder i sterowanie</text>
+          <rect class="s-pole" x="418" y="60" width="132" height="40"/>
+          <text class="s-tekst" x="484" y="77" text-anchor="middle">Rejestry R0–R31</text><text class="s-slaby" x="484" y="92" text-anchor="middle" font-size="11">32 × 8 b (X, Y, Z)</text>
+          <rect class="s-pole" x="418" y="112" width="60" height="54"/><text class="s-tekst" x="448" y="144" text-anchor="middle" font-size="14" font-weight="600">ALU</text>
+          <rect class="s-pole" x="490" y="112" width="60" height="24"/><text class="s-tekst" x="520" y="129" text-anchor="middle">SREG</text>
+          <rect class="s-pole" x="490" y="142" width="60" height="24"/><text class="s-tekst" x="520" y="159" text-anchor="middle">SP</text>
+        </g>
+        <path class="s-strzalka" d="M340 90 V 96" marker-end="url(#p4a-grot)"/>
+        <path class="s-strzalka" d="M340 128 V 134" marker-end="url(#p4a-grot)"/>
+        <path class="s-strzalka" d="M406 151 H 416" marker-end="url(#p4a-grot)"/>
+        <path class="s-strzalka" d="M484 100 V 110" marker-end="url(#p4a-grot)"/>
+        <text class="s-slaby" x="412" y="190" text-anchor="middle" font-size="12">potok: pobranie następnego rozkazu</text>
+        <text class="s-slaby" x="412" y="206" text-anchor="middle" font-size="12">w czasie wykonania bieżącego</text>
+        <text class="s-slaby" x="412" y="226" text-anchor="middle" font-size="11">PC 14 b · SP 16 b w SRAM</text>
+
+        <!-- zegar, reset, przerwania -->
+        <g font-size="12">
+          <rect class="s-pole" x="590" y="28" width="150" height="54" rx="6"/>
+          <text class="s-tekst" x="665" y="50" text-anchor="middle" font-weight="600">Zegar</text>
+          <text class="s-slaby" x="665" y="68" text-anchor="middle" font-size="11">XTAL1/2, wewn. RC</text>
+          <rect class="s-pole" x="590" y="92" width="150" height="54" rx="6"/>
+          <text class="s-tekst" x="665" y="114" text-anchor="middle" font-weight="600">Reset</text>
+          <text class="s-slaby" x="665" y="132" text-anchor="middle" font-size="11">POR, BOD, WDT, pin, JTAG</text>
+          <rect class="s-pole" x="590" y="156" width="150" height="54" rx="6"/>
+          <text class="s-tekst" x="665" y="178" text-anchor="middle" font-weight="600">Jednostka przerwań</text>
+          <text class="s-slaby" x="665" y="196" text-anchor="middle" font-size="11">21 wektorów</text>
+        </g>
+        <path class="s-strzalka" d="M590 55 H 566" marker-end="url(#p4a-grot)"/>
+        <path class="s-strzalka" d="M590 119 H 566" marker-end="url(#p4a-grot)"/>
+        <path class="s-strzalka" d="M590 183 H 566" marker-start="url(#p4a-grot)" marker-end="url(#p4a-grot)"/>
+
+        <!-- magistrala danych -->
+        <rect class="s-szyna" x="20" y="268" width="720" height="14" rx="3"/>
+        <text class="s-tekst" x="30" y="262" font-size="12" font-weight="600">magistrala danych 8 b (rejestry I/O i SRAM)</text>
+        <path class="s-strzalka" d="M412 242 V 266" marker-start="url(#p4a-grot)" marker-end="url(#p4a-grot)"/>
+
+        <!-- pamięci i peryferia -->
+        <g font-size="12">
+          <rect class="s-pole" x="20" y="306" width="104" height="58" rx="6"/>
+          <text class="s-tekst" x="72" y="330" text-anchor="middle" font-weight="600">SRAM</text><text class="s-slaby" x="72" y="348" text-anchor="middle" font-size="11">2 KB</text>
+          <rect class="s-pole" x="132" y="306" width="104" height="58" rx="6"/>
+          <text class="s-tekst" x="184" y="330" text-anchor="middle" font-weight="600">EEPROM</text><text class="s-slaby" x="184" y="348" text-anchor="middle" font-size="11">1 KB</text>
+          <rect class="s-pole" x="244" y="306" width="116" height="58" rx="6"/>
+          <text class="s-tekst" x="302" y="326" text-anchor="middle" font-weight="600">Timery</text><text class="s-slaby" x="302" y="344" text-anchor="middle" font-size="11">T0, T2: 8 b</text><text class="s-slaby" x="302" y="357" text-anchor="middle" font-size="11">T1: 16 b</text>
+          <rect class="s-pole" x="368" y="306" width="116" height="58" rx="6"/>
+          <text class="s-tekst" x="426" y="326" text-anchor="middle" font-weight="600">Interfejsy</text><text class="s-slaby" x="426" y="344" text-anchor="middle" font-size="11">USART, SPI, TWI</text>
+          <rect class="s-pole" x="492" y="306" width="124" height="58" rx="6"/>
+          <text class="s-tekst" x="554" y="326" text-anchor="middle" font-weight="600">ADC</text><text class="s-slaby" x="554" y="344" text-anchor="middle" font-size="11">10 b, 8 kanałów</text><text class="s-slaby" x="554" y="357" text-anchor="middle" font-size="11">+ komparator</text>
+          <rect class="s-pole" x="624" y="306" width="116" height="58" rx="6"/>
+          <text class="s-tekst" x="682" y="326" text-anchor="middle" font-weight="600">Nadzór</text><text class="s-slaby" x="682" y="344" text-anchor="middle" font-size="11">watchdog, BOD,</text><text class="s-slaby" x="682" y="357" text-anchor="middle" font-size="11">JTAG</text>
+        </g>
+        <g class="s-strzalka" stroke-width="1.5">
+          <path d="M72 282 V 304" marker-start="url(#p4a-grot)" marker-end="url(#p4a-grot)"/>
+          <path d="M184 282 V 304" marker-start="url(#p4a-grot)" marker-end="url(#p4a-grot)"/>
+          <path d="M302 282 V 304" marker-start="url(#p4a-grot)" marker-end="url(#p4a-grot)"/>
+          <path d="M426 282 V 304" marker-start="url(#p4a-grot)" marker-end="url(#p4a-grot)"/>
+          <path d="M554 282 V 304" marker-start="url(#p4a-grot)" marker-end="url(#p4a-grot)"/>
+          <path d="M682 282 V 304" marker-start="url(#p4a-grot)" marker-end="url(#p4a-grot)"/>
+        </g>
+
+        <!-- porty -->
+        <text class="s-slaby" x="30" y="396" font-size="12">sygnały peryferiów ↔ piny portów (funkcje alternatywne)</text>
+        <path class="s-linia" d="M302 366 V 386 M426 366 V 386 M554 366 V 386 M682 366 V 386 M72 386 H 682" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <g font-size="12">
+          <rect class="s-pole" x="20" y="410" width="165" height="70" rx="6"/>
+          <text class="s-tekst" x="102" y="432" text-anchor="middle" font-weight="600">Port A · PA0–PA7</text><text class="s-slaby" x="102" y="452" text-anchor="middle" font-size="11">wejścia ADC0–ADC7</text>
+          <rect class="s-pole" x="205" y="410" width="165" height="70" rx="6"/>
+          <text class="s-tekst" x="287" y="432" text-anchor="middle" font-weight="600">Port B · PB0–PB7</text><text class="s-slaby" x="287" y="452" text-anchor="middle" font-size="11">SPI, T0, T1, INT2, OC0</text>
+          <rect class="s-pole" x="390" y="410" width="165" height="70" rx="6"/>
+          <text class="s-tekst" x="472" y="432" text-anchor="middle" font-weight="600">Port C · PC0–PC7</text><text class="s-slaby" x="472" y="452" text-anchor="middle" font-size="11">TWI, JTAG, TOSC1/2</text>
+          <rect class="s-pole" x="575" y="410" width="165" height="70" rx="6"/>
+          <text class="s-tekst" x="657" y="432" text-anchor="middle" font-weight="600">Port D · PD0–PD7</text><text class="s-slaby" x="657" y="452" text-anchor="middle" font-size="11">USART, INT0/1, OC1A/B, OC2</text>
+        </g>
+        <path class="s-linia" d="M102 386 V 408 M287 386 V 408 M472 386 V 408 M657 386 V 408" stroke-width="1.5" stroke-dasharray="4 3"/>
+      </svg></div>
+      <figcaption>Schemat blokowy ATmega32 narysowany na podstawie noty katalogowej: rdzeń z magistralą programu i danych, pamięci, peryferia i porty
+        <a class="cyt" href="#zr-atmega32" data-str="s. 3, 8"></a>.</figcaption>
+    </figure>
+
+    <h3>Porty, zegar i reset</h3>
+    <p>Cztery porty A–D po osiem linii dają 32 programowalne linie wejścia-wyjścia. Każdą można ustawić jako wejście,
+      opcjonalnie z wewnętrznym rezystorem podciągającym, albo jako wyjście. Większość linii ma też funkcję alternatywną,
+      np. wejście ADC albo linię USART <a class="cyt" href="#zr-atmega32" data-str="s. 4–5"></a>.
+      Zegar może pochodzić z kwarcu, rezonatora, zewnętrznego obwodu RC, wewnętrznego generatora RC
+      (1, 2, 4 lub 8 MHz) albo z sygnału zewnętrznego; wybiera się go bitami konfiguracyjnymi
+      <a class="cyt" href="#zr-atmega32" data-str="s. 25, 29"></a>. ATmega32 pracuje do 16 MHz, wersja L do 8 MHz
+      <a class="cyt" href="#zr-atmega32" data-str="s. 1"></a>. Reset ma pięć źródeł: zasilanie, pin RESET, watchdog,
+      spadek napięcia (BOD) i JTAG <a class="cyt" href="#zr-atmega32" data-str="s. 36"></a>.
+      Po resecie program rusza od wektora resetu na początku Flash <a class="cyt" href="#zr-atmega32" data-str="s. 13"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Elementy niezbędne i ich realizacja w ATmega32 <a class="cyt" href="#zr-atmega32" data-str="s. 1, 8–17"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Element</th><th>Rola</th><th>ATmega32</th></tr></thead>
+          <tbody>
+            <tr><td>Procesor</td><td>wykonuje rozkazy</td><td>rdzeń AVR RISC, 131 rozkazów, ALU, 32 rejestry 8 b, PC 14 b, SREG, SP 16 b</td></tr>
+            <tr><td>Pamięć programu</td><td>przechowuje program, nieulotna</td><td>Flash 32 KB (16 K × 16 b), sekcja aplikacji i sekcja rozruchowa</td></tr>
+            <tr><td>Pamięć danych</td><td>zmienne i stos, ulotna</td><td>SRAM 2 KB; razem z rejestrami i I/O 2144 adresy</td></tr>
+            <tr><td>Pamięć trwała danych</td><td>nastawy i dane po wyłączeniu</td><td>EEPROM 1 KB</td></tr>
+            <tr><td>Porty wejścia-wyjścia</td><td>kontakt z otoczeniem</td><td>4 porty po 8 linii, 32 linie</td></tr>
+            <tr><td>Zegar</td><td>taktuje całość</td><td>5 opcji źródła, do 16 MHz (ATmega32)</td></tr>
+            <tr><td>Reset</td><td>ustawia stan początkowy</td><td>5 źródeł: POR, pin, watchdog, BOD, JTAG</td></tr>
+            <tr><td>Magistrale</td><td>łączą bloki</td><td>osobne dla programu i danych (Harvard), dane 8-bitowe</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Jakie są dodatkowe wewnętrzne układy peryferyjne a ATMega32?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Peryferia ATmega32"><span class="litera">b.</span> Jakie są dodatkowe wewnętrzne układy peryferyjne a ATMega32?</h2>
+
+    <p>Peryferia to układy wewnątrz mikrokontrolera, które wykonują swoje zadania sprzętowo i zgłaszają zdarzenia przerwaniami,
+      dzięki czemu odciążają procesor.</p>
+
+    <h3>Timery i liczniki</h3>
+    <p>ATmega32 ma trzy liczniki: Timer0 i Timer2 są 8-bitowe, a Timer1 16-bitowy. Każdy ma preskaler i jednostkę porównania,
+      a Timer1 dodatkowo tryb przechwytywania (<i>input capture</i>), który zapisuje stan licznika w chwili zdarzenia na pinie.
+      Mierzą czas, zliczają zdarzenia i generują przebiegi; razem dają cztery kanały PWM
+      <a class="cyt" href="#zr-atmega32" data-str="s. 1"></a>. Timer2 może być taktowany z kwarcu zegarkowego 32,768 kHz,
+      niezależnie od zegara procesora, i działa wtedy jako zegar czasu rzeczywistego także w uśpieniu (<i>Power-save</i>)
+      <a class="cyt" href="#zr-atmega32" data-str="s. 4, 114"></a>.</p>
+
+    <h3>Przetwornik analogowo-cyfrowy i komparator</h3>
+    <p>ADC jest 10-bitowy, pracuje metodą aproksymacji sukcesywnej i ma 8 kanałów wejściowych na porcie A.
+      W obudowie TQFP są też wejścia różnicowe <a class="cyt" href="#zr-atmega32" data-str="s. 1, 201"></a>.
+      Komparator analogowy porównuje dwa napięcia i może zgłosić przerwanie <a class="cyt" href="#zr-atmega32" data-str="s. 198"></a>.</p>
+
+    <h3>Interfejsy szeregowe</h3>
+    <p>USART to pełnodupleksowy nadajnik i odbiornik szeregowy, asynchroniczny lub synchroniczny
+      <a class="cyt" href="#zr-atmega32" data-str="s. 140"></a>. SPI jest szybkim interfejsem synchronicznym typu master-slave,
+      używanym także do programowania układu w systemie <a class="cyt" href="#zr-atmega32" data-str="s. 1, 132"></a>.
+      TWI to bajtowy interfejs dwuprzewodowy z adresowaniem urządzeń <a class="cyt" href="#zr-atmega32" data-str="s. 1, 180"></a>;
+      ten rodzaj magistrali jest szerzej znany jako I²C.</p>
+
+    <h3>Nadzór, zasilanie i debugowanie</h3>
+    <p>Watchdog ma własny oscylator i resetuje układ, gdy program nie zgłosi się na czas
+      <a class="cyt" href="#zr-atmega32" data-str="s. 41"></a>. Układ BOD pilnuje napięcia zasilania i wymusza reset, gdy spadnie poniżej progu
+      <a class="cyt" href="#zr-atmega32" data-str="s. 39"></a>. Sześć trybów uśpienia pozwala oszczędzać energię, od Idle, w którym stoi tylko procesor, do Power-down, w którym zamarza oscylator
+      <a class="cyt" href="#zr-atmega32" data-str="s. 1, 4"></a>. JTAG (IEEE 1149.1) służy do programowania i debugowania <a class="cyt" href="#zr-atmega32" data-str="s. 219"></a>.
+</p>
+
+    <figure class="tabela">
+      <figcaption>Peryferia ATmega32 <a class="cyt" href="#zr-atmega32" data-str="s. 1, 173"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Grupa</th><th>Układ</th><th>Najważniejsze cechy</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="3">Czas</td><td>Timer0, Timer2</td><td>8 b, preskaler, porównanie, PWM; Timer2 może pracować z kwarcem zegarkowym</td></tr>
+            <tr><td>Timer1</td><td>16 b, dwa kanały porównania, przechwytywanie, PWM</td></tr>
+            <tr><td>Watchdog</td><td>własny oscylator, reset po przekroczeniu czasu</td></tr>
+            <tr><td rowspan="2">Analogowe</td><td>ADC</td><td>10 b, 8 kanałów jednokońcowych, wejścia różnicowe w TQFP</td></tr>
+            <tr><td>Komparator</td><td>porównanie dwóch napięć, przerwanie przy zmianie</td></tr>
+            <tr><td rowspan="3">Komunikacja</td><td>USART</td><td>pełny dupleks, tryb asynchroniczny i synchroniczny</td></tr>
+            <tr><td>SPI</td><td>master/slave, synchroniczny, także programowanie ISP</td></tr>
+            <tr><td>TWI</td><td>dwie linie, adresowanie, możliwość wielu masterów</td></tr>
+            <tr><td rowspan="3">System</td><td>BOD</td><td>kontrola napięcia zasilania, reset przy spadku</td></tr>
+            <tr><td>Tryby uśpienia</td><td>6 trybów od Idle do Extended Standby</td></tr>
+            <tr><td>JTAG</td><td>programowanie, debugowanie, boundary scan</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Co to jest cykl rozkazowy mikroprocesora i z jakich faz się składa?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Cykl rozkazowy"><span class="litera">c.</span> Co to jest cykl rozkazowy mikroprocesora i z jakich faz się składa?</h2>
+
+    <h3>Fazy cyklu rozkazowego</h3>
+    <p>Procesor powtarza dla każdego rozkazu ten sam schemat, zwany cyklem rozkazowym albo cyklem
+      pobierz-dekoduj-wykonaj (<i>fetch-decode-execute</i>) <a class="cyt" href="#zr-tanenbaum"></a>. Składają się na niego cztery fazy.</p>
+    <ol>
+      <li><strong>Pobranie.</strong> PC wskazuje adres w pamięci programu. Rozkaz trafia do rejestru rozkazów, a PC przechodzi do następnego.</li>
+      <li><strong>Dekodowanie.</strong> Dekoder ustala operację i operandy oraz wytwarza sygnały sterujące.</li>
+      <li><strong>Wykonanie.</strong> ALU liczy wynik, następuje dostęp do pamięci albo zmienia się PC (skok).</li>
+      <li><strong>Zapis wyniku.</strong> Wynik trafia do rejestru, a flagi do SREG.</li>
+    </ol>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+stateDiagram-v2
+  direction LR
+  [*] --> Pobranie
+  Pobranie --> Dekodowanie
+  Dekodowanie --> Wykonanie
+  Wykonanie --> Zapis
+  Zapis --> Przerwanie
+  Przerwanie --> Pobranie : brak żądania
+  Przerwanie --> Obsluga : żądanie i I = 1
+  Obsluga --> Pobranie : skok do wektora
+  Zapis : Zapis wyniku
+  Przerwanie : Czy jest przerwanie?
+  Obsluga : Wejście do ISR
+      </div>
+      <figcaption>Cykl rozkazowy jako maszyna stanów. Przerwania są sprawdzane po zakończeniu rozkazu <a class="cyt" href="#zr-tanenbaum"></a>,
+        <a class="cyt" href="#zr-atmega32" data-str="s. 14–15"></a>.</figcaption>
+    </figure>
+
+    <h3>Takt, cykl maszynowy i cykl rozkazowy</h3>
+    <p>Takt zegara to jeden okres sygnału taktującego; przy 16 MHz trwa 62,5 ns.
+      Cykl maszynowy to elementarny dostęp do pamięci lub magistrali, a cykl rozkazowy to czas wykonania całego rozkazu.
+      Cykl maszynowy bywa definiowany różnie, ale w AVR zegar procesora nie jest dzielony,
+      więc rozkaz kosztuje tyle taktów, ile podaje lista rozkazów <a class="cyt" href="#zr-atmega32" data-str="s. 13, 329"></a>.</p>
+
+    <h3>Potok w AVR</h3>
+    <p>Dzięki architekturze harwardzkiej AVR ma prosty potok (nota mówi o <i>single level pipelining</i>, czyli o dwóch nakładających się fazach):
+      gdy rozkaz się wykonuje, następny jest już pobierany z pamięci programu <a class="cyt" href="#zr-atmega32" data-str="s. 8, 13"></a>.
+      Zapis wyniku do rejestru mieści się w tym samym takcie co wykonanie, więc większość rozkazów kończy się co jeden takt.
+      Nota podaje wydajność do 1 MIPS na MHz, czyli do 16 MIPS przy 16 MHz <a class="cyt" href="#zr-atmega32" data-str="s. 1, 13"></a>.
+      Potokowanie zwiększa przepustowość, ale nie skraca czasu jednego rozkazu
+      <a class="cyt" href="#zr-patterson"></a>.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2200">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 260" width="640" role="img" aria-label="Animacja: potok AVR. W kolejnych taktach T1 do T5 cztery rozkazy są pobierane i wykonywane z nakładaniem; na końcu porównanie z wykonaniem bez potoku w 8 taktach">
+        <!-- kolumny taktów -->
+        <g class="s-slaby" font-size="12" text-anchor="middle">
+          <text x="151" y="24">T1</text><text x="213" y="24">T2</text><text x="275" y="24">T3</text><text x="337" y="24">T4</text>
+          <text x="399" y="24">T5</text><text x="461" y="24">T6</text><text x="523" y="24">T7</text><text x="585" y="24">T8</text>
+        </g>
+        <g fill="none" stroke="var(--linia)" stroke-width="1">
+          <path d="M120 32 V 132 M182 32 V 132 M244 32 V 132 M306 32 V 132 M368 32 V 132 M430 32 V 132 M492 32 V 132 M554 32 V 132 M616 32 V 132"/>
+        </g>
+        <!-- podświetlenie bieżącego taktu -->
+        <g>
+          <rect class="s-akcent" data-podswietl="1" data-tylko="1" x="120" y="32" width="62" height="100" opacity=".25" stroke="none"/>
+          <rect class="s-akcent" data-tylko="2" x="182" y="32" width="62" height="100" opacity=".25" stroke="none"/>
+          <rect class="s-akcent" data-tylko="3" x="244" y="32" width="62" height="100" opacity=".25" stroke="none"/>
+          <rect class="s-akcent" data-tylko="4" x="306" y="32" width="62" height="100" opacity=".25" stroke="none"/>
+          <rect class="s-akcent" data-tylko="5" x="368" y="32" width="62" height="100" opacity=".25" stroke="none"/>
+        </g>
+        <text class="s-tekst" x="14" y="62" font-size="13" font-weight="600">Pobranie</text>
+        <text class="s-tekst" x="14" y="110" font-size="13" font-weight="600">Wykonanie</text>
+        <g font-size="14" text-anchor="middle">
+          <!-- pobranie -->
+          <g data-od="1"><rect class="s-pole" x="124" y="40" width="54" height="34" rx="4"/><text class="s-tekst" x="151" y="62">I1</text></g>
+          <g data-od="2"><rect class="s-pole" x="186" y="40" width="54" height="34" rx="4"/><text class="s-tekst" x="213" y="62">I2</text></g>
+          <g data-od="3"><rect class="s-pole" x="248" y="40" width="54" height="34" rx="4"/><text class="s-tekst" x="275" y="62">I3</text></g>
+          <g data-od="4"><rect class="s-pole" x="310" y="40" width="54" height="34" rx="4"/><text class="s-tekst" x="337" y="62">I4</text></g>
+          <!-- wykonanie -->
+          <g data-od="2"><rect class="s-akcent" x="186" y="88" width="54" height="34" rx="4"/><text class="s-tekst" x="213" y="110">I1</text></g>
+          <g data-od="3"><rect class="s-akcent" x="248" y="88" width="54" height="34" rx="4"/><text class="s-tekst" x="275" y="110">I2</text></g>
+          <g data-od="4"><rect class="s-akcent" x="310" y="88" width="54" height="34" rx="4"/><text class="s-tekst" x="337" y="110">I3</text></g>
+          <g data-od="5"><rect class="s-akcent" x="372" y="88" width="54" height="34" rx="4"/><text class="s-tekst" x="399" y="110">I4</text></g>
+        </g>
+        <text class="s-wynik" data-od="5" x="14" y="152" font-size="14">z potokiem: 4 rozkazy w 5 taktach</text>
+
+        <!-- bez potoku -->
+        <g data-od="6">
+          <text class="s-tekst" x="14" y="190" font-size="13" font-weight="600">Bez potoku</text>
+          <g font-size="12" text-anchor="middle">
+            <rect class="s-pole" x="124" y="172" width="54" height="30" rx="4"/><text class="s-tekst" x="151" y="192">P1</text>
+            <rect class="s-akcent" x="186" y="172" width="54" height="30" rx="4"/><text class="s-tekst" x="213" y="192">W1</text>
+            <rect class="s-pole" x="248" y="172" width="54" height="30" rx="4"/><text class="s-tekst" x="275" y="192">P2</text>
+            <rect class="s-akcent" x="310" y="172" width="54" height="30" rx="4"/><text class="s-tekst" x="337" y="192">W2</text>
+            <rect class="s-pole" x="372" y="172" width="54" height="30" rx="4"/><text class="s-tekst" x="399" y="192">P3</text>
+            <rect class="s-akcent" x="434" y="172" width="54" height="30" rx="4"/><text class="s-tekst" x="461" y="192">W3</text>
+            <rect class="s-pole" x="496" y="172" width="54" height="30" rx="4"/><text class="s-tekst" x="523" y="192">P4</text>
+            <rect class="s-akcent" x="558" y="172" width="54" height="30" rx="4"/><text class="s-tekst" x="585" y="192">W4</text>
+          </g>
+          <text class="s-slaby" x="14" y="232" font-size="14">bez nakładania: 4 rozkazy w 8 taktach (P = pobranie, W = wykonanie)</text>
+        </g>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Takt T1: procesor pobiera rozkaz I1 z pamięci programu.</p>
+      <p class="krok-opis" data-krok="2">Takt T2: I1 jest wykonywany, a równocześnie pobierany jest I2. Dzieje się to na osobnych magistralach (architektura harwardzka).</p>
+      <p class="krok-opis" data-krok="3">Takt T3: wykonuje się I2, pobierany jest I3.</p>
+      <p class="krok-opis" data-krok="4">Takt T4: wykonuje się I3, pobierany jest I4.</p>
+      <p class="krok-opis" data-krok="5">Takt T5: wykonuje się I4. Cztery rozkazy zajęły pięć taktów, więc w stanie ustalonym wychodzi jeden rozkaz na takt.</p>
+      <p class="krok-opis" data-krok="6">Dla porównania bez nakładania faz te same cztery rozkazy zajęłyby osiem taktów.</p>
+      <figcaption>Potok AVR: pobranie następnego rozkazu w czasie wykonania bieżącego <a class="cyt" href="#zr-atmega32" data-str="s. 13"></a>.
+        Rozkazy I1–I4 są przykładowe, każdy jednotaktowy.</figcaption>
+    </figure>
+
+    <p>Nie wszystkie rozkazy mieszczą się w jednym takcie. Skok zmienia PC, więc rozkaz pobrany jako następny
+      trzeba odrzucić, i skok kosztuje więcej. Dostęp do SRAM dodaje takt na dane.</p>
+
+    <figure class="tabela">
+      <figcaption>Czas wykonania wybranych rozkazów AVR w taktach <a class="cyt" href="#zr-atmega32" data-str="s. 329"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Rozkaz</th><th>Działanie</th><th>Takty</th></tr></thead>
+          <tbody>
+            <tr><td><code>ADD</code>, <code>MOV</code>, <code>LDI</code>, <code>IN</code>, <code>OUT</code>, <code>NOP</code></td><td>operacje na rejestrach i portach</td><td>1</td></tr>
+            <tr><td><code>BREQ</code>, <code>BRNE</code></td><td>skok warunkowy (niewykonany / wykonany)</td><td>1 / 2</td></tr>
+            <tr><td><code>MUL</code></td><td>mnożenie 8 × 8 bitów</td><td>2</td></tr>
+            <tr><td><code>LDS</code>, <code>STS</code>, <code>PUSH</code>, <code>POP</code></td><td>dostęp do SRAM i stosu</td><td>2</td></tr>
+            <tr><td><code>RJMP</code></td><td>skok względny</td><td>2</td></tr>
+            <tr><td><code>JMP</code>, <code>RCALL</code></td><td>skok bezpośredni, wywołanie względne</td><td>3</td></tr>
+            <tr><td><code>CALL</code>, <code>RET</code>, <code>RETI</code></td><td>wywołanie i powroty</td><td>4</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Co to są przerwania?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Przerwania"><span class="litera">d.</span> Co to są przerwania?</h2>
+
+    <h3>Definicja i sens</h3>
+    <p>Przerwanie to sygnał asynchronicznego zdarzenia, który wstrzymuje program główny,
+      uruchamia procedurę obsługi (ISR, <i>interrupt service routine</i>) i po jej zakończeniu wraca do przerwanego miejsca
+      <a class="cyt" href="#zr-mazidi"></a>. Zdarzeniem może być zrównanie licznika z wartością porównania, odebranie bajtu przez USART,
+      zbocze na pinie albo koniec przetwarzania w ADC.</p>
+    <p>Alternatywą jest odpytywanie (<i>polling</i>): program w pętli sprawdza flagi. To marnuje czas procesora,
+      a reakcja zależy od długości pętli. Przerwanie daje reakcję w kilka taktów niezależnie od tego,
+      co robi program główny, i pozwala uśpić procesor do chwili zdarzenia.</p>
+
+    <h3>Przebieg obsługi przerwania w ATmega32</h3>
+    <p>Przerwanie jest obsługiwane, gdy źródło ustawiło swoją flagę, jest włączona jego maska,
+      a w SREG ustawiony jest bit I <a class="cyt" href="#zr-atmega32" data-str="s. 10, 14"></a>. Wtedy procesor dokańcza bieżący rozkaz,
+      odkłada PC na stos, zeruje bit I i skacze pod adres wektora, gdzie zwykle jest skok do procedury.
+      Powrót robi rozkaz <code>RETI</code>: zdejmuje PC ze stosu i ustawia bit I.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2800">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 330" width="640" role="img" aria-label="Animacja obsługi przerwania Timer1 w ATmega32: flaga, odłożenie adresu powrotu na stos, skok do wektora, procedura ISR, rozkaz RETI i powrót do programu głównego">
+        <defs>
+          <marker id="p4d-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p4d-grot-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+        </defs>
+        <!-- pamięć programu -->
+        <rect class="s-ramka" x="30" y="20" width="310" height="300" rx="8"/>
+        <text class="s-tekst" x="185" y="14" text-anchor="middle" font-size="13" font-weight="600">Pamięć programu (Flash)</text>
+        <text class="s-slaby" x="42" y="40" font-size="11">tablica wektorów</text>
+        <g font-size="12">
+          <rect class="s-pole" x="42" y="46" width="286" height="24"/><text class="s-tekst s-kod" x="50" y="63">$000  JMP reset</text>
+          <rect class="s-pole" x="42" y="74" width="286" height="24" data-podswietl="4"/><text class="s-tekst s-kod" x="50" y="91">$00E  JMP isr_timer1_compa</text>
+        </g>
+        <text class="s-slaby" x="42" y="124" font-size="11">program główny</text>
+        <g font-size="12">
+          <rect class="s-pole" x="42" y="130" width="286" height="24" data-podswietl="1"/><text class="s-tekst" x="50" y="147">rozkaz n</text>
+          <rect class="s-pole" x="42" y="158" width="286" height="24" data-podswietl="7"/><text class="s-tekst" x="50" y="175">rozkaz n + 1</text>
+          <rect class="s-pole" x="42" y="186" width="286" height="24"/><text class="s-tekst" x="50" y="203">rozkaz n + 2</text>
+        </g>
+        <text class="s-slaby" x="42" y="236" font-size="11">procedura obsługi (ISR)</text>
+        <g font-size="12">
+          <rect class="s-pole" x="42" y="242" width="286" height="24" data-podswietl="5"/><text class="s-tekst" x="50" y="259">zapis SREG i używanych rejestrów</text>
+          <rect class="s-pole" x="42" y="270" width="286" height="24" data-podswietl="5"/><text class="s-tekst" x="50" y="287">obsługa zdarzenia (krótka)</text>
+          <rect class="s-pole" x="42" y="298" width="286" height="18" data-podswietl="6"/><text class="s-tekst" x="50" y="311" font-size="11">odtworzenie rejestrów i SREG, RETI</text>
+        </g>
+        <!-- wskaźnik PC -->
+        <g class="s-kod" font-size="12">
+          <g data-tylko="1 2 3"><path d="M12 142 H 26" class="s-strzalka akcent" marker-end="url(#p4d-grot-a)"/><text class="s-tekst" x="2" y="136" font-size="11">PC</text></g>
+          <g data-tylko="4"><path d="M12 86 H 26" class="s-strzalka akcent" marker-end="url(#p4d-grot-a)"/><text class="s-tekst" x="2" y="80" font-size="11">PC</text></g>
+          <g data-tylko="5"><path d="M12 254 H 26" class="s-strzalka akcent" marker-end="url(#p4d-grot-a)"/><text class="s-tekst" x="2" y="248" font-size="11">PC</text></g>
+          <g data-tylko="6"><path d="M12 307 H 26" class="s-strzalka akcent" marker-end="url(#p4d-grot-a)"/><text class="s-tekst" x="2" y="301" font-size="11">PC</text></g>
+          <g data-tylko="7"><path d="M12 170 H 26" class="s-strzalka akcent" marker-end="url(#p4d-grot-a)"/><text class="s-tekst" x="2" y="164" font-size="11">PC</text></g>
+        </g>
+
+        <!-- stos -->
+        <rect class="s-ramka" x="380" y="20" width="250" height="168" rx="8"/>
+        <text class="s-tekst" x="505" y="14" text-anchor="middle" font-size="13" font-weight="600">Stos w SRAM (rośnie w dół)</text>
+        <g font-size="12" text-anchor="middle">
+          <rect class="s-pole" x="400" y="34" width="150" height="30"/><text class="s-tekst" x="475" y="54">dane programu</text>
+          <g data-od="3" data-do="5"><rect class="s-akcent" x="400" y="68" width="150" height="30"/><text class="s-tekst" x="475" y="88">adres powrotu, bajt H</text></g>
+          <g data-od="3" data-do="5"><rect class="s-akcent" x="400" y="102" width="150" height="30"/><text class="s-tekst" x="475" y="122">adres powrotu, bajt L</text></g>
+          <g data-tylko="1 2 6 7"><rect class="s-pusty" x="400" y="68" width="150" height="30"/><rect class="s-pusty" x="400" y="102" width="150" height="30"/></g>
+          <rect class="s-pusty" x="400" y="136" width="150" height="30"/><text class="s-slaby" x="475" y="156" font-size="11">wolne</text>
+        </g>
+        <g class="s-kod" font-size="12">
+          <g data-tylko="1 2 6 7"><path d="M586 83 H 556" class="s-strzalka" marker-end="url(#p4d-grot)"/><text class="s-tekst" x="590" y="87">SP</text></g>
+          <g data-tylko="3 4 5"><path d="M586 151 H 556" class="s-strzalka akcent" marker-end="url(#p4d-grot-a)"/><text class="s-tekst" x="590" y="155">SP − 2</text></g>
+        </g>
+        <!-- strzałki PC <-> stos -->
+        <path class="s-strzalka akcent" data-tylko="3" d="M334 170 C 360 170, 372 110, 396 110" marker-end="url(#p4d-grot-a)"/>
+        <path class="s-strzalka akcent" data-tylko="6" d="M396 118 C 372 118, 360 170, 334 170" marker-end="url(#p4d-grot-a)"/>
+
+        <!-- flagi -->
+        <rect class="s-pole" x="380" y="204" width="250" height="116" rx="8"/>
+        <g font-size="13">
+          <text class="s-tekst" x="396" y="230">TIFR, flaga OCF1A</text>
+          <text class="s-tekst s-kod" data-tylko="1 4 5 6 7" x="590" y="230" text-anchor="end">0</text>
+          <text class="s-wynik s-kod" data-tylko="2 3" x="590" y="230" text-anchor="end">1</text>
+          <text class="s-tekst" x="396" y="262">TIMSK, maska OCIE1A</text>
+          <text class="s-tekst s-kod" x="590" y="262" text-anchor="end">1</text>
+          <text class="s-tekst" x="396" y="294">SREG, bit I</text>
+          <text class="s-tekst s-kod" data-tylko="1 2 6 7" x="590" y="294" text-anchor="end">1</text>
+          <text class="s-wynik s-kod" data-tylko="3 4 5" x="590" y="294" text-anchor="end" style="fill: var(--blad, #c0392b)">0</text>
+        </g>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Program główny wykonuje rozkaz n. Maska OCIE1A i bit I są ustawione, więc przerwanie od porównania Timera1 jest dozwolone.</p>
+      <p class="krok-opis" data-krok="2">Timer1 osiąga wartość z OCR1A i ustawia flagę OCF1A. Jednostka przerwań widzi trzy spełnione warunki. Rozkaz n jeszcze się dokańcza.</p>
+      <p class="krok-opis" data-krok="3">Po zakończeniu rozkazu n sprzęt odkłada na stos adres rozkazu n + 1 (dwa bajty), zmniejsza SP o 2 i zeruje bit I. Dalsze przerwania są wstrzymane.</p>
+      <p class="krok-opis" data-krok="4">PC dostaje adres wektora TIMER1 COMPA ($00E). Wejście trwa minimum 4 takty, a skok z wektora do procedury kolejne 3. Flagę OCF1A zeruje sprzęt.</p>
+      <p class="krok-opis" data-krok="5">ISR zapisuje SREG i rejestry, których używa (w C robi to kompilator), po czym obsługuje zdarzenie. SREG nie jest zapisywany automatycznie.</p>
+      <p class="krok-opis" data-krok="6">Rozkaz <code>RETI</code> trwa 4 takty: zdejmuje adres powrotu ze stosu, zwiększa SP o 2 i ustawia bit I.</p>
+      <p class="krok-opis" data-krok="7">Program wraca do rozkazu n + 1. Zanim obsłużone zostanie kolejne oczekujące przerwanie, wykona się jeszcze jeden rozkaz programu głównego.</p>
+      <figcaption>Obsługa przerwania Timer1 w ATmega32 krok po kroku <a class="cyt" href="#zr-atmega32" data-str="s. 13–15"></a>.
+        Adresy w programie głównym są poglądowe.</figcaption>
+    </figure>
+
+    <p>Czas reakcji to co najmniej cztery takty, czyli 0,25 µs przy 16 MHz, plus trzy takty skoku z wektora.
+      Rozkaz wielotaktowy kończy się przed obsługą. Gdy procesor śpi, czas rośnie o cztery takty i o czas wybudzenia
+      <a class="cyt" href="#zr-atmega32" data-str="s. 15"></a>.</p>
+
+    <h3>Wektory i priorytety</h3>
+    <p>Każde źródło ma własny wektor w tablicy na początku pamięci programu. ATmega32 ma 21 wektorów: reset i dwadzieścia źródeł
+      <a class="cyt" href="#zr-atmega32" data-str="s. 44"></a>. Priorytet wynika z położenia: im niższy adres, tym wyższy priorytet.
+      Najwyższy ma RESET, potem INT0. Priorytet rozstrzyga tylko kolejność oczekujących przerwań i nie przerywa trwającej procedury, bo wejście zerowało bit I.
+      Zagnieżdżanie wymaga, by ISR sam ustawił bit I
+      <a class="cyt" href="#zr-atmega32" data-str="s. 14"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Wektory resetu i przerwań ATmega32; adresy w słowach programu <a class="cyt" href="#zr-atmega32" data-str="s. 44"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Nr</th><th>Adres</th><th>Źródło</th><th>Zdarzenie</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>$000</td><td>RESET</td><td>pin, włączenie zasilania, BOD, watchdog, JTAG</td></tr>
+            <tr><td>2</td><td>$002</td><td>INT0</td><td>zewnętrzne żądanie 0</td></tr>
+            <tr><td>3</td><td>$004</td><td>INT1</td><td>zewnętrzne żądanie 1</td></tr>
+            <tr><td>4</td><td>$006</td><td>INT2</td><td>zewnętrzne żądanie 2</td></tr>
+            <tr><td>5</td><td>$008</td><td>TIMER2 COMP</td><td>Timer2: zrównanie</td></tr>
+            <tr><td>6</td><td>$00A</td><td>TIMER2 OVF</td><td>Timer2: przepełnienie</td></tr>
+            <tr><td>7</td><td>$00C</td><td>TIMER1 CAPT</td><td>Timer1: przechwycenie</td></tr>
+            <tr><td>8</td><td>$00E</td><td>TIMER1 COMPA</td><td>Timer1: zrównanie A</td></tr>
+            <tr><td>9</td><td>$010</td><td>TIMER1 COMPB</td><td>Timer1: zrównanie B</td></tr>
+            <tr><td>10</td><td>$012</td><td>TIMER1 OVF</td><td>Timer1: przepełnienie</td></tr>
+            <tr><td>11</td><td>$014</td><td>TIMER0 COMP</td><td>Timer0: zrównanie</td></tr>
+            <tr><td>12</td><td>$016</td><td>TIMER0 OVF</td><td>Timer0: przepełnienie</td></tr>
+            <tr><td>13</td><td>$018</td><td>SPI, STC</td><td>koniec transmisji SPI</td></tr>
+            <tr><td>14</td><td>$01A</td><td>USART, RXC</td><td>odebrano znak</td></tr>
+            <tr><td>15</td><td>$01C</td><td>USART, UDRE</td><td>rejestr danych nadawania pusty</td></tr>
+            <tr><td>16</td><td>$01E</td><td>USART, TXC</td><td>zakończono nadawanie</td></tr>
+            <tr><td>17</td><td>$020</td><td>ADC</td><td>koniec przetwarzania</td></tr>
+            <tr><td>18</td><td>$022</td><td>EE_RDY</td><td>EEPROM gotowy</td></tr>
+            <tr><td>19</td><td>$024</td><td>ANA_COMP</td><td>komparator analogowy</td></tr>
+            <tr><td>20</td><td>$026</td><td>TWI</td><td>interfejs dwuprzewodowy</td></tr>
+            <tr><td>21</td><td>$028</td><td>SPM_RDY</td><td>zapis do pamięci programu gotowy</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Przykład: przerwanie co 1 ms z Timera1</h3>
+    <p>Typowe zadanie to odmierzanie milisekund. Timer1 w trybie CTC zeruje się po zrównaniu z OCR1A
+      i wtedy zgłasza przerwanie <a class="cyt" href="#zr-atmega32" data-str="s. 98–99"></a>. Częstotliwość zależy od zegara,
+      preskalera N i wartości porównania. Wzór wynika z równania z noty bez czynnika 2, który dotyczy przełączania pinu:</p>
+    <div class="wzor">$$ f_{\text{przerwań}} = \frac{f_{\text{clk}}}{N\,(1 + \mathrm{OCR1A})}. $$</div>
+    <p>Dla zegara 16 MHz, preskalera 64 i OCR1A = 249 (przykład poglądowy) wychodzi \( 16\,\text{MHz} / (64 \cdot 250) = 1\,\text{kHz} \),
+      czyli przerwanie co 1 ms. Konfigurację pokazuje tabela.</p>
+
+    <figure class="tabela">
+      <figcaption>Konfiguracja Timera1 i przerwania, w kolejności wykonania <a class="cyt" href="#zr-atmega32" data-str="s. 98–99, 110"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Krok</th><th>Rejestr</th><th>Co się dzieje</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>TCCR1B, bit WGM12</td><td>tryb CTC: szczyt licznika wyznacza OCR1A</td></tr>
+            <tr><td>2</td><td>OCR1A</td><td>wartość porównania, w przykładzie 249</td></tr>
+            <tr><td>3</td><td>TCCR1B, bity CS12:0</td><td>wybór preskalera 64; od tego momentu licznik rusza</td></tr>
+            <tr><td>4</td><td>TIMSK, bit OCIE1A</td><td>odblokowanie przerwania zrównania A</td></tr>
+            <tr><td>5</td><td>SREG, bit I (rozkaz <code>SEI</code>)</td><td>globalne zezwolenie na przerwania</td></tr>
+            <tr><td>6</td><td>ISR wektora TIMER1 COMPA</td><td>zwiększa zmienną licznika milisekund i kończy się</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Dobre praktyki</h3>
+    <p>Procedura obsługi powinna być krótka, bo inne przerwania czekają. Ustawia się flagę albo zmienną,
+      a resztę pracy zostawia programowi głównemu. Zmienne wspólne dla ISR i programu głównego oznacza się w C słowem <code>volatile</code>,
+      żeby kompilator nie trzymał ich w rejestrze. Odczyt zmiennej 16-bitowej to na 8-bitowym procesorze dwa rozkazy,
+      a przerwanie między nimi podałoby wartość pół starą, pół nową. Takie miejsca chroni sekcja krytyczna:
+      zapis SREG, wyłączenie przerwań, kopia danych i przywrócenie SREG. Tak nota zabezpiecza zapis do EEPROM
+      <a class="cyt" href="#zr-atmega32" data-str="s. 14"></a>. Przywraca się SREG, a nie wstawia <code>SEI</code>,
+      bo sekcja mogła zostać wywołana z już wyłączonymi przerwaniami.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-atmega32" data-rodzaj="dokumentacja">Atmel Corporation, „ATmega32, ATmega32L: 8-bit Microcontroller with 32K Bytes In-System Programmable Flash,”
+        datasheet, dok. 2503Q–AVR–02/11, Feb. 2011. [Online]. Available: <a href="https://ww1.microchip.com/downloads/en/DeviceDoc/doc2503.pdf">https://ww1.microchip.com/downloads/en/DeviceDoc/doc2503.pdf</a>
+        (dostęp: 17 grudnia 2026). Numery stron jak w druku noty.</li>
+      <li id="zr-mazidi" data-rodzaj="podręcznik">M. A. Mazidi, S. Naimi, and S. Naimi, <i>The AVR Microcontroller and Embedded Systems: Using Assembly and C</i>.
+        Upper Saddle River, NJ, USA: Prentice Hall, 2011, ISBN 978-0-13-800331-9.</li>
+      <li id="zr-tanenbaum" data-rodzaj="podręcznik">A. S. Tanenbaum and T. Austin, <i>Structured Computer Organization</i>, 6th ed.
+        Pearson, 2013, ISBN 978-0-13-291652-3.</li>
+      <li id="zr-patterson" data-rodzaj="podręcznik">D. A. Patterson and J. L. Hennessy, <i>Computer Organization and Design RISC-V Edition: The Hardware Software Interface</i>, 2nd ed.
+        Cambridge, MA, USA: Morgan Kaufmann (Elsevier), 2020, ISBN 978-0-12-820331-6.</li>
     </ol>
   </section>
 </article>
@@ -68,7 +610,7 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Ta strona nie ma własnych skryptów: animacje krokowe obsługuje common.js (data-kroki). */
 </script>
 </body>
 </html>
