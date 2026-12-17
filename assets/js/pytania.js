@@ -113,7 +113,7 @@ window.PYTANIA = [
   },
   {
     n: 10,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "sieci",
     krotki: "Stos protokołów TCP/IP w odniesieniu do modelu ISO/OSI",
     tytul: "Stos protokołów TCP/IP w odniesieniu do modelu sieci ISO/OSI.",
@@ -126,7 +126,7 @@ window.PYTANIA = [
   },
   {
     n: 11,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "sieci",
     krotki: "Rola gniazd (sockets) w transmisji danych w sieciach TCP/IP",
     tytul: "Rola gniazd w transmisji danych w sieciach TCP/IP.",

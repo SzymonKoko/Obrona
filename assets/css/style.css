@@ -416,6 +416,7 @@ pre:hover .kopiuj-kod, .kopiuj-kod:focus-visible { opacity: 1; }
 .zrodla-ostrzezenie { font-family: var(--font-ui); font-size: .85rem; color: var(--blad); }
 
 a.cyt { text-decoration: none; font-family: var(--font-ui); font-size: .85em; white-space: nowrap; }
+@media (max-width: 40rem) { a.cyt { white-space: normal; } }
 a.cyt:hover { text-decoration: underline; }
 a.cyt.brak { color: var(--blad); }
 
