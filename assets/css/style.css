@@ -554,3 +554,10 @@ mark { background: color-mix(in srgb, var(--sciaga-linia) 45%, transparent); col
 
 /* czas wypowiedzi przy pozycjach spisu treści */
 .spis-min { float: right; margin-left: .5rem; font-size: .75rem; color: var(--tekst-3); font-variant-numeric: tabular-nums; }
+
+/* Schematy SVG szersze niż ekran: przewijają się wewnątrz ramki (używać class="svg-przewijany" bez lokalnych styli). */
+.svg-przewijany { overflow-x: auto; }
+.svg-przewijany > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+@media (max-width: 40rem) { .svg-przewijany > svg { max-width: none; width: 34rem; } }
+/* Bez ligatur w kodzie i nazwach technicznych (np. -> nie ma się zamieniać w strzałkę). */
+pre, code { font-variant-ligatures: none; }

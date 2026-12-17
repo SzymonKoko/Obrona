@@ -20,7 +20,7 @@ window.PYTANIA = [
   },
   {
     n: 2,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "programowanie",
     krotki: "Trzy filary programowania obiektowego z przykładami kodu",
     tytul: "Charakterystyka trzech filarów programowania obiektowego. Przykłady kodu wykorzystującego paradygmat obiektowości.",
@@ -28,7 +28,7 @@ window.PYTANIA = [
   },
   {
     n: 3,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "programowanie",
     krotki: "Języki programowania aplikacji internetowych – serwer i przeglądarka",
     tytul: "Języki programowania aplikacji internetowych oraz stosowane na stronach WWW – przetwarzanie danych na serwerze i po stronie przeglądarki.",
@@ -40,7 +40,7 @@ window.PYTANIA = [
   },
   {
     n: 4,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "systemy wbudowane",
     krotki: "Struktura wewnętrzna i zasada działania mikrokontrolera ATmega32",
     tytul: "Struktura wewnętrzna oraz zasada działania mikrokontrolera na przykładzie układu ATMega32.",
@@ -53,7 +53,7 @@ window.PYTANIA = [
   },
   {
     n: 5,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "radiokomunikacja",
     krotki: "Struktura i działanie systemów transmisji bezprzewodowej",
     tytul: "Struktura i działanie systemów transmisji bezprzewodowej.",

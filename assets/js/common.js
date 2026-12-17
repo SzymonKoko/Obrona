@@ -387,8 +387,8 @@
     if (!wezly.length) return;
     var ciemny = motywEfektywny() === "ciemny";
     wezly.forEach(function (w) {
-      if (w.getAttribute("data-zrodlo") === null) w.setAttribute("data-zrodlo", w.textContent);
-      else { w.removeAttribute("data-processed"); w.textContent = w.getAttribute("data-zrodlo"); }
+      if (w.getAttribute("data-zrodlo") === null) w.setAttribute("data-zrodlo", w.innerHTML);
+      else { w.removeAttribute("data-processed"); w.innerHTML = w.getAttribute("data-zrodlo"); }
     });
     window.mermaid.initialize({
       startOnLoad: false,
