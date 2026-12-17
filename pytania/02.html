@@ -7,6 +7,29 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-strzalka.ok { stroke: var(--ok); }
+  svg .s-strzalka.zle { stroke: var(--blad); stroke-dasharray: 6 4; }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-grot-ok { fill: var(--ok); }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg text.s-kod, svg .s-kod text { font-family: var(--font-kod); font-variant-ligatures: none; }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-ok { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-zle { fill: var(--blad); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  /* Czcionka kodu bez ligatur: -> ma wyglądać jak -> */
+  pre, code { font-variant-ligatures: none; }
+  figcaption code, .krok-opis code { white-space: nowrap; }
+  /* Na wąskim ekranie schematy przewijają się w poziomie zamiast maleć do nieczytelnego rozmiaru. */
+  .svg-przewijany { overflow-x: auto; }
+  .svg-przewijany > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  @media (max-width: 40rem) { .svg-przewijany > svg { max-width: none; width: 36rem; } }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="2">
 <main class="uklad">
@@ -20,40 +43,389 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Obiekt = stan + zachowanie, klasa = typ obiektów. Trzy filary to hermetyzacja, dziedziczenie i polimorfizm. Czwarty, często dodawany, to abstrakcja: idea projektowa, nie osobny mechanizm.</li>
+      <li><strong>Hermetyzacja</strong>: stan jest prywatny, dostęp tylko przez interfejs publiczny (<code>private</code>, <code>protected</code>, <code>public</code>).
+        Dzięki temu klasa pilnuje swojego niezmiennika, np. saldo konta nigdy nie jest ujemne.</li>
+      <li><strong>Dziedziczenie</strong>: relacja „jest”, ponowne użycie kodu i hierarchia klas. Poprawne tylko wtedy, gdy spełnia zasadę podstawienia Liskov.
+        Ryzyka: krucha klasa bazowa i problem diamentu (w C++ rozwiązuje go <code>virtual</code>). Zasada „kompozycja ponad dziedziczenie”.</li>
+      <li><strong>Polimorfizm podtypowy</strong>: wywołanie przez wskaźnik lub referencję do bazy, wersja metody wybierana w czasie wykonania (późne wiązanie, <code>virtual</code>).
+        Pozostałe rodzaje wg Cardelliego i Wegnera: parametryczny (szablony), przeciążanie, koercja.</li>
+      <li>Typowa implementacja: tablica metod wirtualnych (vtable) na klasę i ukryty wskaźnik vptr w każdym obiekcie.
+        Koszt: jeden wskaźnik więcej i skok pośredni. Klasa bazowa z metodami wirtualnymi musi mieć wirtualny destruktor.</li>
+      <li>Przykład łączący: <code>Czujnik</code> z prywatną kalibracją, niewirtualnym <code>odczyt()</code> i wirtualnym <code>zmierz()</code>.
+        Pętla po <code>vector</code> wskaźników do bazy działa dla każdego nowego typu czujnika bez zmian (zasada otwarte–zamknięte).</li>
     </ol>
   </section>
 
   <!-- Pytanie nie ma podpunktów w oficjalnej liście. Podział na sekcje wzięto z konspektu w issue #2. -->
-  <section class="podpunkt">
-    <h2>Wprowadzenie</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+  <!-- ===================================================================== -->
+  <section class="podpunkt" id="s0">
+    <h2 data-krotko="Wprowadzenie">Wprowadzenie</h2>
+
+    <p>Programowanie obiektowe organizuje program wokół obiektów. Obiekt łączy stan, czyli dane, z zachowaniem,
+      czyli operacjami, które wolno na tych danych wykonać. Klasa jest jednocześnie typem i wzorcem obiektów:
+      określa, jakie pola ma każdy obiekt i jakie operacje obsługuje. Idea klas i obiektów pojawiła się w języku Simula 67,
+      rozwinął ją Smalltalk, a do codziennej praktyki inżynierskiej weszła głównie przez C++ i Javę
+      <a class="cyt" href="#zr-booch" data-str="rozdz. 2"></a>.</p>
+
+    <p>Za trzy filary uznaje się hermetyzację (enkapsulację), dziedziczenie i polimorfizm. Booch opisuje model obiektowy
+      przez cztery główne elementy: abstrakcję, hermetyzację, modularność i hierarchię <a class="cyt" href="#zr-booch" data-str="rozdz. 2"></a>.
+      Dlatego część autorów mówi o czterech filarach i dodaje abstrakcję. W pytaniu są trzy, bo abstrakcja jest ideą projektową,
+      czyli wyróżnieniem cech istotnych z punktu widzenia użytkownika obiektu, a nie osobnym mechanizmem języka.
+      Przewija się przez wszystkie trzy filary, które są właśnie mechanizmami: ukrywanie stanu, rozszerzanie klas
+      i wybór kodu według typu obiektu.</p>
+
+    <p>Przykłady są w C++20 i kompilują się w g++ 11. Fragmenty są krótkie, tak żeby dało się je omówić na głos.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="s1">
-    <h2><span class="nr">1.</span> Hermetyzacja</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="1. Hermetyzacja"><span class="nr">1.</span> Hermetyzacja</h2>
+
+    <h3>Idea i modyfikatory dostępu</h3>
+    <p>Hermetyzacja oznacza, że stan obiektu jest ukryty, a otoczenie korzysta z niego wyłącznie przez interfejs publiczny,
+      czyli zestaw operacji. W C++ służą do tego trzy modyfikatory dostępu. Składowa prywatna jest dostępna tylko dla metod klasy
+      i jej przyjaciół, chroniona także dla klas pochodnych, a publiczna dla wszystkich <a class="cyt" href="#zr-iso" data-str="§ 11.9"></a>.
+      W klasie zadeklarowanej słowem <code>class</code> składowe są domyślnie prywatne, w <code>struct</code> publiczne.</p>
+
+    <h3>Po co: niezmienniki klasy</h3>
+    <p>Sens hermetyzacji to możliwość pilnowania niezmiennika klasy, czyli warunku, który ma być prawdziwy dla każdego obiektu
+      przed każdą operacją i po niej <a class="cyt" href="#zr-meyer" data-str="rozdz. 11"></a>. Niezmiennikiem konta bankowego jest saldo nieujemne:</p>
+    <pre data-plik="konto.cpp"><code class="language-cpp">class KontoBankowe {
+    long saldo_ = 0;                  // prywatne: HERMETYZACJA
+public:
+    void wplac(long kwota) { if (kwota &gt; 0) saldo_ += kwota; }
+    bool wyplac(long kwota) {         // pilnuje niezmiennika saldo_ &gt;= 0
+        if (kwota &lt;= 0 || kwota &gt; saldo_) return false;
+        saldo_ -= kwota;
+        return true;
+    }
+    long saldo() const { return saldo_; }
+};</code></pre>
+    <p>Pole <code>saldo_</code> jest prywatne, więc instrukcja <code>k.saldo_ = -5</code> w kodzie klienta się nie skompiluje:
+      g++ zgłasza, że składowa jest prywatna. Saldo zmieniają wyłącznie <code>wplac</code> i <code>wyplac</code>, a obie sprawdzają argument.
+      Kwota ujemna albo większa od salda jest odrzucana, a <code>wyplac</code> zwraca <code>false</code>. Jeśli saldo kiedyś okaże się ujemne,
+      błędu szukamy w dwóch metodach, a nie w całym programie. Drugą korzyścią jest swoboda zmiany reprezentacji,
+      na przykład przechowywania groszy zamiast złotych, bo klient widzi tylko interfejs.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 224" width="640" role="img" aria-label="Schemat hermetyzacji: kod klienta może wywoływać metody publiczne klasy KontoBankowe, a bezpośredni dostęp do prywatnego pola saldo_ jest odrzucany przez kompilator">
+        <defs>
+          <marker id="q2-grot-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-ok"/></marker>
+          <marker id="q2-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+        </defs>
+        <rect class="s-pole" x="10" y="82" width="100" height="60" rx="6"/>
+        <text class="s-tekst" x="60" y="108" text-anchor="middle" font-size="14">kod</text>
+        <text class="s-tekst" x="60" y="127" text-anchor="middle" font-size="14">klienta</text>
+
+        <rect class="s-ramka" x="230" y="12" width="400" height="200" rx="10"/>
+        <text class="s-tekst" x="430" y="32" text-anchor="middle" font-size="14" font-weight="600">KontoBankowe</text>
+
+        <g font-size="13" class="s-kod">
+          <rect class="s-pole" x="246" y="46" width="116" height="32" rx="4"/><text class="s-tekst" x="304" y="67" text-anchor="middle">+ wplac()</text>
+          <rect class="s-pole" x="370" y="46" width="116" height="32" rx="4"/><text class="s-tekst" x="428" y="67" text-anchor="middle">+ wyplac()</text>
+          <rect class="s-pole" x="494" y="46" width="116" height="32" rx="4"/><text class="s-tekst" x="552" y="67" text-anchor="middle">+ saldo()</text>
+        </g>
+        <text class="s-slaby" x="366" y="106" text-anchor="middle" font-size="12">interfejs publiczny</text>
+
+        <path class="s-strzalka" d="M304 78 V 128" marker-end="url(#q2-grot)"/>
+        <path class="s-strzalka" d="M428 78 V 128" marker-end="url(#q2-grot)"/>
+        <path class="s-strzalka" d="M552 128 V 78" marker-end="url(#q2-grot)"/>
+
+        <rect class="s-akcent" x="246" y="130" width="364" height="64" rx="6"/>
+        <text class="s-tekst s-kod" x="428" y="156" text-anchor="middle" font-size="14">- saldo_</text>
+        <text class="s-tekst" x="428" y="178" text-anchor="middle" font-size="12">stan prywatny, niezmiennik: saldo_ ≥ 0</text>
+
+        <path class="s-strzalka ok" d="M110 100 H 226" marker-end="url(#q2-grot-ok)"/>
+        <text class="s-ok" x="168" y="90" text-anchor="middle" font-size="12">wywołanie metody</text>
+        <path class="s-strzalka zle" d="M110 126 L 214 168"/>
+        <text class="s-zle" x="224" y="178" text-anchor="middle" font-size="18">✕</text>
+        <text class="s-zle" x="166" y="196" text-anchor="middle" font-size="12">k.saldo_ = -5</text>
+        <text class="s-zle" x="166" y="212" text-anchor="middle" font-size="12">błąd kompilacji</text>
+      </svg></div>
+      <figcaption>Hermetyzacja: klient sięga do stanu tylko przez metody publiczne, a bezpośredni dostęp do pola prywatnego odrzuca kompilator
+        <a class="cyt" href="#zr-iso" data-str="§ 11.9"></a>.</figcaption>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="s2">
-    <h2><span class="nr">2.</span> Dziedziczenie</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="2. Dziedziczenie"><span class="nr">2.</span> Dziedziczenie</h2>
+
+    <h3>Relacja „jest”</h3>
+    <p>Dziedziczenie pozwala zdefiniować klasę pochodną na podstawie istniejącej klasy bazowej. Pochodna przejmuje składowe bazy,
+      może dodać własne i zmienić zachowanie odziedziczonych metod. Modeluje relację „jest”: koło jest kształtem. Daje ponowne użycie kodu
+      oraz hierarchię pojęć <a class="cyt" href="#zr-meyer" data-str="rozdz. 14"></a>.</p>
+    <pre data-plik="ksztalty.cpp"><code class="language-cpp">class Ksztalt {                       // klasa bazowa, abstrakcyjna
+public:
+    virtual double pole() const = 0;  // czysto wirtualna
+    virtual ~Ksztalt() = default;
+};
+class Kolo : public Ksztalt {         // DZIEDZICZENIE: Kolo jest Ksztaltem
+    double r_;
+public:
+    explicit Kolo(double r) : r_(r) {}
+    double pole() const override { return 3.14159265 * r_ * r_; }
+};</code></pre>
+    <p><code>Ksztalt</code> jest klasą abstrakcyjną. Zapis <code>= 0</code> czyni z <code>pole()</code> metodę czysto wirtualną,
+      więc nie powstanie obiekt typu <code>Ksztalt</code>, a każda klasa pochodna musi ją zaimplementować. Słowo <code>override</code>
+      każe kompilatorowi sprawdzić, że faktycznie przesłaniamy metodę bazy <a class="cyt" href="#zr-iso" data-str="§ 11.7.2–11.7.3"></a>.
+      <code>Prostokat</code> piszemy analogicznie, z polami <code>a_</code> i <code>b_</code>. Hermetyzacja działa także w hierarchii:
+      klasa pochodna nie ma dostępu do prywatnych pól bazy.</p>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+classDiagram
+  class Ksztalt {
+    &lt;&lt;abstract&gt;&gt;
+    +pole() double*
+  }
+  class Kolo {
+    -double r_
+    +Kolo(double r)
+    +pole() double
+  }
+  class Prostokat {
+    -double a_
+    -double b_
+    +Prostokat(double a, double b)
+    +pole() double
+  }
+  Ksztalt &lt;|-- Kolo
+  Ksztalt &lt;|-- Prostokat
+      </div>
+      <figcaption>Diagram klas UML: dziedziczenie (trójkątna strzałka) i widoczność składowych: <code>+</code> publiczna, <code>-</code> prywatna.
+        Kursywa oznacza metodę abstrakcyjną.</figcaption>
+    </figure>
+
+    <h3>Kiedy dziedziczenie jest poprawne</h3>
+    <p>Samo „jest” z języka potocznego nie wystarcza. Liskov i Wing wymagają, by obiekt podtypu mógł wystąpić wszędzie tam,
+      gdzie program oczekuje nadtypu. Wywołania metod nadtypu muszą się zachowywać tak samo, a niezmienniki i właściwości historii obiektów nadtypu
+      muszą zostać zachowane <a class="cyt" href="#zr-liskov"></a>. To zasada podstawienia Liskov (LSP). Typowe naruszenie to <code>Kwadrat</code>
+      dziedziczący po <code>Prostokat</code>: klient ustawia szerokość i oczekuje, że wysokość się nie zmieni, a dla kwadratu zmienia się razem z nią. W praktyce oznacza to, że metoda pochodna może łagodzić warunki wstępne i zaostrzać gwarancje końcowe,
+      ale nie na odwrót <a class="cyt" href="#zr-liskov"></a>.</p>
+
+    <h3>Ryzyka: krucha baza, kompozycja, diament</h3>
+    <p>Dziedziczenie wiąże klasę pochodną z implementacją bazy. Skutkiem jest problem kruchej klasy bazowej:
+      pozornie poprawna zmiana w bazie psuje klasy pochodne, o których jej autor nie wiedział <a class="cyt" href="#zr-mikhajlov"></a>.
+      Stąd zasada „kompozycja ponad dziedziczenie”: zamiast dziedziczyć, trzymamy obiekt jako składową i przekazujemy mu wywołania <a class="cyt" href="#zr-gamma"></a>.</p>
+    <p>C++ dopuszcza wiele klas bazowych <a class="cyt" href="#zr-iso" data-str="§ 11.7.1"></a>. Gdy B i C dziedziczą po A, a D po B i po C,
+      obiekt D zawiera domyślnie dwa podobiekty A. To problem diamentu: odwołanie <code>d.x</code> do pola z A jest niejednoznaczne i g++ zgłasza błąd.
+      Dziedziczenie wirtualne, czyli <code>virtual</code> przy B i C, sprawia, że D ma jeden wspólny podobiekt A.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="s3">
-    <h2><span class="nr">3.</span> Polimorfizm</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="3. Polimorfizm"><span class="nr">3.</span> Polimorfizm</h2>
+
+    <h3>Rodzaje polimorfizmu</h3>
+    <p>Polimorfizm to użycie jednej nazwy operacji dla wielu typów. Cardelli i Wegner dzielą go na uniwersalny, w którym ten sam kod
+      działa dla wielu typów, oraz ad hoc, w którym dla różnych typów działają różne, niezależne fragmenty kodu. Uniwersalny ma dwie odmiany,
+      parametryczną i inkluzyjną, czyli podtypową. Ad hoc to przeciążanie i koercja <a class="cyt" href="#zr-cardelli" data-str="§ 1.3"></a>.
+      W C++ odpowiadają im szablony, funkcje wirtualne, przeciążone funkcje i konwersje niejawne (Tab. 1).
+      W pytaniu o filar chodzi przede wszystkim o polimorfizm podtypowy.</p>
+
+    <figure class="tabela">
+      <figcaption>Rodzaje polimorfizmu wg Cardelliego i Wegnera oraz ich odpowiedniki w C++ <a class="cyt" href="#zr-cardelli" data-str="§ 1.3"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Rodzaj</th><th>Mechanizm w C++</th><th>Kiedy wybierany jest kod</th><th>Przykład</th></tr></thead>
+          <tbody>
+            <tr><td>Parametryczny (uniwersalny)</td><td>szablony</td><td>kompilacja (instancjonowanie)</td><td><code>std::vector&lt;T&gt;</code></td></tr>
+            <tr><td>Inkluzyjny, podtypowy (uniwersalny)</td><td>funkcje wirtualne</td><td>wykonanie programu</td><td><code>k-&gt;pole()</code></td></tr>
+            <tr><td>Przeciążanie (ad hoc)</td><td>funkcje o tej samej nazwie i różnych parametrach</td><td>kompilacja</td><td><code>std::abs(int)</code> i <code>std::abs(double)</code></td></tr>
+            <tr><td>Koercja (ad hoc)</td><td>konwersje niejawne</td><td>kompilacja</td><td><code>int</code> przekazany do parametru <code>double</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Późne wiązanie</h3>
+    <p>Gdy wywołujemy <code>k-&gt;pole()</code> przez wskaźnik typu <code>Ksztalt*</code>, kompilator nie wie, jaki obiekt kryje się pod wskaźnikiem.
+      Wersję metody wybiera się więc dopiero w czasie wykonania, według rzeczywistego typu obiektu. To późne wiązanie.
+      W C++ dotyczy ono metod <code>virtual</code> wywołanych przez wskaźnik lub referencję do bazy. Bez <code>virtual</code> wywołanie przez wskaźnik do bazy
+      zawsze trafi do wersji z bazy, bo wiązanie następuje już w czasie kompilacji <a class="cyt" href="#zr-iso" data-str="§ 11.7.2"></a>.
+      Różni się to od przeciążania: przeciążenie wybiera kompilator według typów argumentów, a funkcję wirtualną program wybiera według typu obiektu.</p>
+    <pre data-plik="suma.cpp"><code class="language-cpp">double suma(const std::vector&lt;std::unique_ptr&lt;Ksztalt&gt;&gt;&amp; v) {
+    double s = 0;
+    for (const auto&amp; k : v)
+        s += k-&gt;pole();               // POLIMORFIZM: wersja pole() wybrana w czasie wykonania
+    return s;
+}</code></pre>
+    <p>Pętla nie zna typów <code>Kolo</code> i <code>Prostokat</code>. Dla koła o promieniu 1 i prostokąta 2×3 suma wynosi około 9,14.
+      Dodanie klasy <code>Trojkat</code> nie wymaga zmiany funkcji <code>suma</code>. Klasa bazowa z metodami wirtualnymi powinna mieć wirtualny destruktor,
+      bo usunięcie obiektu pochodnego przez wskaźnik do bazy bez niego daje zachowanie niezdefiniowane <a class="cyt" href="#zr-iso" data-str="§ 7.6.2.8"></a>.</p>
+
+    <h3>Tablica metod wirtualnych</h3>
+    <p>Standard opisuje tylko zachowanie, ale kompilatory realizują funkcje wirtualne w typowy, wspólny sposób <a class="cyt" href="#zr-stroustrup"></a>.
+      Każda klasa z metodami wirtualnymi ma tablicę wskaźników do własnych wersji tych metod, czyli vtable. Każdy obiekt zawiera ukryty wskaźnik vptr do tablicy swojej klasy.
+      Wywołanie wirtualne to odczyt vptr, odczyt adresu z odpowiedniego wpisu tablicy i skok pośredni (Rys. 3). Ceną jest dodatkowy wskaźnik w obiekcie i ten skok.
+      W g++ 11 na x86-64 struktura z jednym polem <code>int</code> zajmuje 4 bajty, a po dodaniu metody wirtualnej 16 bajtów: 8 na vptr i reszta na wyrównanie.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2400">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 316" width="640" role="img" aria-label="Animacja: wywołanie k->pole() przez wskaźnik do klasy bazowej. Wskaźnik k wskazuje najpierw na obiekt Kolo, potem na obiekt Prostokat. W obu przypadkach odczytywany jest vptr, wybierany wpis w tablicy metod wirtualnych i wykonywana jest właściwa wersja pole()">
+        <defs>
+          <marker id="q2-vgrot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="q2-vgrot-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+        </defs>
+        <text class="s-slaby" x="10" y="132" font-size="12">typ statyczny</text>
+        <rect class="s-pole" x="10" y="140" width="92" height="46" rx="4"/>
+        <text class="s-tekst s-kod" x="56" y="160" text-anchor="middle" font-size="14">k</text>
+        <text class="s-tekst s-kod" x="56" y="178" text-anchor="middle" font-size="12">Ksztalt*</text>
+
+        <!-- obiekt Kolo -->
+        <text class="s-slaby" x="152" y="24" font-size="12">obiekt Kolo</text>
+        <g data-podswietl="2">
+          <rect class="s-pole" x="152" y="32" width="62" height="36"/><text class="s-tekst s-kod" x="183" y="55" text-anchor="middle" font-size="13">vptr</text>
+        </g>
+        <rect class="s-pole" x="214" y="32" width="50" height="36"/><text class="s-tekst s-kod" x="239" y="55" text-anchor="middle" font-size="13">r_</text>
+        <!-- obiekt Prostokat -->
+        <text class="s-slaby" x="152" y="226" font-size="12">obiekt Prostokat</text>
+        <g data-podswietl="6">
+          <rect class="s-pole" x="152" y="234" width="62" height="36"/><text class="s-tekst s-kod" x="183" y="257" text-anchor="middle" font-size="13">vptr</text>
+        </g>
+        <rect class="s-pole" x="214" y="234" width="50" height="36"/><text class="s-tekst s-kod" x="239" y="257" text-anchor="middle" font-size="13">a_</text>
+        <rect class="s-pole" x="264" y="234" width="50" height="36"/><text class="s-tekst s-kod" x="289" y="257" text-anchor="middle" font-size="13">b_</text>
+
+        <!-- vtable -->
+        <text class="s-slaby" x="372" y="24" font-size="12">vtable klasy Kolo</text>
+        <g data-podswietl="3">
+          <rect class="s-pole" x="372" y="32" width="96" height="36"/><text class="s-tekst s-kod" x="420" y="55" text-anchor="middle" font-size="13">pole()</text>
+        </g>
+        <text class="s-slaby" x="372" y="226" font-size="12">vtable klasy Prostokat</text>
+        <g data-podswietl="6">
+          <rect class="s-pole" x="372" y="234" width="96" height="36"/><text class="s-tekst s-kod" x="420" y="257" text-anchor="middle" font-size="13">pole()</text>
+        </g>
+
+        <!-- kod -->
+        <g data-podswietl="4">
+          <rect class="s-pole" x="512" y="32" width="124" height="36"/><text class="s-tekst s-kod" x="574" y="55" text-anchor="middle" font-size="12">Kolo::pole</text>
+        </g>
+        <g data-podswietl="7">
+          <rect class="s-pole" x="512" y="234" width="124" height="36"/><text class="s-tekst s-kod" x="574" y="257" text-anchor="middle" font-size="12">Prostokat::pole</text>
+        </g>
+        <text class="s-wynik" data-tylko="4" x="574" y="92" text-anchor="middle" font-size="13">wynik: π · r²</text>
+        <text class="s-wynik" data-tylko="7" x="574" y="294" text-anchor="middle" font-size="13">wynik: a · b</text>
+
+        <!-- stałe strzałki: vptr -> vtable -> kod -->
+        <path class="s-strzalka" d="M183 68 C 183 98, 330 98, 368 60" marker-end="url(#q2-vgrot)"/>
+        <path class="s-strzalka" d="M183 270 C 183 300, 330 300, 368 262" marker-end="url(#q2-vgrot)"/>
+        <path class="s-strzalka" d="M468 50 H 508" marker-end="url(#q2-vgrot)"/>
+        <path class="s-strzalka" d="M468 252 H 508" marker-end="url(#q2-vgrot)"/>
+
+        <!-- k wskazuje na obiekt -->
+        <path class="s-strzalka akcent" data-do="4" d="M102 154 C 128 154, 126 50, 148 50" marker-end="url(#q2-vgrot-a)"/>
+        <path class="s-strzalka akcent" data-od="5" d="M102 172 C 128 172, 126 252, 148 252" marker-end="url(#q2-vgrot-a)"/>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Pętla wykonuje <code>k-&gt;pole()</code>. Dla pierwszego elementu wskaźnik <code>k</code> wskazuje na obiekt <code>Kolo</code>, ale kod pętli widzi tylko typ <code>Ksztalt*</code>.</p>
+      <p class="krok-opis" data-krok="2">Wywołanie wirtualne zaczyna się od odczytania ukrytego wskaźnika vptr z obiektu.</p>
+      <p class="krok-opis" data-krok="3">vptr wskazuje tablicę metod klasy <code>Kolo</code>. Wpis <code>pole()</code> zawiera adres funkcji <code>Kolo::pole</code>.</p>
+      <p class="krok-opis" data-krok="4">Skok pośredni pod ten adres: wykonuje się <code>Kolo::pole</code>.</p>
+      <p class="krok-opis" data-krok="5">Następna iteracja. Wyrażenie <code>k-&gt;pole()</code> jest to samo, ale <code>k</code> wskazuje teraz na obiekt <code>Prostokat</code>.</p>
+      <p class="krok-opis" data-krok="6">Odczyt vptr z obiektu <code>Prostokat</code> prowadzi do jego własnej tablicy metod i adresu <code>Prostokat::pole</code>.</p>
+      <p class="krok-opis" data-krok="7">Wykonuje się <code>Prostokat::pole</code>. Ten sam zapis w kodzie, inna funkcja: wybór nastąpił w czasie wykonania, według obiektu, a nie typu wskaźnika.</p>
+      <figcaption>Animacja: rozstrzyganie wywołania <code>k-&gt;pole()</code> przez vptr i vtable. Uproszczony schemat typowej implementacji, bez destruktora w tablicy
+        <a class="cyt" href="#zr-stroustrup"></a>.</figcaption>
+    </figure>
+
+    <h3>Porównanie z Javą i Pythonem</h3>
+    <p>Mechanizmy są podobne, różnią się ustawieniami domyślnymi (Tab. 2). W Javie metody instancyjne są domyślnie przesłanialne, z wyjątkiem prywatnych
+      i oznaczonych <code>final</code> <a class="cyt" href="#zr-jls" data-str="§ 8.4.3.3"></a>. W Pythonie wszystkie metody są w praktyce wirtualne,
+      a ukrywanie składowych opiera się na konwencji nazw <a class="cyt" href="#zr-python" data-str="§ 9.5–9.6"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Filary w C++, Javie i Pythonie <a class="cyt" href="#zr-jls"></a>, <a class="cyt" href="#zr-python"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Cecha</th><th>C++</th><th>Java</th><th>Python</th></tr></thead>
+          <tbody>
+            <tr><td>Ochrona dostępu</td><td><code>private</code>, <code>protected</code>, <code>public</code>, egzekwowane przez kompilator</td><td>te same modyfikatory plus dostęp pakietowy</td><td>konwencja <code>_nazwa</code> i zmiana nazwy dla <code>__nazwa</code>, bez wymuszenia</td></tr>
+            <tr><td>Metody wirtualne</td><td>tylko z <code>virtual</code></td><td>domyślnie, blokuje je <code>final</code></td><td>wszystkie</td></tr>
+            <tr><td>Wiele klas bazowych</td><td>tak, z dziedziczeniem wirtualnym</td><td>nie, jedna klasa i wiele interfejsów</td><td>tak</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
-  <section class="podpunkt">
-    <h2>Przykład łączący wszystkie filary</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+  <!-- ===================================================================== -->
+  <section class="podpunkt" id="s4">
+    <h2 data-krotko="Przykład łączący filary">Przykład łączący wszystkie filary</h2>
+
+    <p>Rozważmy oprogramowanie zbierające dane z czujników, na przykład w systemie IoT. Klasa abstrakcyjna <code>Czujnik</code> ma prywatne pole
+      <code>korekta_</code> z kalibracją, publiczną niewirtualną metodę <code>odczyt()</code> i chronioną czysto wirtualną <code>zmierz()</code>.
+      Metoda <code>odczyt()</code> wywołuje <code>zmierz()</code> i dodaje korektę. To wzorzec metody szablonowej: stały szkielet algorytmu
+      siedzi w bazie, a zmienny krok w klasach pochodnych <a class="cyt" href="#zr-gamma"></a>.
+      <code>CzujnikTemperatury</code> i <code>CzujnikWilgotnosci</code> dziedziczą po <code>Czujnik</code> i przesłaniają tylko <code>zmierz()</code>.
+      Kod zbierający dane trzyma <code>std::vector</code> wskaźników <code>std::unique_ptr&lt;Czujnik&gt;</code> i w pętli woła <code>odczyt()</code>.</p>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+classDiagram
+  class Czujnik {
+    &lt;&lt;abstract&gt;&gt;
+    -double korekta_
+    +odczyt() double
+    #zmierz() double*
+  }
+  class CzujnikTemperatury {
+    #zmierz() double
+  }
+  class CzujnikWilgotnosci {
+    #zmierz() double
+  }
+  Czujnik &lt;|-- CzujnikTemperatury
+  Czujnik &lt;|-- CzujnikWilgotnosci
+      </div>
+      <figcaption>Hierarchia czujników. <code>-</code> prywatna, <code>#</code> chroniona, <code>+</code> publiczna. Kod przykładu skompilowano w g++ 11 z <code>-std=c++20 -Wall -Wextra -pedantic</code>.</figcaption>
+    </figure>
+
+    <p>Hermetyzacja: korekta jest prywatna, a <code>zmierz()</code> chronione, więc klient widzi tylko <code>odczyt()</code> i nie ominie kalibracji.
+      Dziedziczenie: nowy rodzaj czujnika rozszerza bazę bez kopiowania jej kodu. Polimorfizm: pętla woła <code>odczyt()</code> przez wskaźnik do bazy,
+      a <code>odczyt()</code> przez wirtualne <code>zmierz()</code> trafia do właściwej klasy pochodnej. Dodanie nowego czujnika nie wymaga zmiany pętli.
+      To zasada otwarte–zamknięte Meyera: moduł jest otwarty na rozszerzenia i zamknięty na modyfikacje <a class="cyt" href="#zr-meyer"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Gdzie widać trzy filary w przykładzie z czujnikami</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Filar</th><th>Element kodu</th><th>Co daje</th></tr></thead>
+          <tbody>
+            <tr><td>Hermetyzacja</td><td>prywatne <code>korekta_</code>, chronione <code>zmierz()</code>, publiczne <code>odczyt()</code></td><td>kalibracji nie da się ominąć, wewnętrzną reprezentację można zmienić</td></tr>
+            <tr><td>Dziedziczenie</td><td><code>CzujnikTemperatury : public Czujnik</code></td><td>wspólny szkielet w bazie, w pochodnej tylko to, co się różni</td></tr>
+            <tr><td>Polimorfizm</td><td>wirtualne <code>zmierz()</code>, pętla po <code>vector</code> wskaźników do bazy</td><td>nowy typ czujnika działa w istniejącej pętli bez zmian</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-booch" data-rodzaj="podręcznik">G. Booch, R. Maksimchuk, M. Engle, B. J. Young, J. Conallen, and K. A. Houston,
+        <i>Object-Oriented Analysis and Design with Applications</i>, 3rd ed. Upper Saddle River, NJ, USA: Addison-Wesley, 2007,
+        ISBN 978-0-201-89551-3. Numer rozdziału wg spisu treści wydawcy (rozdz. 2: The Object Model).</li>
+      <li id="zr-iso" data-rodzaj="norma"><i>Programming Languages — C++</i>, ISO/IEC 14882:2020, 2020.
+        Numeracja rozdziałów jak w wersji roboczej N4861. Norma zastąpiona przez ISO/IEC 14882:2024.</li>
+      <li id="zr-meyer" data-rodzaj="podręcznik">B. Meyer, <i>Object-Oriented Software Construction</i>, 2nd ed.
+        Upper Saddle River, NJ, USA: Prentice Hall PTR, 1997, ISBN 0-13-629155-4.</li>
+      <li id="zr-liskov" data-rodzaj="artykuł">B. H. Liskov and J. M. Wing, „A behavioral notion of subtyping,” <i>ACM Trans. Program. Lang. Syst.</i>,
+        vol. 16, no. 6, pp. 1811–1841, Nov. 1994, doi: <a href="https://doi.org/10.1145/197320.197383">10.1145/197320.197383</a>.</li>
+      <li id="zr-mikhajlov" data-rodzaj="artykuł">L. Mikhajlov and E. Sekerinski, „A study of the fragile base class problem,” in <i>ECOOP’98 — Object-Oriented Programming</i>,
+        Lecture Notes in Computer Science, vol. 1445. Berlin, Germany: Springer, 1998, pp. 355–382,
+        doi: <a href="https://doi.org/10.1007/BFb0054099">10.1007/BFb0054099</a>.</li>
+      <li id="zr-gamma" data-rodzaj="podręcznik">E. Gamma, R. Helm, R. Johnson, and J. Vlissides, <i>Design Patterns: Elements of Reusable Object-Oriented Software</i>.
+        Reading, MA, USA: Addison-Wesley, 1995, ISBN 0-201-63361-2.</li>
+      <li id="zr-cardelli" data-rodzaj="artykuł">L. Cardelli and P. Wegner, „On understanding types, data abstraction, and polymorphism,” <i>ACM Comput. Surv.</i>,
+        vol. 17, no. 4, Dec. 1985, doi: <a href="https://doi.org/10.1145/6041.6042">10.1145/6041.6042</a>.
+        Numer sekcji wg autorskiej wersji artykułu.</li>
+      <li id="zr-stroustrup" data-rodzaj="podręcznik">B. Stroustrup, <i>The C++ Programming Language</i>, 4th ed. Addison-Wesley, 2013,
+        ISBN 978-0-321-56384-2.</li>
+      <li id="zr-jls" data-rodzaj="dokumentacja">J. Gosling, B. Joy, G. Steele, G. Bracha, A. Buckley, D. Smith, and G. Bierman, <i>The Java Language Specification</i>, Java SE 21 ed.
+        Oracle, 2023-08-23. [Online]. Available: <a href="https://docs.oracle.com/javase/specs/jls/se21/html/index.html">https://docs.oracle.com/javase/specs/jls/se21/html/index.html</a></li>
+      <li id="zr-python" data-rodzaj="dokumentacja">Python Software Foundation, „9. Classes,” in <i>The Python Tutorial</i>, Python 3 documentation. [Online]. Available:
+        <a href="https://docs.python.org/3/tutorial/classes.html">https://docs.python.org/3/tutorial/classes.html</a> (dostęp: 17.12.2026).</li>
     </ol>
   </section>
 </article>
@@ -68,7 +440,7 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Ta strona nie ma własnych skryptów: animację krokową obsługuje common.js (data-kroki). */
 </script>
 </body>
 </html>
