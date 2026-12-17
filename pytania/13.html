@@ -7,6 +7,19 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 1.8; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-strzalka.przerywana { stroke-dasharray: 6 4; }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-pasmo { fill: var(--tlo-2); stroke: var(--linia); stroke-width: 1.5; }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-t-akcent { fill: var(--akcent); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-pion { stroke: var(--tekst-3); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="13">
 <main class="uklad">
@@ -26,34 +39,352 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Przepływ wertykalny: urządzenie → edge → fog → chmura. W górę idą dane i zdarzenia, w dół polecenia, konfiguracja i modele. Przepływ horyzontalny:
+        wymiana w obrębie warstwy (M2M, V2V, klastry fog, federacja), bez chmury. Piramida automatyki ISA-95 się „spłaszcza”.</li>
+      <li>Edge: obliczenia na urządzeniu lub tuż przy źródle danych. Rozwiązuje opóźnienie, koszt i pasmo transferu, prywatność, pracę bez łączności i część problemów
+        energetycznych. Ograniczenia: skromne zasoby, zarządzanie flotą, bezpieczeństwo fizyczne.</li>
+      <li>Fog: warstwa pośrednia między urządzeniami a chmurą (Bonomi i in. 2012; model NIST SP 500-325; IEEE 1934-2018). Agreguje, filtruje, wstępnie analizuje,
+        koordynuje urządzenia, tworzy klastry i federacje. Mist to jego lżejsza odmiana przy samych urządzeniach.</li>
+      <li>Kiedy fog: dużo rozproszonych i słabych urządzeń, decyzja w skali obiektu lub miasta, wąskie albo drogie łącze do chmury. Gdy urządzenie decyduje samo,
+        wystarczy edge; gdy nie ma wymagań czasowych, wystarczy chmura.</li>
+      <li>Uczciwie: granica edge–fog jest rozmyta. NIST przyznaje brak zgody co do rozróżnienia; w jego ujęciu fog to hierarchia warstw, a edge to konkretne aplikacje
+        w stałym miejscu.</li>
+      <li>Chmura (NIST SP 800-145): 5 cech, SaaS / PaaS / IaaS, 4 modele wdrożeń. W łańcuchu: magazyn danych, big data, trenowanie modeli ML (wdrażanych potem na brzegu),
+        orkiestracja floty, cyfrowe bliźniaki, integracja z biznesem.</li>
+      <li>Kontinuum: o miejscu obliczeń decydują opóźnienie, ilość danych, energia, prywatność i dostępność łącza. Blisko źródła zostaje to, co pilne i wrażliwe;
+        wyżej to, co wymaga wielu źródeł i dużej mocy.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Jak rozumieć przepływy horyzontalne (międzywęzłowe) i wertykalne (urządzenie→brzeg→chmura) w nowoczesnych systemach?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Przepływy informacji"><span class="litera">a.</span> Jak rozumieć przepływy horyzontalne (międzywęzłowe) i wertykalne (urządzenie→brzeg→chmura) w nowoczesnych systemach?</h2>
+
+    <h3>Dwa kierunki ruchu informacji</h3>
+    <p>Nowoczesny system IoT albo przemysłowy to zbiór węzłów ułożonych w warstwy: urządzenia (czujniki, aktuatory, sterowniki),
+      warstwa brzegowa (<i>edge</i>), warstwa pośrednia (<i>fog</i>) i chmura. Informacja płynie w dwóch kierunkach.</p>
+    <p><strong>Przepływ wertykalny</strong> biegnie wzdłuż tej hierarchii. W górę idą dane: surowe odczyty, zdarzenia, a po drodze coraz bardziej zagregowane wyniki.
+      W dół idą polecenia sterujące, konfiguracja, nowe wersje oprogramowania i modele uczenia maszynowego wytrenowane wyżej. Taki układ pokazuje rysunek w modelu NIST:
+      liczba urządzeń maleje w górę hierarchii, a opóźnienie rośnie <a class="cyt" href="#zr-nist500325" data-str="s. 2"></a>.</p>
+    <p><strong>Przepływ horyzontalny</strong> to wymiana między węzłami tej samej warstwy, bez pośrednictwa chmury. Urządzenia komunikują się maszyna–maszyna (M2M),
+      pojazdy wymieniają komunikaty bezpośrednio (V2V), sąsiednie węzły fog współpracują w klastrze, a dostawcy mogą federować chmury lub systemy brzegowe.
+      NIST opisuje klastry węzłów fog organizowane wertykalnie (dla izolacji) albo horyzontalnie (dla federacji) <a class="cyt" href="#zr-nist500325" data-str="s. 2"></a>.
+      W architekturze MEC standaryzowanej przez ETSI odpowiada temu federacja systemów MEC: różni uczestnicy udostępniają sobie usługi i aplikacje brzegowe
+      <a class="cyt" href="#zr-etsimec" data-str="s. 11–12"></a>.</p>
+
+    <figure class="rysunek" data-kroki="5" data-interwal="2800">
+      <div class="svg-przewijany"><svg viewBox="0 0 740 440" width="740" role="img" aria-label="Schemat czterech warstw: urządzenia, edge, fog i chmura. Strzałki wertykalne w górę (dane) i w dół (polecenia, modele) między warstwami, strzałki horyzontalne między węzłami tej samej warstwy oraz przerywany skrót z urządzeń wprost do chmury">
+        <defs>
+          <marker id="p13-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p13-grot-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+        </defs>
+
+        <!-- pasma warstw -->
+        <rect class="s-pasmo" x="8" y="8" width="690" height="80" rx="8"/>
+        <rect class="s-pasmo" x="8" y="112" width="690" height="80" rx="8"/>
+        <rect class="s-pasmo" x="8" y="216" width="690" height="80" rx="8"/>
+        <rect class="s-pasmo" x="8" y="320" width="690" height="80" rx="8"/>
+        <g font-size="12" font-weight="600">
+          <text class="s-slaby" x="18" y="26">CHMURA (cloud)</text>
+          <text class="s-slaby" x="18" y="130">FOG</text>
+          <text class="s-slaby" x="18" y="234">EDGE (brzeg)</text>
+          <text class="s-slaby" x="18" y="338">URZĄDZENIA</text>
+        </g>
+
+        <!-- chmura -->
+        <g text-anchor="middle">
+          <rect class="s-pole" x="130" y="36" width="220" height="44" rx="6"/>
+          <text class="s-tekst" x="240" y="55" font-size="13" font-weight="600">Chmura A</text>
+          <text class="s-slaby" x="240" y="72" font-size="11">analityka · uczenie · magazyn</text>
+          <rect class="s-pole" x="390" y="36" width="220" height="44" rx="6"/>
+          <text class="s-tekst" x="500" y="55" font-size="13" font-weight="600">Chmura B</text>
+          <text class="s-slaby" x="500" y="72" font-size="11">inny region lub dostawca</text>
+        </g>
+        <!-- fog -->
+        <g text-anchor="middle">
+          <rect class="s-pole" x="130" y="140" width="220" height="44" rx="6"/>
+          <text class="s-tekst" x="240" y="159" font-size="13" font-weight="600">Węzeł fog 1</text>
+          <text class="s-slaby" x="240" y="176" font-size="11">agregacja · koordynacja · cache</text>
+          <rect class="s-pole" x="390" y="140" width="220" height="44" rx="6"/>
+          <text class="s-tekst" x="500" y="159" font-size="13" font-weight="600">Węzeł fog 2</text>
+          <text class="s-slaby" x="500" y="176" font-size="11">klaster obiektu lub miasta</text>
+        </g>
+        <!-- edge -->
+        <g text-anchor="middle">
+          <rect class="s-akcent" x="75" y="244" width="150" height="44" rx="6"/>
+          <text class="s-tekst" x="150" y="263" font-size="13" font-weight="600">Brama / sterownik</text>
+          <text class="s-slaby" x="150" y="280" font-size="11">filtr · decyzja lokalna</text>
+          <rect class="s-akcent" x="295" y="244" width="150" height="44" rx="6"/>
+          <text class="s-tekst" x="370" y="263" font-size="13" font-weight="600">Węzeł brzegowy</text>
+          <text class="s-slaby" x="370" y="280" font-size="11">wnioskowanie ML</text>
+          <rect class="s-akcent" x="515" y="244" width="150" height="44" rx="6"/>
+          <text class="s-tekst" x="590" y="263" font-size="13" font-weight="600">Brama / sterownik</text>
+          <text class="s-slaby" x="590" y="280" font-size="11">filtr · decyzja lokalna</text>
+        </g>
+        <!-- urządzenia -->
+        <g text-anchor="middle" font-size="12">
+          <rect class="s-pole" x="36" y="348" width="84" height="36" rx="5"/><text class="s-tekst" x="78" y="371">czujnik</text>
+          <rect class="s-pole" x="146" y="348" width="84" height="36" rx="5"/><text class="s-tekst" x="188" y="371">kamera</text>
+          <rect class="s-pole" x="256" y="348" width="84" height="36" rx="5"/><text class="s-tekst" x="298" y="371">sterownik</text>
+          <rect class="s-pole" x="366" y="348" width="84" height="36" rx="5"/><text class="s-tekst" x="408" y="371">pojazd</text>
+          <rect class="s-pole" x="476" y="348" width="84" height="36" rx="5"/><text class="s-tekst" x="518" y="371">maszyna</text>
+          <rect class="s-pole" x="586" y="348" width="84" height="36" rx="5"/><text class="s-tekst" x="628" y="371">licznik</text>
+        </g>
+
+        <!-- krok 2: w górę (dane) -->
+        <g data-od="2" class="s-strzalka akcent">
+          <path d="M141 320 V 298" marker-end="url(#p13-grot-a)"/><path d="M361 320 V 298" marker-end="url(#p13-grot-a)"/><path d="M581 320 V 298" marker-end="url(#p13-grot-a)"/>
+          <path d="M141 216 V 194" marker-end="url(#p13-grot-a)"/><path d="M361 216 V 194" marker-end="url(#p13-grot-a)"/><path d="M581 216 V 194" marker-end="url(#p13-grot-a)"/>
+          <path d="M141 112 V 90" marker-end="url(#p13-grot-a)"/><path d="M361 112 V 90" marker-end="url(#p13-grot-a)"/><path d="M581 112 V 90" marker-end="url(#p13-grot-a)"/>
+        </g>
+        <!-- krok 3: w dół (polecenia, modele) -->
+        <g data-od="3" class="s-strzalka">
+          <path d="M159 298 V 320" marker-end="url(#p13-grot)"/><path d="M379 298 V 320" marker-end="url(#p13-grot)"/><path d="M599 298 V 320" marker-end="url(#p13-grot)"/>
+          <path d="M159 194 V 216" marker-end="url(#p13-grot)"/><path d="M379 194 V 216" marker-end="url(#p13-grot)"/><path d="M599 194 V 216" marker-end="url(#p13-grot)"/>
+          <path d="M159 90 V 112" marker-end="url(#p13-grot)"/><path d="M379 90 V 112" marker-end="url(#p13-grot)"/><path d="M599 90 V 112" marker-end="url(#p13-grot)"/>
+        </g>
+        <!-- krok 4: poziomo -->
+        <g data-od="4" class="s-strzalka akcent przerywana">
+          <path d="M352 58 H 388" marker-start="url(#p13-grot-a)" marker-end="url(#p13-grot-a)"/>
+          <path d="M352 162 H 388" marker-start="url(#p13-grot-a)" marker-end="url(#p13-grot-a)"/>
+          <path d="M227 266 H 293" marker-start="url(#p13-grot-a)" marker-end="url(#p13-grot-a)"/>
+          <path d="M447 266 H 513" marker-start="url(#p13-grot-a)" marker-end="url(#p13-grot-a)"/>
+          <path d="M122 366 H 144" marker-start="url(#p13-grot-a)" marker-end="url(#p13-grot-a)"/>
+          <path d="M562 366 H 584" marker-start="url(#p13-grot-a)" marker-end="url(#p13-grot-a)"/>
+          <path d="M452 366 H 474" marker-start="url(#p13-grot-a)" marker-end="url(#p13-grot-a)"/>
+        </g>
+        <!-- krok 5: skrót do chmury -->
+        <g data-od="5">
+          <path class="s-strzalka przerywana" d="M672 366 H 718 V 58 H 612" marker-end="url(#p13-grot)"/>
+          <text class="s-slaby" transform="translate(731 212) rotate(-90)" text-anchor="middle" font-size="11">skrót: dane wprost do chmury</text>
+        </g>
+
+        <!-- legenda -->
+        <g font-size="12">
+          <text class="s-t-akcent" data-od="2" x="14" y="424">▲ dane, zdarzenia (w górę)</text>
+          <text class="s-tekst" data-od="3" x="224" y="424">▼ polecenia, konfiguracja, modele (w dół)</text>
+          <text class="s-t-akcent" data-od="4" x="490" y="424">◄► wymiana w obrębie warstwy</text>
+        </g>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Cztery warstwy: urządzenia, edge, fog i chmura. Im wyżej, tym mniej węzłów, ale więcej zasobów i szerszy widok na całość.</p>
+      <p class="krok-opis" data-krok="2">Przepływ wertykalny w górę: z urządzeń do edge, dalej do fog i do chmury. Po drodze dane są filtrowane i agregowane, więc w górę trafia ich coraz mniej.</p>
+      <p class="krok-opis" data-krok="3">Przepływ wertykalny w dół: polecenia sterujące, konfiguracja, aktualizacje oprogramowania i modele wytrenowane w chmurze.</p>
+      <p class="krok-opis" data-krok="4">Przepływ horyzontalny: wymiana między węzłami tej samej warstwy. Urządzenia (M2M, V2V), bramy brzegowe, węzły fog w klastrze i federacja chmur nie wymagają pośrednictwa warstwy wyżej.</p>
+      <p class="krok-opis" data-krok="5">Spłaszczenie piramidy: nie każdy przepływ przechodzi przez wszystkie szczeble. Dane do analiz długoterminowych mogą iść wprost do chmury, a sterowanie zostaje na dole.</p>
+      <figcaption>Przepływy wertykalne i horyzontalne w układzie urządzenia, edge, fog i chmura. Schemat własny, oparty na modelu warstwowym z <a class="cyt" href="#zr-nist500325" data-str="s. 2"></a>.</figcaption>
+    </figure>
+
+    <h3>Piramida automatyki i jej spłaszczanie</h3>
+    <p>W przemyśle ten sam podział znamy z piramidy automatyki (model ISA-95): czujniki i sterowniki PLC na dole, nad nimi nadzór SCADA, potem systemy klasy MES,
+      a na górze planowanie zasobów przedsiębiorstwa. Klasycznie dane wędrowały szczebel po szczeblu. Dziś piramida się spłaszcza: dane z maszyny mogą trafiać do chmury
+      bezpośrednio, a krytyczne sterowanie i komunikacja między maszynami zostają w hali.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Czym jest edge computing i jakie problemy rozwiązuje (latencja, koszty transferu)?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Edge computing"><span class="litera">b.</span> Czym jest edge computing i jakie problemy rozwiązuje (latencja, koszty transferu)?</h2>
+
+    <h3>Definicja</h3>
+    <p>Edge computing to przetwarzanie danych na urządzeniu albo tuż przy źródle danych, na skraju sieci, zamiast przesyłania wszystkiego do odległego centrum danych
+      <a class="cyt" href="#zr-shi"></a>. Satyanarayanan ujmuje to jako umieszczenie węzłów obliczeniowych i pamięciowych blisko urządzeń mobilnych lub czujników
+      <a class="cyt" href="#zr-satya"></a>. W modelu NIST edge to urządzenia końcowe z lokalną mocą obliczeniową, np. na czujniku
+      lub liczniku, uruchamiające konkretne aplikacje w stałym miejscu <a class="cyt" href="#zr-nist500325" data-str="s. 7"></a>.
+      W telekomunikacji ETSI standaryzuje Multi-access Edge Computing: aplikacje działają jako oprogramowanie na infrastrukturze wirtualizacyjnej położonej w sieci
+      blisko jej brzegu <a class="cyt" href="#zr-etsimec" data-str="s. 8"></a>.</p>
+
+    <h3>Jakie problemy rozwiązuje</h3>
+    <p><strong>Opóźnienie.</strong> Czas reakcji to droga do miejsca obliczeń, przetwarzanie, kolejki i droga powrotna. Sama propagacja w światłowodzie
+      to około 5 ms w jedną stronę na każde 1000 km, a do tego dochodzą routery i kolejki. Dla hamowania awaryjnego, sterowania robotem czy rozszerzonej rzeczywistości
+      to za dużo, więc decyzję podejmuje się lokalnie. Szybką odpowiedź podają jako cel Shi <a class="cyt" href="#zr-shi"></a>
+      i Satyanarayanan <a class="cyt" href="#zr-satya"></a>.</p>
+
+    <figure class="rysunek" data-kroki="5" data-interwal="2800">
+      <div class="svg-przewijany"><svg viewBox="0 0 700 290" width="700" role="img" aria-label="Animacja poglądowa: oś czasu od zdarzenia na czujniku do reakcji. Decyzja na brzegu kończy się wcześnie, decyzja w chmurze wymaga dwóch długich odcinków transportu sieciowego i kończy się później">
+        <defs>
+          <marker id="p13b-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p13b-grot-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+        </defs>
+        <path class="s-pion" d="M150 34 V 214"/>
+        <text class="s-slaby" x="150" y="24" text-anchor="middle" font-size="12">zdarzenie na czujniku</text>
+
+        <text class="s-tekst" x="14" y="82" font-size="13" font-weight="600">Decyzja na brzegu</text>
+        <text class="s-tekst" x="14" y="162" font-size="13" font-weight="600">Decyzja w chmurze</text>
+
+        <!-- brzeg -->
+        <g data-od="2">
+          <rect class="s-pole" x="150" y="60" width="25" height="34"/>
+          <rect class="s-akcent" x="175" y="60" width="50" height="34"/>
+          <rect class="s-pole" x="225" y="60" width="25" height="34"/>
+          <path class="s-pion" d="M250 54 V 100"/>
+          <text class="s-wynik" x="258" y="82" font-size="13">reakcja</text>
+        </g>
+
+        <!-- chmura: tam -->
+        <g data-od="3">
+          <rect class="s-pole" x="150" y="140" width="25" height="34"/>
+          <rect class="s-pole" x="175" y="140" width="140" height="34"/>
+          <text class="s-slaby" x="245" y="162" text-anchor="middle" font-size="11">sieć</text>
+          <rect class="s-akcent" x="315" y="140" width="30" height="34"/>
+        </g>
+        <!-- chmura: z powrotem -->
+        <g data-od="4">
+          <rect class="s-pole" x="345" y="140" width="140" height="34"/>
+          <text class="s-slaby" x="415" y="162" text-anchor="middle" font-size="11">sieć</text>
+          <rect class="s-pole" x="485" y="140" width="25" height="34"/>
+          <path class="s-pion" d="M510 134 V 180"/>
+          <text class="s-wynik" x="518" y="162" font-size="13">reakcja</text>
+        </g>
+
+        <!-- różnica -->
+        <g data-od="5">
+          <path class="s-pion" d="M250 100 V 196"/>
+          <path class="s-strzalka akcent" d="M252 196 H 508" marker-start="url(#p13b-grot-a)" marker-end="url(#p13b-grot-a)"/>
+          <text class="s-t-akcent" x="380" y="216" text-anchor="middle" font-size="13">dodatkowy czas: głównie transport w obie strony</text>
+        </g>
+
+        <!-- oś czasu i legenda -->
+        <path class="s-strzalka" d="M150 240 H 680" marker-end="url(#p13b-grot)"/>
+        <text class="s-slaby" x="680" y="258" text-anchor="end" font-size="12">czas (skala umowna, bez jednostek)</text>
+        <rect class="s-pole" x="14" y="262" width="18" height="14"/><text class="s-slaby" x="40" y="274" font-size="12">transport (dostęp, sieć, kolejki)</text>
+        <rect class="s-akcent" x="250" y="262" width="18" height="14"/><text class="s-slaby" x="276" y="274" font-size="12">przetwarzanie</text>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Na czujniku zachodzi zdarzenie, na które trzeba zareagować, np. wykryto przeszkodę. Oś pozioma to czas, skala jest umowna.</p>
+      <p class="krok-opis" data-krok="2">Decyzja na brzegu: krótka droga do węzła, przetwarzanie lokalne i polecenie wraca do aktuatora. Sprzęt na brzegu jest skromniejszy, więc sam odcinek obliczeń jest tu dłuższy niż w chmurze.</p>
+      <p class="krok-opis" data-krok="3">Decyzja w chmurze: dane idą przez sieć dostępową i szkieletową do centrum danych. Tam przetwarzanie może być krótsze, bo serwer jest mocniejszy.</p>
+      <p class="krok-opis" data-krok="4">Odpowiedź wraca tą samą drogą. W praktyce czas transportu bywa też bardziej zmienny niż lokalny (trasa, kolejki w sieci).</p>
+      <p class="krok-opis" data-krok="5">Różnica wynika głównie z transportu w obie strony, a nie z szybkości obliczeń. Gdy czas reakcji nie jest krytyczny, ta cena bywa warta mocy chmury.</p>
+      <figcaption>Poglądowe porównanie czasu reakcji przy decyzji na brzegu i w chmurze. Długości odcinków są umowne i nie pochodzą z pomiarów;
+        rzeczywiste wartości zależą od sieci, odległości i sprzętu.</figcaption>
+    </figure>
+
+    <p><strong>Przepustowość i koszt transferu.</strong> Kamery produkują dane szybciej, niż opłaca się je przesyłać. Na brzegu analizuje się strumień
+      i wysyła tylko wynik: zdarzenie, metrykę albo krótki fragment nagrania. Oszczędność pasma wymieniają Shi i współautorzy <a class="cyt" href="#zr-shi"></a>.</p>
+    <div class="ramka przyklad">
+      <p>Założenia własne: 100 kamer po 4 Mb/s daje 400 Mb/s, czyli 50 MB/s, a w ciągu doby około 4,3 TB. Gdy węzeł na miejscu rozpoznaje zdarzenia i wysyła tylko je,
+        ruch do chmury zależy od liczby zdarzeń, a nie od liczby kamer. To ilustracja rachunku, nie pomiar.</p>
+    </div>
+    <p><strong>Prywatność i suwerenność danych.</strong> Obraz z kamery czy dane produkcyjne mogą w ogóle nie opuszczać obiektu, a do chmury trafia wersja
+      zagregowana. Bezpieczeństwo danych i prywatność wymienia Shi <a class="cyt" href="#zr-shi"></a>, a Satyanarayanan egzekwowanie polityk prywatności
+      w IoT <a class="cyt" href="#zr-satya"></a>.</p>
+    <p><strong>Odporność i energia.</strong> Węzeł brzegowy może działać, gdy łącze z chmurą chwilowo zawodzi. Satyanarayanan wskazuje maskowanie przejściowych awarii chmury
+      <a class="cyt" href="#zr-satya"></a>. Shi i współautorzy wymieniają też ograniczoną żywotność baterii urządzeń <a class="cyt" href="#zr-shi"></a>:
+      ciężkie obliczenia można przenieść z urządzenia na pobliski węzeł.</p>
+
+    <h3>Ograniczenia</h3>
+    <p>Węzły brzegowe mają skromne zasoby, więc nie uruchomi się na nich wszystkiego. Trudne jest zarządzanie tysiącami rozproszonych urządzeń:
+      aktualizacje, monitoring, spójność wersji. Urządzenie w terenie jest narażone na dostęp fizyczny.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Czym jest fog computing jako warstwa pośrednia między edge i cloud i kiedy go stosować?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Fog computing"><span class="litera">c.</span> Czym jest fog computing jako warstwa pośrednia między edge i cloud i kiedy go stosować?</h2>
+
+    <h3>Pojęcie i model</h3>
+    <p>Pojęcie fog computing wprowadzili w 2012 r. Bonomi i współautorzy: fog rozszerza chmurę na brzeg sieci. Wskazali jego cechy: niskie opóźnienie i świadomość lokalizacji,
+      rozproszenie geograficzne, mobilność, bardzo dużą liczbę węzłów, dominację dostępu bezprzewodowego, silną obecność strumieniowania i aplikacji czasu rzeczywistego
+      oraz heterogeniczność. Uznali go za platformę dla pojazdów połączonych, sieci elektroenergetycznych i inteligentnych miast
+      <a class="cyt" href="#zr-bonomi"></a>.</p>
+    <p>Model NIST to porządkuje. Fog computing jest tam warstwowym modelem, w którym węzły fog (fizyczne lub wirtualne) leżą między inteligentnymi urządzeniami końcowymi
+      a centralnymi usługami chmurowymi. Są świadome kontekstu i mają wspólny system zarządzania danymi i komunikacji. Model skraca czas żądanie–odpowiedź, daje lokalne zasoby
+      obliczeniowe i, gdy trzeba, łączność z usługami centralnymi <a class="cyt" href="#zr-nist500325" data-str="s. 2"></a>. Węzeł fog może działać autonomicznie
+      i decydować lokalnie, na poziomie węzła lub klastra <a class="cyt" href="#zr-nist500325" data-str="s. 4"></a>. NIST zaznacza też, że fog nie jest warstwą obowiązkową,
+      a chmura nie jest wymagana do jej działania <a class="cyt" href="#zr-nist500325" data-str="s. 2"></a>. Architekturę referencyjną znormalizowano jako IEEE 1934-2018,
+      czyli adopcję architektury OpenFog <a class="cyt" href="#zr-ieee1934"></a>. Najlżejszą odmianą jest mist computing: mikrokomputery i mikrokontrolery tuż przy urządzeniach,
+      zasilające węzły fog <a class="cyt" href="#zr-nist500325" data-str="s. 6"></a>.</p>
+
+    <h3>Co robi warstwa fog</h3>
+    <p>Węzeł fog (brama przemysłowa, serwer na obiekcie, serwer w sieci operatora) wykonuje zadania wspólne dla wielu urządzeń brzegowych: agreguje i filtruje dane,
+      wstępnie je analizuje, koordynuje urządzenia lokalnie, buforuje treści i modele oraz pośredniczy w komunikacji z chmurą, gdy łącze jest wąskie lub zawodne.
+      Węzły można łączyć w klastry, które skalują się poziomo na wiele lokalizacji <a class="cyt" href="#zr-nist500325" data-str="s. 3"></a>.</p>
+
+    <h3>Kiedy stosować fog</h3>
+    <p>Z tych cech wynika, kiedy dodatkowa warstwa się opłaca. Fog ma sens, gdy urządzeń jest dużo, są rozproszone i za słabe, by decydować samodzielnie,
+      a decyzja dotyczy skali obiektu lub miasta, np. koordynacji wielu skrzyżowań albo linii produkcyjnej. Ma sens też wtedy, gdy czas reakcji jest bliski rzeczywistemu,
+      a łącze do chmury jest wąskie, drogie lub niepewne. Gdy urządzenie samo wystarcza do decyzji, wystarczy edge. Gdy nie ma wymagań czasowych, prostsza i tańsza
+      jest sama chmura, bo każda warstwa to sprzęt do utrzymania. To wniosek z cech fog, nie zapis z normy.</p>
+
+    <h3>Edge a fog: gdzie pojęcia się zacierają</h3>
+    <p>Granica jest rozmyta i trzeba to powiedzieć wprost. Autorzy NIST przyznają, że w chwili powstania dokumentu nie było zgody co do rozróżnienia fog, mist, cloudletów
+      i edge <a class="cyt" href="#zr-nist500325" data-str="s. 1"></a>. W aneksie przyjmują taki podział: fog działa w wielowarstwowej, hierarchicznej architekturze i obsługuje też
+      pamięć masową, sterowanie oraz przyspieszanie przetwarzania, a edge uruchamia konkretne aplikacje w stałym miejscu i dotyczy niewielkiej liczby urządzeń peryferyjnych
+      <a class="cyt" href="#zr-nist500325" data-str="s. 7"></a>. W wielu publikacjach „edge” obejmuje wszystko poniżej chmury, więc fog jest tam wariantem edge.
+      Różnica jest bardziej architektoniczna (hierarchia warstw kontra pojedynczy punkt) niż technologiczna: ten sam serwer na hali można nazwać edge albo fog,
+      zależnie od roli.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Jakie są role przetwarzania w chmurze w tym łańcuchu?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Rola chmury"><span class="litera">d.</span> Jakie są role przetwarzania w chmurze w tym łańcuchu?</h2>
+
+    <h3>Czym jest chmura</h3>
+    <p>Według NIST chmura obliczeniowa to model zapewniający wszechobecny, wygodny dostęp sieciowy na żądanie do współdzielonej puli konfigurowalnych zasobów
+      (sieci, serwery, pamięć, aplikacje, usługi), które można szybko udostępniać i zwalniać przy minimalnym nakładzie zarządzania. Definicja obejmuje pięć cech
+      (m.in. samoobsługa na żądanie, pula zasobów, szybka elastyczność, mierzalna usługa), trzy modele usług (SaaS, PaaS, IaaS)
+      i cztery modele wdrożeń (prywatna, społecznościowa, publiczna, hybrydowa) <a class="cyt" href="#zr-nist800145" data-str="s. 2–3"></a>.
+      Te same trzy modele usług NIST przenosi na węzły fog <a class="cyt" href="#zr-nist500325" data-str="s. 4–5"></a>, co pokazuje, że fog jest rozszerzeniem modelu chmury.</p>
+
+    <h3>Rola chmury w łańcuchu</h3>
+    <p>Chmura robi to, co wymaga dużych zasobów, danych z wielu miejsc albo trwałości:</p>
+    <ul>
+      <li>długoterminowe przechowywanie i archiwizacja danych z całej floty urządzeń,</li>
+      <li>analityka big data na zbiorach z wielu obiektów,</li>
+      <li>trenowanie modeli uczenia maszynowego; gotowy model wraca na brzeg, gdzie służy do wnioskowania (to przepływ wertykalny w dół),</li>
+      <li>orkiestracja i zarządzanie flotą: rejestr urządzeń, zdalne aktualizacje, monitoring, wdrażanie aplikacji,</li>
+      <li>cyfrowe bliźniaki i symulacje,</li>
+      <li>integracja z systemami biznesowymi i udostępnianie wyników użytkownikom.</li>
+    </ul>
+    <p>Ważna jest tu elastyczność. Moc do trenowania modelu potrzebna jest na godziny, nie na stałe, a model rozliczeń za użycie to uwzględnia
+      <a class="cyt" href="#zr-nist800145" data-str="s. 2"></a>. Z drugiej strony chmura jest daleko i nie zawsze osiągalna, więc decyzje krytyczne czasowo nie powinny zależeć wyłącznie od niej.</p>
+
+    <h3>Kontinuum edge–fog–cloud</h3>
+    <p>Nie ma jednego właściwego miejsca na obliczenia. Traktuje się je jako kontinuum i dla każdego zadania pyta o opóźnienie, ilość danych
+      i koszt ich przesłania, energię, prywatność, dostępność łącza oraz koszt utrzymania. Reguła kciuka: blisko źródła zostaje to, co pilne,
+      duże objętościowo albo wrażliwe. Wyżej trafia to, co wymaga danych z wielu miejsc, dużej mocy albo trwałości. Standard MEC ma to wbudowane w mechanizmy:
+      orkiestrator wybiera host dla aplikacji m.in. według ograniczeń takich jak opóźnienie, dostępne zasoby i usługi <a class="cyt" href="#zr-etsimec" data-str="s. 14"></a>.</p>
+
+    <div class="ramka przyklad">
+      <p>Kamera na linii produkcyjnej: węzeł brzegowy wykrywa wadę i zatrzymuje taśmę w ułamku sekundy. Węzeł fog na hali zbiera zdarzenia z całej linii i koordynuje reakcje.
+        Chmura gromadzi historię z wielu fabryk, trenuje lepszy model i wysyła go z powrotem na brzeg.</p>
+    </div>
+
+    <figure class="tabela">
+      <figcaption>Edge, fog i cloud: zestawienie własne na podstawie <a class="cyt" href="#zr-nist500325"></a>, <a class="cyt" href="#zr-etsimec"></a>
+        i <a class="cyt" href="#zr-nist800145"></a>; opóźnienie i zasoby podano tylko względnie</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Cecha</th><th>Edge</th><th>Fog</th><th>Cloud</th></tr></thead>
+          <tbody>
+            <tr><td>Położenie</td><td>na urządzeniu lub tuż przy nim (czujnik, sterownik, brama)</td><td>między urządzeniami a chmurą: serwery i bramy w obiekcie lub w sieci</td><td>zdalne centra danych</td></tr>
+            <tr><td>Zakres danych</td><td>jedno urządzenie lub kilka</td><td>wiele urządzeń w obiekcie lub mieście</td><td>dane z wielu obiektów i organizacji</td></tr>
+            <tr><td>Opóźnienie</td><td>najmniejsze</td><td>małe</td><td>największe i zmienne</td></tr>
+            <tr><td>Zasoby</td><td>najmniejsze, ograniczone energią</td><td>umiarkowane</td><td>elastyczne, dla klienta zwykle wyglądają na nieograniczone</td></tr>
+            <tr><td>Typowe zadania</td><td>filtracja, wnioskowanie, sterowanie w pętli</td><td>agregacja, koordynacja, analityka lokalna, cache</td><td>magazyn, big data, trenowanie ML, orkiestracja</td></tr>
+            <tr><td>Przykłady</td><td>kamera z detekcją, sterownik PLC</td><td>brama przemysłowa, serwer w hali, host MEC w sieci operatora</td><td>publiczne chmury IaaS, PaaS, SaaS</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-nist500325" data-rodzaj="norma">M. Iorga, L. Feldman, R. Barton, M. J. Martin, N. Goren, and C. Mahmoudi, „Fog computing conceptual model,”
+        National Institute of Standards and Technology, Gaithersburg, MD, USA, NIST Special Publication 500-325, Mar. 2018.
+        doi: <a href="https://doi.org/10.6028/NIST.SP.500-325">10.6028/NIST.SP.500-325</a>. Numery stron jak w druku dokumentu.</li>
+      <li id="zr-etsimec" data-rodzaj="norma">ETSI, „Multi-access Edge Computing (MEC); Framework and Reference Architecture,” ETSI GS MEC 003 V4.1.1, Sophia Antipolis, France, May 2025.
+        [Online]. Available: <a href="https://www.etsi.org/deliver/etsi_gs/MEC/001_099/003/04.01.01_60/gs_mec003v040101p.pdf">https://www.etsi.org/deliver/etsi_gs/MEC/001_099/003/04.01.01_60/gs_mec003v040101p.pdf</a>
+        (dostęp: 17 grudnia 2026). Numery stron jak w druku dokumentu.</li>
+      <li id="zr-shi" data-rodzaj="artykuł">W. Shi, J. Cao, Q. Zhang, Y. Li, and L. Xu, „Edge computing: Vision and challenges,” <i>IEEE Internet Things J.</i>, vol. 3, no. 5, pp. 637–646, Oct. 2016.
+        doi: <a href="https://doi.org/10.1109/JIOT.2016.2579198">10.1109/JIOT.2016.2579198</a>.</li>
+      <li id="zr-satya" data-rodzaj="artykuł">M. Satyanarayanan, „The emergence of edge computing,” <i>Computer</i>, vol. 50, no. 1, pp. 30–39, Jan. 2017.
+        doi: <a href="https://doi.org/10.1109/MC.2017.9">10.1109/MC.2017.9</a>.</li>
+      <li id="zr-bonomi" data-rodzaj="artykuł">F. Bonomi, R. Milito, J. Zhu, and S. Addepalli, „Fog computing and its role in the Internet of Things,” in <i>Proc. 1st Ed. MCC Workshop on Mobile Cloud Computing (MCC '12)</i>,
+        Helsinki, Finland, Aug. 2012, pp. 13–16. doi: <a href="https://doi.org/10.1145/2342509.2342513">10.1145/2342509.2342513</a>.</li>
+      <li id="zr-ieee1934" data-rodzaj="norma"><i>IEEE Standard for Adoption of OpenFog Reference Architecture for Fog Computing</i>, IEEE Std 1934-2018, IEEE, 2018.
+        doi: <a href="https://doi.org/10.1109/IEEESTD.2018.8423800">10.1109/IEEESTD.2018.8423800</a>. Sprawdzono tytuł i oznaczenie normy; treści normy nie czytano.</li>
+      <li id="zr-nist800145" data-rodzaj="norma">P. Mell and T. Grance, „The NIST definition of cloud computing,” National Institute of Standards and Technology, Gaithersburg, MD, USA,
+        NIST Special Publication 800-145, Sep. 2011. doi: <a href="https://doi.org/10.6028/NIST.SP.800-145">10.6028/NIST.SP.800-145</a>. Numery stron jak w druku dokumentu.</li>
     </ol>
   </section>
 </article>
@@ -68,7 +399,7 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Ta strona nie ma własnych skryptów: animacje krokowe obsługuje common.js (data-kroki). */
 </script>
 </body>
 </html>
