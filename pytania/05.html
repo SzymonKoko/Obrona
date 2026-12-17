@@ -7,6 +7,30 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG i kontrolek tej strony (kolory z motywu). */
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-pole-a { fill: var(--akcent-tlo); stroke: var(--akcent); stroke-width: 1.5; }
+  svg .s-kreska { stroke: var(--tekst-3); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+  svg .s-radio { stroke: var(--tekst-2); stroke-width: 1.8; fill: none; }
+  svg .s-radio-a { stroke: var(--akcent); stroke-width: 2.2; fill: none; }
+  svg .s-pasmo { fill: var(--akcent-tlo); stroke: var(--akcent); stroke-width: 1; }
+  svg .s-bar-1 { fill: var(--wykres-2); }
+  svg .s-bar-2 { fill: var(--wykres-1); }
+  svg .s-bar-3 { fill: var(--wykres-3); }
+  svg .s-wykres { fill: var(--akcent-tlo); stroke: var(--akcent); stroke-width: 2; fill-opacity: .55; }
+  svg .s-os { stroke: var(--tekst-3); stroke-width: 1; stroke-dasharray: 5 4; }
+  .svg-przewijany { overflow-x: auto; }
+  .svg-przewijany > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  @media (max-width: 40rem) { .svg-przewijany > svg.szeroki { max-width: none; width: 36rem; } }
+  .sterowanie { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .8rem 0 .2rem; font-family: var(--font-ui); font-size: .92rem; }
+  .sterowanie label { margin-right: .4rem; }
+  .sterowanie input[type="range"] { width: min(100%, 16rem); }
+  .opis-dyn { font-family: var(--font-ui); font-size: .92rem; color: var(--tekst-2); margin: .5rem 0 0; min-height: 2.8em; }
+  .wykres.kwadrat { max-width: 26rem; height: 26rem; margin: 0 auto; }
+  .biegunowy { max-width: 22rem; margin: 0 auto; }
+  .biegunowy svg { display: block; width: 100%; height: auto; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="5">
 <main class="uklad">
@@ -26,34 +50,278 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Tor radiowy: źródło → modulator → wzmacniacz → antena nadawcza → kanał (tłumienie, wielodrogowość, zaniki, szum) → antena odbiorcza → demodulator.
+        Moc odbierana wg Friisa: \(P_r = P_t G_t G_r (\lambda / 4\pi d)^2\), czyli maleje z kwadratem odległości, a przy stałych zyskach anten także z kwadratem częstotliwości.</li>
+      <li>Topologie: punkt–punkt, gwiazda (AP, stacja bazowa, koordynator), ad hoc (IBSS), mesh, sieć komórkowa z ponownym użyciem częstotliwości (\(D/R=\sqrt{3N}\)),
+        LoRaWAN jako gwiazda gwiazd. Wybór: zasięg, koszt, odporność na awarię węzła centralnego.</li>
+      <li>Pasma wg ITU-R V.431: jedna dekada częstotliwości to jedno pasmo (LF, MF, HF, VHF, UHF, SHF, EHF). Niżej: większy zasięg, mało widma. Wyżej: dużo widma, ale propagacja zbliżona do widoczności optycznej.
+        Przykłady: ISM 2,4 i 5,8 GHz, komórkowe 0,7–2,7 GHz, 5G n78 3,3–3,8 GHz, FR2 od 24,25 GHz.</li>
+      <li>Przeznaczenia pasm ustala Regulamin Radiokomunikacyjny ITU, w Polsce Krajowa Tablica Przeznaczeń Częstotliwości (rozporządzenie RM z 5.11.2026 r.).</li>
+      <li>Modulacje analogowe: AM (zmienia amplitudę), FM i PM (zmieniają fazę/częstotliwość), szerokość pasma FM z reguły Carsona \(B \approx 2(\Delta f + f_m)\).
+        Cyfrowe: ASK/OOK, FSK, PSK, QAM; \(M\) stanów = \(\log_2 M\) bitów na symbol.</li>
+      <li>Kompromis: więcej bitów na symbol (16-QAM, 64-QAM) daje większą przepływność, ale wymaga większego stosunku \(E_b/N_0\). Stąd modulacja adaptacyjna.
+        OFDM dzieli pasmo na wiele wolnych podnośnych, co ogranicza skutki wielodrogowości (Wi-Fi, LTE, 5G).</li>
+      <li>Anteny: opis parametrami (charakterystyka, zysk w dBi, polaryzacja, impedancja, WFS, pasmo). Dipol półfalowy ma zysk 2,15 dBi; Yagi i parabola są kierunkowe;
+        patch jest płaska; szyk anten z odpowiednimi fazami kieruje wiązkę (beamforming), a MIMO wykorzystuje wiele anten do wielu strumieni.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Topologie sieci bezprzewodowych.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Topologie"><span class="litera">a.</span> Topologie sieci bezprzewodowych.</h2>
+
+    <h3>Tor transmisji radiowej</h3>
+    <p>Najpierw pojedyncze łącze. Nadajnik koduje informację, modulator wytwarza z niej sygnał wielkiej częstotliwości, a antena zamienia go na falę elektromagnetyczną.
+      W kanale radiowym fala słabnie, odbija się od przeszkód (wielodrogowość, zaniki) i miesza z szumem. Odbiornik robi odwrotnie <a class="cyt" href="#zr-rappaport"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+flowchart LR
+  A["Źródło<br>kodowanie"] --> B["Modulator<br>wzmacniacz"] --> C["Antena<br>nadawcza"] --> D(["Kanał radiowy<br>tłumienie, zaniki, szum"]) --> E["Antena<br>odbiorcza"] --> F["Wzmacniacz<br>demodulator"]
+      </div>
+      <figcaption>Uproszczony tor transmisji bezprzewodowej: od źródła informacji do odbiornika <a class="cyt" href="#zr-rappaport"></a>.</figcaption>
+    </figure>
+
+    <p>Łączy je równanie Friisa dla propagacji w wolnej przestrzeni <a class="cyt" href="#zr-rappaport"></a>. Moc odbierana \(P_r\) zależy od mocy nadawanej \(P_t\),
+      zysków anten \(G_t, G_r\), długości fali \(\lambda\) i odległości \(d\):</p>
+    <div class="wzor">$$ P_r = P_t \, G_t \, G_r \left( \frac{\lambda}{4 \pi d} \right)^{2}. $$</div>
+    <p>Podwojenie odległości kosztuje 6 dB, a przy tych samych antenach także podwojenie częstotliwości.
+      Wybór pasma, modulacji i anten to więc w gruncie rzeczy bilans mocy łącza.</p>
+
+    <h3>Układy sieci</h3>
+    <p>Topologia opisuje, kto z kim się komunikuje bezpośrednio. Najprostsza jest <strong>punkt–punkt</strong>: dwa urządzenia, zwykle z antenami kierunkowymi, jak w radiolinii.
+      Najpopularniejsza jest <strong>gwiazda</strong> (punkt–wielopunkt): stacje rozmawiają z jednym węzłem centralnym,
+      czyli punktem dostępowym, stacją bazową lub koordynatorem. Tak działa Wi-Fi w trybie infrastruktury: stacje i punkt dostępowy tworzą BSS,
+      a kilka BSS połączonych siecią szkieletową tworzy ESS <a class="cyt" href="#zr-80211"></a>. Gwiazdę przewiduje też IEEE 802.15.4 <a class="cyt" href="#zr-802154"></a>.
+      Zaletą jest prostota, wadą to, że awaria węzła centralnego wyłącza sieć.</p>
+    <p>W sieci <strong>ad hoc</strong> (w Wi-Fi: IBSS) stacje łączą się bezpośrednio, bez punktu dostępowego <a class="cyt" href="#zr-80211"></a>. Standard 802.15.4 określa w tej roli topologię
+      <i>peer-to-peer</i> <a class="cyt" href="#zr-802154"></a>. W sieci <strong>kratowej</strong> (<i>mesh</i>) węzły przekazują sobie nawzajem pakiety, więc istnieje wiele ścieżek,
+      a awaria jednego węzła tylko je przekierowuje. W Wi-Fi opisuje to mesh BSS <a class="cyt" href="#zr-80211"></a>, a sieci czujników, takie jak ZigBee zbudowany na 802.15.4,
+      budują drzewa klastrów lub siatki. Kosztem są opóźnienia i spadek przepustowości przy kolejnych przeskokach oraz bardziej złożony routing.</p>
+    <p><strong>Sieć komórkowa</strong> dzieli obszar na komórki, z których każda ma własną stację bazową. Te same częstotliwości używa się ponownie w komórkach dostatecznie oddalonych.
+      Komórki grupuje się w klastry po \(N\) sztuk, a odległość między komórkami współkanałowymi \(D\) przy promieniu komórki \(R\) wynosi <a class="cyt" href="#zr-rappaport"></a>:</p>
+    <div class="wzor">$$ \frac{D}{R} = \sqrt{3N}, \qquad N = i^2 + i\,j + j^2. $$</div>
+    <p>Klastry mają 3, 4, 7, 12 komórek; większe \(N\) to mniejsze zakłócenia współkanałowe, ale mniej kanałów na komórkę.
+      Przejście użytkownika do sąsiedniej komórki wymaga przekazania połączenia (<i>handover</i>). Osobnym przypadkiem jest LoRaWAN, czyli gwiazda gwiazd:
+      urządzenia nadają jednym skokiem do bramek, a te przekazują dane po IP do centralnego serwera sieci <a class="cyt" href="#zr-lora"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg class="szeroki" viewBox="0 0 640 385" width="640" role="img" aria-label="Cztery topologie: gwiazda z punktem dostępowym, sieć ad hoc, sieć kratowa oraz komórkowa z trzema grupami częstotliwości">
+        <g font-size="13" font-weight="600">
+          <text class="s-tekst" x="150" y="20" text-anchor="middle">Gwiazda (infrastruktura)</text>
+          <text class="s-tekst" x="470" y="20" text-anchor="middle">Ad hoc (IBSS)</text>
+          </g>
+        <!-- gwiazda -->
+        <g class="s-radio">
+          <path d="M150 100 L150 45 M150 100 L215 70 M150 100 L225 125 M150 100 L190 160 M150 100 L100 160 M150 100 L75 125 M150 100 L85 70"/>
+        </g>
+        <circle class="s-pole-a" cx="150" cy="100" r="17"/><text class="s-tekst" x="150" y="104" text-anchor="middle" font-size="11">AP</text>
+        <g class="s-pole"><circle cx="150" cy="45" r="9"/><circle cx="215" cy="70" r="9"/><circle cx="225" cy="125" r="9"/><circle cx="190" cy="160" r="9"/><circle cx="100" cy="160" r="9"/><circle cx="75" cy="125" r="9"/><circle cx="85" cy="70" r="9"/></g>
+        <text class="s-slaby" x="150" y="185" text-anchor="middle" font-size="11">cały ruch przez węzeł centralny</text>
+        <!-- ad hoc -->
+        <g class="s-radio">
+          <path d="M420 55 L520 55 M420 55 L420 150 M520 55 L520 150 M420 150 L520 150 M420 55 L520 150 M520 55 L420 150"/>
+        </g>
+        <g class="s-pole"><circle cx="420" cy="55" r="11"/><circle cx="520" cy="55" r="11"/><circle cx="420" cy="150" r="11"/><circle cx="520" cy="150" r="11"/></g>
+        <text class="s-slaby" x="470" y="185" text-anchor="middle" font-size="11">bezpośrednio, bez punktu dostępowego</text>
+        <g transform="translate(0,25)"><g font-size="13" font-weight="600"><text class="s-tekst" x="150" y="200" text-anchor="middle">Siatka (mesh)</text><text class="s-tekst" x="470" y="200" text-anchor="middle">Komórkowa (3 grupy częstotliwości)</text></g>
+        <!-- mesh -->
+        <g class="s-radio">
+          <path d="M60 255 L130 235 L205 260 M60 255 L90 320 L150 300 L205 260 M130 235 L150 300 M130 235 L190 215 L240 300 M205 260 L240 300 M190 215 L205 260 M90 320 L150 300"/>
+        </g>
+        <path class="s-radio-a" d="M60 255 L130 235 L190 215"/>
+        <g class="s-pole"><circle cx="60" cy="255" r="9"/><circle cx="130" cy="235" r="9"/><circle cx="205" cy="260" r="9"/><circle cx="90" cy="320" r="9"/><circle cx="150" cy="300" r="9"/><circle cx="240" cy="300" r="9"/></g>
+        <circle class="s-pole-a" cx="190" cy="215" r="11"/><text class="s-tekst" x="190" y="219" text-anchor="middle" font-size="9">GW</text>
+        <text class="s-slaby" x="150" y="350" text-anchor="middle" font-size="11">wiele ścieżek, trasa przez węzły pośrednie</text>
+        <!-- komórkowa: generowana skryptem -->
+        <g id="siatka-hex"></g></g>
+      </svg></div>
+      <figcaption>Cztery podstawowe topologie. W siatce zaznaczono przykładową trasę do bramy (GW). W sieci komórkowej kolor oznacza grupę częstotliwości:
+        komórki o tym samym kolorze są od siebie oddalone <a class="cyt" href="#zr-rappaport"></a>.</figcaption>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Zakresy częstotliwości wykorzystywane do transmisji bezprzewodowej.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Zakresy częstotliwości"><span class="litera">b.</span> Zakresy częstotliwości wykorzystywane do transmisji bezprzewodowej.</h2>
+
+    <h3>Podział widma i propagacja</h3>
+    <p>Zalecenie ITU-R V.431 dzieli widmo na numerowane pasma, z których każde obejmuje jedną dekadę częstotliwości: pasmo \(N\) rozciąga się od \(0{,}3\cdot 10^{N}\) do \(3\cdot 10^{N}\) Hz.
+      Dla radiokomunikacji ważne są pasma od LF (30–300 kHz) do EHF (30–300 GHz) <a class="cyt" href="#zr-v431"></a>. Im niższa częstotliwość, tym lepiej fala omija przeszkody:
+      fale długie i średnie biegną wzdłuż powierzchni Ziemi, krótkie (HF) odbijają się od jonosfery i sięgają daleko,
+      a od VHF w górę propagacja jest zbliżona do widoczności optycznej. Z drugiej strony szerokość dostępnego pasma, a więc przepływność, rośnie z częstotliwością.
+      Równanie Friisa pokazuje cenę: przy antenach o stałym zysku tłumienie rośnie z kwadratem częstotliwości, a w pasmach milimetrowych dochodzą absorpcja atmosferyczna i zasłanianie przez przeszkody
+      <a class="cyt" href="#zr-rappaport"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg class="szeroki" id="os-widma" viewBox="0 0 640 330" width="640" role="img" aria-label="Oś częstotliwości w skali logarytmicznej z pasmami ITU od VLF do EHF oraz zaznaczonymi systemami: ISM 433 MHz, komórkowe, ISM 2,4 GHz, 5G n78, ISM 5,8 GHz, 5G FR2"></svg></div>
+      <figcaption>Pasma ITU i przykładowe systemy w skali logarytmicznej. Granice pasm wg ITU-R V.431-9 <a class="cyt" href="#zr-v431"></a>,
+        zakresy ISM wg ITU-R SM.1896 <a class="cyt" href="#zr-sm1896"></a>, pasma 5G wg 3GPP <a class="cyt" href="#zr-3gpp"></a>.</figcaption>
+    </figure>
+
+    <h3>Pasma nielicencjonowane i licencjonowane</h3>
+    <p>Pasma ISM (przemysłowo-naukowo-medyczne) wyznaczono dla urządzeń niebędących systemami łączności, ale w praktyce używa się ich do transmisji
+      bez indywidualnej licencji, akceptując zakłócenia od innych użytkowników.
+      Według ITU-R są to m.in. 2400–2500 MHz, 5725–5875 MHz i 24,00–24,25 GHz, a w Regionie 1 ITU (obejmującym m.in. Europę) także 433,05–434,79 MHz <a class="cyt" href="#zr-sm1896"></a>.
+      Z pasma 2,4 GHz i z pasm 5 GHz korzysta Wi-Fi <a class="cyt" href="#zr-80211"></a>. Dla urządzeń małego zasięgu (SRD) wskazuje się też 862–875 MHz, z różną dostępnością w poszczególnych krajach <a class="cyt" href="#zr-sm1896"></a>.</p>
+    <p>Sieci komórkowe pracują w pasmach licencjonowanych, przydzielanych operatorom. Specyfikacja 3GPP dla 5G NR dzieli je na dwa zakresy:
+      FR1 od 410 do 7125 MHz oraz FR2 od 24 250 do 52 600 MHz <a class="cyt" href="#zr-3gpp"></a>.
+      FR2 zaczyna się więc jeszcze w paśmie SHF, choć potocznie nazywa się je falami milimetrowymi.</p>
+
+    <figure class="tabela">
+      <figcaption>Wybrane pasma komórkowe 3GPP (zakresy nadawania stacji bazowej, FDD, o ile nie podano inaczej) <a class="cyt" href="#zr-3gpp"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Pasmo NR</th><th>Zakres [MHz]</th><th>Dupleks</th></tr></thead>
+          <tbody>
+            <tr><td>n28 (≈700 MHz)</td><td>758–803</td><td>FDD</td></tr>
+            <tr><td>n20 (≈800 MHz)</td><td>791–821</td><td>FDD</td></tr>
+            <tr><td>n8 (≈900 MHz)</td><td>925–960</td><td>FDD</td></tr>
+            <tr><td>n3 (≈1800 MHz)</td><td>1805–1880</td><td>FDD</td></tr>
+            <tr><td>n1 (≈2100 MHz)</td><td>2110–2170</td><td>FDD</td></tr>
+            <tr><td>n7 (≈2600 MHz)</td><td>2620–2690</td><td>FDD</td></tr>
+            <tr><td>n78 (≈3,5 GHz)</td><td>3300–3800</td><td>TDD</td></tr>
+            <tr><td>n258 (FR2)</td><td>24 250–27 500</td><td>TDD</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Regulacje</h3>
+    <p>Podział widma między usługi ustala Regulamin Radiokomunikacyjny ITU, a w Polsce jego postanowienia wdraża Krajowa Tablica Przeznaczeń Częstotliwości.
+      Obowiązuje rozporządzenie Rady Ministrów z 5 listopada 2026 r., zastępujące tablicę z 2013 r. <a class="cyt" href="#zr-ktpcz"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Rodzaje modulacji analogowych i cyfrowych.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Modulacje"><span class="litera">c.</span> Rodzaje modulacji analogowych i cyfrowych.</h2>
+
+    <h3>Po co modulacja</h3>
+    <p>Modulacja zmienia amplitudę, częstotliwość lub fazę fali nośnej zgodnie z przesyłaną informacją, dzięki czemu wiele systemów pracuje jednocześnie na różnych nośnych
+      <a class="cyt" href="#zr-rappaport"></a>.</p>
+
+    <h3>Modulacje analogowe</h3>
+    <p>W <strong>AM</strong> informacja zmienia amplitudę nośnej. Widmo zawiera nośną i dwie wstęgi boczne, więc zajmuje pasmo dwa razy szersze od sygnału informacyjnego.
+      Odmiany DSB-SC i SSB usuwają nośną lub jedną wstęgę, oszczędzając moc i pasmo. W <strong>FM</strong> informacja zmienia chwilową częstotliwość,
+      a w <strong>PM</strong> fazę nośnej. Obie są modulacjami kątowymi, odpornymi na zakłócenia amplitudowe, bo odbiornik ignoruje zmiany obwiedni.
+      Ceną jest szersze pasmo. Dla FM przybliża je reguła Carsona, gdzie \(\Delta f\) to dewiacja częstotliwości, a \(f_m\) najwyższa częstotliwość sygnału modulującego
+      <a class="cyt" href="#zr-rappaport"></a>:</p>
+    <div class="wzor">$$ B \approx 2\,(\Delta f + f_m). $$</div>
+
+    <h3>Modulacje cyfrowe</h3>
+    <p>Przy przekazie cyfrowym nośną kluczuje się ciągiem bitów. <strong>ASK</strong> zmienia amplitudę, w skrajnym wariancie OOK nośna jest włączana i wyłączana.
+      <strong>FSK</strong> przełącza częstotliwość, <strong>PSK</strong> fazę. W BPSK są dwie fazy (0° i 180°), w QPSK cztery, kodujące po dwa bity.
+      <strong>QAM</strong> łączy zmianę amplitudy i fazy, więc 16-QAM przenosi 4 bity na symbol, a 64-QAM 6 bitów. Ogólnie \(M\) stanów daje \(\log_2 M\) bitów na symbol
+      <a class="cyt" href="#zr-goldsmith"></a>. Odmianami FSK o stałej obwiedni są MSK i GMSK, czyli MSK z filtrem gaussowskim. Stała obwiednia pozwala użyć wzmacniacza mocy blisko nasycenia,
+      dlatego GMSK wybrano w systemie GSM <a class="cyt" href="#zr-rappaport"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="wykres wysoki"><canvas id="w-mod" role="img" aria-label="Przebiegi czasowe: u góry sygnał informacyjny, na dole sygnał zmodulowany wybranym rodzajem modulacji"></canvas></div>
+      <p class="sterowanie nie-drukuj" data-nie-licz id="przyciski-mod" role="group" aria-label="Rodzaj modulacji">
+        <button type="button" class="przycisk" data-mod="am" aria-pressed="true">AM</button>
+        <button type="button" class="przycisk" data-mod="fm" aria-pressed="false">FM</button>
+        <button type="button" class="przycisk" data-mod="ask" aria-pressed="false">ASK (OOK)</button>
+        <button type="button" class="przycisk" data-mod="fsk" aria-pressed="false">FSK</button>
+        <button type="button" class="przycisk" data-mod="psk" aria-pressed="false">BPSK</button>
+      </p>
+      <p class="opis-dyn" id="opis-mod" data-nie-licz aria-live="polite"></p>
+      <figcaption>Przebiegi w dziedzinie czasu dla sygnału informacyjnego i wybranej modulacji. Skala czasu i częstotliwości nośnej jest umowna i dobrana dla czytelności:
+        w rzeczywistych systemach nośna ma wielokrotnie więcej okresów na bit <a class="cyt" href="#zr-goldsmith"></a>.</figcaption>
+    </figure>
+
+    <h3>Konstelacje, szum i kompromis szybkość–niezawodność</h3>
+    <p>Stany modulacji cyfrowej rysuje się jako punkty na płaszczyźnie zespolonej (składowe I i Q), czyli diagram konstelacji. Szum przesuwa odebrane punkty,
+      a błąd powstaje, gdy punkt przekroczy granicę decyzji. Im gęściej upakowane punkty, tym mniejszy margines. Dla BPSK i QPSK prawdopodobieństwo błędu bitu wynosi
+      \(P_b = Q\!\left(\sqrt{2E_b/N_0}\right)\), gdzie \(E_b/N_0\) to stosunek energii bitu do gęstości mocy szumu <a class="cyt" href="#zr-proakis"></a>.
+      16-QAM i 64-QAM mieszczą więcej bitów w tym samym paśmie, ale do tej samej stopy błędów wymagają większego \(E_b/N_0\).</p>
+
+    <figure class="rysunek">
+      <div class="wykres kwadrat"><canvas id="w-konst" role="img" aria-label="Diagram konstelacji z punktami idealnymi i odebranymi z szumem"></canvas></div>
+      <p class="sterowanie nie-drukuj" data-nie-licz id="przyciski-konst" role="group" aria-label="Rodzaj konstelacji">
+        <button type="button" class="przycisk" data-k="bpsk" aria-pressed="false">BPSK</button>
+        <button type="button" class="przycisk" data-k="qpsk" aria-pressed="false">QPSK</button>
+        <button type="button" class="przycisk" data-k="qam16" aria-pressed="true">16-QAM</button>
+        <label for="suwak-snr">Stosunek \(E_s/N_0\): <strong id="wart-snr">14</strong> dB</label>
+        <input type="range" id="suwak-snr" min="0" max="30" step="1" value="14">
+      </p>
+      <figcaption>Poglądowa symulacja: 800 losowych symboli z szumem gaussowskim, średnia energia symbolu \(E_s = 1\). Suwak zmienia \(E_s/N_0\) (energia symbolu do gęstości mocy szumu).
+        To ilustracja, nie pomiar <a class="cyt" href="#zr-proakis"></a>.</figcaption>
+    </figure>
+
+    <figure class="rysunek">
+      <div class="wykres"><canvas id="w-ber" role="img" aria-label="Wykres prawdopodobieństwa błędu bitu w funkcji Eb/N0 dla BPSK i QPSK, 16-QAM i 64-QAM"></canvas></div>
+      <figcaption>Prawdopodobieństwo błędu bitu w kanale z szumem gaussowskim (AWGN) w funkcji \(E_b/N_0\). Krzywe wyliczone ze wzorów teoretycznych; dla QAM to przybliżenie przy kodowaniu Graya
+        i dużym \(E_b/N_0\) <a class="cyt" href="#zr-goldsmith"></a>, <a class="cyt" href="#zr-proakis"></a>.</figcaption>
+    </figure>
+
+    <p>Z wykresu wynika, że przejście z QPSK na 16-QAM podwaja przepływność w tym samym paśmie kosztem kilku decybeli mocy. Dlatego stosuje się modulację adaptacyjną:
+      przy dobrym sygnale wysokie rzędy QAM, przy słabym QPSK lub BPSK.
+      Przeciw wielodrogowości służy <strong>OFDM</strong>: szybki strumień dzieli się na wiele wolnych podnośnych z własną modulacją, a przedrostek cykliczny chroni przed echami. OFDM jest podstawą Wi-Fi <a class="cyt" href="#zr-80211"></a>, a jej wielodostępowa odmiana OFDMA występuje w LTE i 5G
+      <a class="cyt" href="#zr-goldsmith"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Typy anten radiowych.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Anteny"><span class="litera">d.</span> Typy anten radiowych.</h2>
+
+    <h3>Parametry anteny</h3>
+    <p>Antena przetwarza prąd w przewodzie na falę w przestrzeni i odwrotnie. Opisuje ją kilka parametrów <a class="cyt" href="#zr-balanis"></a>.
+      <strong>Charakterystyka promieniowania</strong> to rozkład natężenia pola w funkcji kierunku. <strong>Zysk</strong>, w dBi, mówi, ile razy w kierunku maksimum antena promieniuje więcej niż izotropowa, z uwzględnieniem strat. <strong>Polaryzacja</strong> to kierunek wektora pola, np. pionowa albo kołowa. <strong>Impedancja</strong> musi być dopasowana do toru,
+      co określa <strong>WFS</strong>, czyli współczynnik fali stojącej. <strong>Pasmo</strong> to zakres częstotliwości, w którym parametry mieszczą się w tolerancji.</p>
+
+    <h3>Rodzaje anten</h3>
+    <p><strong>Dipol półfalowy</strong> ma długość \(\lambda/2\), impedancję rzędu 73 Ω i zysk 2,15 dBi. Promieniuje równomiernie wokół osi <a class="cyt" href="#zr-balanis"></a>.
+      <strong>Monopol ćwierćfalowy</strong> nad płaszczyzną masy działa jak połowa dipola i jest powszechny w urządzeniach mobilnych <a class="cyt" href="#zr-balanis"></a>.
+      <strong>Antena Yagi–Uda</strong> to dipol z reflektorem i kilkoma direktorami. Elementy pasożytnicze skupiają energię w jednym kierunku, a zysk rośnie z liczbą direktorów.
+      <strong>Antena paraboliczna</strong> ogniskuje fale zwierciadłem w jedną wąską wiązkę. Jej zysk rośnie z kwadratem średnicy zwierciadła \(D\):</p>
+    <div class="wzor">$$ G \approx \eta \left( \frac{\pi D}{\lambda} \right)^{2}, $$</div>
+    <p>gdzie \(\eta\) to sprawność apertury. Takie anteny służą do radiolinii i łączności satelitarnej <a class="cyt" href="#zr-balanis"></a>.
+      Antena tubowa (horn) jest szerokopasmowa i często zasila zwierciadło, a helikalna promieniuje polaryzacją kołową.
+      <strong>Antena mikropaskowa</strong> (<i>patch</i>) to płaska metalizacja nad masą: tania, lekka i łatwa do wbudowania w płytkę, ale wąskopasmowa.</p>
+
+    <h3>Szyki, wiązka i MIMO</h3>
+    <p>Kilka anten zasilonych z odpowiednimi fazami tworzy szyk. Zmieniając fazy, można elektronicznie odchylać wiązkę (<i>beamforming</i>) bez ruchu mechanicznego.
+      Czynnik szyku liniowego o \(N\) elementach i odstępie \(d\) to \(\sin(N\psi/2)\,/\,(N \sin(\psi/2))\), gdzie \(\psi = (2\pi d/\lambda)\cos\theta\) <a class="cyt" href="#zr-balanis"></a>.
+      Więcej elementów oznacza węższą wiązkę, co pokazuje wykres poniżej. MIMO używa wielu anten po obu stronach łącza do kilku niezależnych strumieni w tym samym paśmie
+      albo do poprawy niezawodności <a class="cyt" href="#zr-goldsmith"></a>. Beamforming jest kluczowy w 5G, bo w pasmach milimetrowych duży zysk anteny kompensuje tłumienie.</p>
+
+    <figure class="rysunek">
+      <div class="biegunowy"><svg id="pol-svg" viewBox="0 0 300 300" role="img" aria-label="Wykres biegunowy charakterystyki promieniowania wybranej anteny w skali decybelowej"></svg></div>
+      <p class="sterowanie nie-drukuj" data-nie-licz id="przyciski-ant" role="group" aria-label="Rodzaj anteny">
+        <button type="button" class="przycisk" data-ant="dipol" aria-pressed="true">Dipol półfalowy</button>
+        <button type="button" class="przycisk" data-ant="szyk" aria-pressed="false">Szyk liniowy</button>
+        <button type="button" class="przycisk" data-ant="apertura" aria-pressed="false">Apertura kołowa (parabola)</button>
+      </p>
+      <p class="sterowanie nie-drukuj" data-nie-licz id="sterowanie-par">
+        <label for="suwak-par"><span id="etykieta-par">Liczba elementów N:</span> <strong id="wart-par">4</strong></label>
+        <input type="range" id="suwak-par" min="2" max="12" step="1" value="4">
+      </p>
+      <p class="opis-dyn" id="opis-ant" data-nie-licz aria-live="polite"></p>
+      <figcaption>Idealne charakterystyki promieniowania w skali decybelowej (znormalizowane do maksimum, dolna granica −30 dB). Dipol: wzór analityczny; szyk: izotropowe elementy w odstępie \(\lambda/2\) zasilone w fazie;
+        apertura: równomiernie oświetlone koło, model dla zwierciadła bez promieniowania wstecznego <a class="cyt" href="#zr-balanis"></a>.</figcaption>
+    </figure>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-rappaport" data-rodzaj="podręcznik">T. S. Rappaport, <i>Wireless Communications: Principles and Practice</i>, 2nd ed.
+        Upper Saddle River, NJ, USA: Prentice Hall PTR, 2002, ISBN 0-13-042232-0.</li>
+      <li id="zr-80211" data-rodzaj="norma"><i>IEEE Standard for Information Technology—Telecommunications and Information Exchange between Systems—Local and Metropolitan Area Networks—Specific Requirements—Part 11: Wireless LAN Medium Access Control (MAC) and Physical Layer (PHY) Specifications</i>,
+        IEEE Std 802.11-2020 (Revision of IEEE Std 802.11-2016), 2021. Norma zastąpiona przez IEEE Std 802.11-2024.</li>
+      <li id="zr-802154" data-rodzaj="norma"><i>IEEE Standard for Low-Rate Wireless Networks</i>, IEEE Std 802.15.4-2020 (Revision of IEEE Std 802.15.4-2015), 2020.</li>
+      <li id="zr-lora" data-rodzaj="dokumentacja">LoRa Alliance, „What is LoRaWAN®?” (opis architektury sieci LoRaWAN). [Online]. Available: <a href="https://lora-alliance.org/about-lorawan">https://lora-alliance.org/about-lorawan</a> (dostęp: 17.12.2026).</li>
+      <li id="zr-v431" data-rodzaj="norma"><i>Nomenclature of the frequency and wavelength bands used in telecommunications</i>, Recommendation ITU-R V.431-9, Oct. 2025.
+        [Online]. Available: <a href="https://www.itu.int/rec/R-REC-V.431">https://www.itu.int/rec/R-REC-V.431</a></li>
+      <li id="zr-sm1896" data-rodzaj="norma"><i>Frequency ranges for global or regional harmonization of short-range devices</i>, Recommendation ITU-R SM.1896-2, Aug. 2026.
+        [Online]. Available: <a href="https://www.itu.int/rec/R-REC-SM.1896">https://www.itu.int/rec/R-REC-SM.1896</a></li>
+      <li id="zr-3gpp" data-rodzaj="norma">3GPP, <i>NR; Base Station (BS) radio transmission and reception</i>, 3GPP TS 38.104, V19.6.0 (Release 19), Sep. 2026, tabele 5.1-1 i 5.2-1, 5.2-2.
+        [Online]. Available: <a href="https://www.3gpp.org/ftp/Specs/archive/38_series/38.104/">https://www.3gpp.org/ftp/Specs/archive/38_series/38.104/</a></li>
+      <li id="zr-ktpcz" data-rodzaj="norma">Rozporządzenie Rady Ministrów z dnia 5 listopada 2026 r. w sprawie Krajowej Tablicy Przeznaczeń Częstotliwości, Dz. U. 2026 poz. 1482.
+        [Online]. Available: <a href="https://eli.gov.pl/eli/DU/2026/1482">https://eli.gov.pl/eli/DU/2026/1482</a></li>
+      <li id="zr-goldsmith" data-rodzaj="podręcznik">A. Goldsmith, <i>Wireless Communications</i>. Cambridge, UK: Cambridge University Press, 2005, ISBN 978-0-521-83716-3.</li>
+      <li id="zr-proakis" data-rodzaj="podręcznik">J. G. Proakis and M. Salehi, <i>Digital Communications</i>, 5th ed. Boston, MA, USA: McGraw-Hill, 2008, ISBN 978-0-07-295716-7.</li>
+      <li id="zr-balanis" data-rodzaj="podręcznik">C. A. Balanis, <i>Antenna Theory: Analysis and Design</i>, 4th ed. Hoboken, NJ, USA: Wiley, 2016, ISBN 978-1-118-64206-1.</li>
     </ol>
   </section>
 </article>
@@ -68,7 +336,308 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  function svgEl(nazwa, atrybuty, rodzic, tekst) {
+    var e = document.createElementNS(NS, nazwa);
+    for (var k in atrybuty) e.setAttribute(k, atrybuty[k]);
+    if (tekst != null) e.textContent = tekst;
+    if (rodzic) rodzic.appendChild(e);
+    return e;
+  }
+  function przelaczPrzyciski(kontener, atr, wartosc) {
+    var b = kontener.querySelectorAll("button");
+    for (var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", b[i].getAttribute(atr) === wartosc ? "true" : "false");
+  }
+
+  /* ---------- a) komórki sześciokątne z 3 grupami częstotliwości ---------- */
+  (function () {
+    var g = document.getElementById("siatka-hex");
+    if (!g) return;
+    var R = 26, cx0 = 470, cy0 = 280;
+    var kolory = ["var(--wykres-1)", "var(--wykres-2)", "var(--wykres-3)"];
+    // współrzędne osiowe (q, r); grupa = (q - r) mod 3 daje klaster 3 (i = 1, j = 1)
+    for (var q = -3; q <= 3; q++) {
+      for (var r = -2; r <= 2; r++) {
+        var x = cx0 + R * Math.sqrt(3) * (q + r / 2);
+        var y = cy0 + R * 1.5 * r;
+        if (x < 340 || x > 600 || y < 225 || y > 345) continue;
+        var pkt = [];
+        for (var k = 0; k < 6; k++) {
+          var kat = Math.PI / 180 * (60 * k - 30);
+          pkt.push((x + R * Math.cos(kat)).toFixed(1) + "," + (y + R * Math.sin(kat)).toFixed(1));
+        }
+        var grupa = ((q - r) % 3 + 3) % 3;
+        svgEl("polygon", { points: pkt.join(" "), fill: kolory[grupa], "fill-opacity": "0.35", stroke: kolory[grupa], "stroke-width": "1.5" }, g);
+        svgEl("text", { x: x.toFixed(1), y: (y + 4).toFixed(1), "text-anchor": "middle", "font-size": "11", "class": "s-tekst" }, g, "f" + (grupa + 1));
+      }
+    }
+  })();
+
+  /* ---------- b) oś widma w skali logarytmicznej ---------- */
+  (function () {
+    var svg = document.getElementById("os-widma");
+    if (!svg) return;
+    var x0 = 20, dek = 75, lmin = Math.log10(3e3);
+    function X(f) { return x0 + (Math.log10(f) - lmin) * dek; }
+    var nazwy = ["VLF", "LF", "MF", "HF", "VHF", "UHF", "SHF", "EHF"];
+    var etyk = ["3 kHz", "30 kHz", "300 kHz", "3 MHz", "30 MHz", "300 MHz", "3 GHz", "30 GHz", "300 GHz"];
+    for (var i = 0; i < 8; i++) {
+      svgEl("rect", { "class": "s-pasmo", x: x0 + i * dek, y: 24, width: dek, height: 30, "fill-opacity": i % 2 ? "0.55" : "1" }, svg);
+      svgEl("text", { "class": "s-tekst", x: x0 + i * dek + dek / 2, y: 44, "text-anchor": "middle", "font-size": "13", "font-weight": "600" }, svg, nazwy[i]);
+    }
+    for (var j = 0; j <= 8; j++) {
+      svgEl("line", { "class": "s-linia", x1: x0 + j * dek, x2: x0 + j * dek, y1: 20, y2: 60, "stroke-width": "1" }, svg);
+      svgEl("text", { "class": "s-slaby", x: x0 + j * dek, y: 76, "text-anchor": j === 0 ? "start" : j === 8 ? "end" : "middle", "font-size": "11" }, svg, etyk[j]);
+    }
+    svgEl("text", { "class": "s-slaby", x: 320, y: 14, "text-anchor": "middle", "font-size": "11" }, svg, "pasma ITU (skala logarytmiczna, jedna dekada na pasmo)");
+    var uklady = [
+      ["ISM 433 MHz (Region 1)", 433.05e6, 434.79e6, "s-bar-1"],
+      ["SRD 862–875 MHz", 862e6, 875e6, "s-bar-1"],
+      ["komórkowe 703–2690 MHz (n28 … n7)", 703e6, 2690e6, "s-bar-2"],
+      ["ISM 2,4 GHz (Wi-Fi)", 2400e6, 2500e6, "s-bar-1"],
+      ["5G NR n78: 3,3–3,8 GHz", 3300e6, 3800e6, "s-bar-2"],
+      ["ISM 5,8 GHz", 5725e6, 5875e6, "s-bar-1"],
+      ["ISM 24 GHz", 24e9, 24.25e9, "s-bar-1"],
+      ["5G NR FR2: 24,25–52,6 GHz", 24.25e9, 52.6e9, "s-bar-2"]
+    ];
+    var y = 100;
+    uklady.forEach(function (u) {
+      var xa = X(u[1]), xb = X(u[2]), szer = Math.max(xb - xa, 3);
+      svgEl("rect", { "class": u[3], x: xa.toFixed(1), y: y, width: szer.toFixed(1), height: 14, rx: 2 }, svg);
+      var po_prawej = xb < 380;
+      svgEl("text", { "class": "s-tekst", x: (po_prawej ? xb + 6 : xa - 6).toFixed(1), y: y + 11, "text-anchor": po_prawej ? "start" : "end", "font-size": "12" }, svg, u[0]);
+      y += 26;
+    });
+    svgEl("rect", { "class": "s-bar-1", x: 20, y: 310, width: 14, height: 10, rx: 2 }, svg);
+    svgEl("text", { "class": "s-slaby", x: 40, y: 319, "font-size": "11" }, svg, "pasma nielicencjonowane (ISM, SRD)");
+    svgEl("rect", { "class": "s-bar-2", x: 260, y: 310, width: 14, height: 10, rx: 2 }, svg);
+    svgEl("text", { "class": "s-slaby", x: 280, y: 319, "font-size": "11" }, svg, "pasma licencjonowane (sieci komórkowe)");
+  })();
+
+  /* ---------- c) przebiegi modulacji ---------- */
+  var BITY = [1, 0, 1, 1, 0, 0, 1, 0], CZAS = BITY.length, PROBKI = 1600;
+  var OPISY_MOD = {
+    am: "AM: amplituda nośnej podąża za sygnałem informacyjnym (sinusoida). Obwiednia odtwarza informację, częstotliwość nośnej jest stała.",
+    fm: "FM: amplituda jest stała, a chwilowa częstotliwość nośnej zmienia się zgodnie z sygnałem informacyjnym (nośna „zagęszcza się” i „rzednie”).",
+    ask: "ASK w wariancie OOK: bit 1 to nośna, bit 0 to jej brak. Najprostsza, ale najbardziej podatna na zakłócenia amplitudowe.",
+    fsk: "FSK: bit 1 i bit 0 to dwie różne częstotliwości nośnej, amplituda jest stała.",
+    psk: "BPSK: bit 1 i bit 0 to nośna o fazach różniących się o 180°, więc przy zmianie bitu fala się odwraca. Amplituda i częstotliwość są stałe."
+  };
+  function bit(t) { return BITY[Math.min(CZAS - 1, Math.max(0, Math.floor(t)))]; }
+  function przebiegi(rodzaj) {
+    var inf = [], mod = [];
+    var fc = 6, fm = 0.5, dew = 2, dwa = 2 * Math.PI;
+    for (var i = 0; i <= PROBKI; i++) {
+      var t = CZAS * i / PROBKI, m, s;
+      if (rodzaj === "am") { m = Math.sin(dwa * fm * t); s = (1 + 0.6 * m) * Math.cos(dwa * fc * t); inf.push({ x: t, y: 3.4 + m }); }
+      else if (rodzaj === "fm") { m = Math.sin(dwa * fm * t); s = Math.cos(dwa * fc * t + (dew / fm) * (1 - Math.cos(dwa * fm * t))); inf.push({ x: t, y: 3.4 + m }); }
+      else {
+        var b = bit(t); inf.push({ x: t, y: 3.0 + 0.9 * b + (b ? 0 : -0.0) });
+        if (rodzaj === "ask") s = b * Math.cos(dwa * fc * t);
+        else if (rodzaj === "fsk") s = Math.cos(dwa * (b ? 3 : 6) * t);
+        else s = (b ? 1 : -1) * Math.cos(dwa * fc * t);
+      }
+      mod.push({ x: t, y: 0.9 * s });
+    }
+    return { inf: inf, mod: mod };
+  }
+  var rodzajMod = "am";
+  var wMod = Obrona.wykres("w-mod", function (k) {
+    var p = przebiegi(rodzajMod);
+    return {
+      type: "scatter",
+      data: { datasets: [
+        { type: "line", label: "sygnał informacyjny", data: p.inf, borderColor: k.seria[1], borderWidth: 2, pointRadius: 0, tension: 0 },
+        { type: "line", label: "sygnał zmodulowany", data: p.mod, borderColor: k.seria[0], borderWidth: 1.4, pointRadius: 0, tension: 0 }
+      ] },
+      options: {
+        parsing: false, animation: false,
+        plugins: { legend: { position: "bottom" }, tooltip: { enabled: false } },
+        scales: {
+          x: { type: "linear", min: 0, max: CZAS, ticks: { stepSize: 1 }, title: { display: true, text: "czas (jednostki umowne, 1 = czas trwania bitu)" } },
+          y: { min: -1.3, max: 4.6, display: false }
+        }
+      }
+    };
+  });
+  function ustawMod(r) {
+    rodzajMod = r;
+    var p = przebiegi(r);
+    var c = Chart.getChart("w-mod");
+    c.data.datasets[0].data = p.inf; c.data.datasets[1].data = p.mod;
+    c.update("none");
+    document.getElementById("opis-mod").textContent = OPISY_MOD[r] + (r === "am" || r === "fm" ? "" : " Ciąg bitów: 1 0 1 1 0 0 1 0.");
+    przelaczPrzyciski(document.getElementById("przyciski-mod"), "data-mod", r);
+  }
+  document.getElementById("przyciski-mod").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-mod]"); if (b) ustawMod(b.getAttribute("data-mod"));
+  });
+  ustawMod("am");
+
+  /* ---------- c) konstelacje z szumem (ziarno stałe: wynik powtarzalny) ---------- */
+  function ziarno(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var los = ziarno(20260505), NSYM = 800, szum = [], idx = [];
+  for (var n = 0; n < NSYM; n++) {
+    var u1 = los() || 1e-9, u2 = los(), r0 = Math.sqrt(-2 * Math.log(u1));
+    szum.push([r0 * Math.cos(2 * Math.PI * u2), r0 * Math.sin(2 * Math.PI * u2)]);
+    idx.push(los());
+  }
+  function konstelacja(rodzaj) {
+    if (rodzaj === "bpsk") return [[1, 0], [-1, 0]];
+    if (rodzaj === "qpsk") { var a = Math.SQRT1_2; return [[a, a], [-a, a], [-a, -a], [a, -a]]; }
+    var p = [], l = [-3, -1, 1, 3], s = Math.sqrt(10);
+    l.forEach(function (i) { l.forEach(function (q) { p.push([i / s, q / s]); }); });
+    return p;
+  }
+  var rodzajK = "qam16";
+  function punktySzumu(rodzaj, snrDb) {
+    var kon = konstelacja(rodzaj), sigma = Math.sqrt(1 / (2 * Math.pow(10, snrDb / 10))), wynik = [];
+    for (var i = 0; i < NSYM; i++) {
+      var s = kon[Math.floor(idx[i] * kon.length)];
+      wynik.push({ x: s[0] + sigma * szum[i][0], y: s[1] + sigma * szum[i][1] });
+    }
+    return wynik;
+  }
+  function punktyIdealne(rodzaj) { return konstelacja(rodzaj).map(function (p) { return { x: p[0], y: p[1] }; }); }
+  var suwakSnr = document.getElementById("suwak-snr");
+  Obrona.wykres("w-konst", function (k) {
+    return {
+      type: "scatter",
+      data: { datasets: [
+        { label: "odebrane symbole", data: punktySzumu(rodzajK, +suwakSnr.value), backgroundColor: k.przezroczysty(k.seria[0], 0.45), borderColor: "transparent", pointRadius: 2.5 },
+        { label: "punkty idealne", data: punktyIdealne(rodzajK), backgroundColor: "transparent", borderColor: k.seria[1], borderWidth: 2.5, pointRadius: 7, pointStyle: "crossRot" }
+      ] },
+      options: {
+        parsing: false, animation: false, maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom" }, tooltip: { enabled: false } },
+        scales: {
+          x: { type: "linear", min: -1.5, max: 1.5, title: { display: true, text: "składowa I" }, ticks: { stepSize: 0.5, callback: function (v) { return v.toLocaleString("pl-PL"); } } },
+          y: { type: "linear", min: -1.5, max: 1.5, title: { display: true, text: "składowa Q" }, ticks: { stepSize: 0.5, callback: function (v) { return v.toLocaleString("pl-PL"); } } }
+        }
+      }
+    };
+  });
+  function odswiezKonst() {
+    var c = Chart.getChart("w-konst");
+    c.data.datasets[0].data = punktySzumu(rodzajK, +suwakSnr.value);
+    c.data.datasets[1].data = punktyIdealne(rodzajK);
+    c.update("none");
+    document.getElementById("wart-snr").textContent = suwakSnr.value;
+    przelaczPrzyciski(document.getElementById("przyciski-konst"), "data-k", rodzajK);
+  }
+  suwakSnr.addEventListener("input", odswiezKonst);
+  document.getElementById("przyciski-konst").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-k]"); if (b) { rodzajK = b.getAttribute("data-k"); odswiezKonst(); }
+  });
+  odswiezKonst();
+
+  /* ---------- c) BER teoretyczny ---------- */
+  function erfc(x) {
+    var z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+    var r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 +
+      t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? r : 2 - r;
+  }
+  function Q(x) { return 0.5 * erfc(x / Math.SQRT2); }
+  function berQam(M, ebn0) {
+    var k = Math.log2(M);
+    return (4 / k) * (1 - 1 / Math.sqrt(M)) * Q(Math.sqrt(3 * k / (M - 1) * ebn0));
+  }
+  Obrona.wykres("w-ber", function (k) {
+    var bpsk = [], q16 = [], q64 = [];
+    for (var db = 0; db <= 20; db += 0.5) {
+      var e = Math.pow(10, db / 10);
+      bpsk.push({ x: db, y: Math.max(Q(Math.sqrt(2 * e)), 1e-12) });
+      q16.push({ x: db, y: Math.max(berQam(16, e), 1e-12) });
+      q64.push({ x: db, y: Math.max(berQam(64, e), 1e-12) });
+    }
+    function seria(nazwa, dane, kol) { return { type: "line", label: nazwa, data: dane, borderColor: kol, borderWidth: 2, pointRadius: 0, tension: 0.2 }; }
+    return {
+      type: "scatter",
+      data: { datasets: [ seria("BPSK / QPSK", bpsk, k.seria[0]), seria("16-QAM", q16, k.seria[1]), seria("64-QAM", q64, k.seria[2]) ] },
+      options: {
+        parsing: false, animation: false,
+        plugins: { legend: { position: "bottom" }, tooltip: { enabled: false } },
+        scales: {
+          x: { type: "linear", min: 0, max: 20, title: { display: true, text: "Eb/N0 [dB]" } },
+          y: { type: "logarithmic", min: 1e-6, max: 1, title: { display: true, text: "BER" }, ticks: { callback: function (v) { var l = Math.log10(v); return Math.abs(l - Math.round(l)) < 1e-9 ? "10" + String(Math.round(l)).replace("-", "⁻").replace(/\d/g, function (d) { return "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]; }) : ""; } } }
+        }
+      }
+    };
+  });
+
+  /* ---------- d) wykres biegunowy anteny ---------- */
+  var PODPISY_ANT = {
+    dipol: { opis: "Dipol półfalowy w płaszczyźnie przechodzącej przez jego oś (pionową). Dwa szerokie listki w kierunkach prostopadłych do osi, zera wzdłuż osi. Wzór: E(θ) = cos(π/2·cosθ) / sinθ." },
+    szyk: { opis: "Szyk liniowy w płaszczyźnie osi szyku (pionowej), elementy w fazie. Maksimum w kierunkach prostopadłych do osi; im większe N, tym węższa wiązka i więcej listków bocznych." },
+    apertura: { opis: "Równomiernie oświetlona apertura kołowa; oś główna skierowana w górę. Im większa średnica w długościach fali, tym węższa wiązka. Tył pominięty (model idealny)." }
+  };
+  var rodzajA = "dipol";
+  function bessel1(x) { // J1(x) = (1/π) ∫0^π cos(τ − x sin τ) dτ, całkowanie metodą trapezów
+    var n = 240, s = 0;
+    for (var i = 0; i <= n; i++) { var tau = Math.PI * i / n; var w = (i === 0 || i === n) ? 0.5 : 1; s += w * Math.cos(tau - x * Math.sin(tau)); }
+    return s / n;
+  }
+  function pole(rodzaj, th, par) {
+    var s = Math.sin(th);
+    if (rodzaj === "dipol") return Math.abs(s) < 1e-6 ? 0 : Math.abs(Math.cos(Math.PI / 2 * Math.cos(th)) / s);
+    if (rodzaj === "szyk") {
+      var psi = Math.PI * Math.cos(th), den = par * Math.sin(psi / 2);
+      return Math.abs(den) < 1e-9 ? 1 : Math.abs(Math.sin(par * psi / 2) / den);
+    }
+    if (Math.cos(th) < 0) return 0;
+    var u = Math.PI * par * s;
+    return Math.abs(u) < 1e-6 ? 1 : Math.abs(2 * bessel1(u) / u);
+  }
+  function dB(e) { return Math.max(-30, 20 * Math.log10(Math.max(e, 1e-4))); }
+  function rysujAntene() {
+    var svg = document.getElementById("pol-svg"), par = +document.getElementById("suwak-par").value;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var cx = 150, cy = 150, R = 125;
+    [1, 2 / 3, 1 / 3].forEach(function (f, i) {
+      svgEl("circle", { "class": "s-linia", cx: cx, cy: cy, r: R * f, fill: "none", "stroke-width": "1" }, svg);
+      svgEl("text", { "class": "s-slaby", x: cx - 4, y: cy - R * f + 11, "text-anchor": "end", "font-size": "10" }, svg, ["0 dB", "−10 dB", "−20 dB"][i]);
+    });
+    svgEl("line", { "class": "s-os", x1: cx, y1: cy - R - 8, x2: cx, y2: cy + R + 8 }, svg);
+    svgEl("line", { "class": "s-os", x1: cx - R - 8, y1: cy, x2: cx + R + 8, y2: cy }, svg);
+    var krok = 0.5, wartosci = [], pts = [];
+    for (var a = 0; a < 360; a += krok) {
+      var d = dB(pole(rodzajA, a * Math.PI / 180, par));
+      wartosci.push(d);
+      var r = R * (1 + d / 30), rad = a * Math.PI / 180;
+      pts.push((cx + r * Math.sin(rad)).toFixed(1) + "," + (cy - r * Math.cos(rad)).toFixed(1));
+    }
+    svgEl("polygon", { "class": "s-wykres", points: pts.join(" ") }, svg);
+    // szerokość wiązki −3 dB wokół globalnego maksimum (przeszukiwanie cykliczne)
+    var n = wartosci.length, im = 0;
+    for (var i = 1; i < n; i++) if (wartosci[i] > wartosci[im] + 1e-9) im = i;
+    var l = 0, p = 0;
+    while (l < n && wartosci[(im - l - 1 + n) % n] >= wartosci[im] - 3) l++;
+    while (p < n && wartosci[(im + p + 1) % n] >= wartosci[im] - 3) p++;
+    var hpbw = (l + p + 1) * krok;
+        document.getElementById("opis-ant").textContent = PODPISY_ANT[rodzajA].opis + " Szerokość wiązki −3 dB (z wykresu): ≈ " + Math.round(hpbw) + "°.";
+    przelaczPrzyciski(document.getElementById("przyciski-ant"), "data-ant", rodzajA);
+    var ster = document.getElementById("sterowanie-par");
+    ster.style.display = rodzajA === "dipol" ? "none" : "";
+    document.getElementById("wart-par").textContent = par;
+  }
+  function ustawParametr() {
+    var s = document.getElementById("suwak-par"), et = document.getElementById("etykieta-par");
+    if (rodzajA === "szyk") { s.min = 2; s.max = 12; s.step = 1; if (+s.value < 2 || +s.value > 12) s.value = 4; et.textContent = "Liczba elementów N:"; }
+    else if (rodzajA === "apertura") { s.min = 2; s.max = 12; s.step = 1; et.textContent = "Średnica D/λ:"; }
+  }
+  document.getElementById("przyciski-ant").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-ant]"); if (!b) return;
+    rodzajA = b.getAttribute("data-ant");
+    var s = document.getElementById("suwak-par");
+    s.value = rodzajA === "szyk" ? 4 : 5;
+    ustawParametr(); rysujAntene();
+  });
+  document.getElementById("suwak-par").addEventListener("input", rysujAntene);
+  ustawParametr(); rysujAntene();
+})();
 </script>
 </body>
 </html>
