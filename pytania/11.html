@@ -20,7 +20,7 @@
   svg text.s-kod, svg .s-kod text { font-family: var(--font-kod); }
   /* Dwa panele sekwencji obok siebie; na wąskim ekranie jeden pod drugim. */
   .obok { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
-  .obok > div { flex: 1 1 22rem; min-width: 0; }
+  .obok > div { flex: 1 1 19rem; min-width: 0; }
   @media (max-width: 40rem) { .obok .svg-przewijany > svg { width: 100%; } }
 </style>
 </head>
@@ -75,7 +75,7 @@
       Przy tworzeniu podaje się trzy parametry: dziedzinę, czyli rodzinę adresów, typ gniazda i protokół. Rodziny to <code>AF_INET</code> dla IPv4,
       <code>AF_INET6</code> dla IPv6 i <code>AF_UNIX</code> dla komunikacji lokalnej w obrębie jednego komputera. Typy to między innymi <code>SOCK_STREAM</code>
       i <code>SOCK_DGRAM</code>. Protokół zero oznacza domyślny dla danej rodziny i typu
-      <a class="cyt" href="#zr-posix" data-str="socket(), &lt;sys/socket.h&gt;"></a>.</p>
+      <a class="cyt" href="#zr-posix" data-str="socket(), sys/socket.h"></a>.</p>
 
     <figure class="rysunek">
       <div class="svg-przewijany"><svg viewBox="0 0 640 340" width="640" role="img" aria-label="Schemat warstw: dwie aplikacje korzystają z gniazd, które są interfejsem do protokołów TCP i UDP w jądrze systemu, pod nimi warstwa IP i interfejs sieciowy">
@@ -274,7 +274,7 @@ stateDiagram-v2
       Dziś UDP służy też głosowi, wideo i grom w czasie rzeczywistym oraz protokołowi QUIC.</p>
 
     <figure class="tabela">
-      <figcaption>Porównanie gniazd TCP i UDP <a class="cyt" href="#zr-posix" data-str="socket()"></a>, <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 2.2, 3.1, 3.7, 3.8"></a>, <a class="cyt" href="#zr-rfc768"></a></figcaption>
+      <figcaption>Porównanie gniazd TCP i UDP <a class="cyt" href="#zr-posix" data-str="socket()"></a>, <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 2.2, 3.1, 3.7"></a>, <a class="cyt" href="#zr-rfc768"></a></figcaption>
       <div class="tabela-przewijana">
         <table>
           <thead><tr><th>Cecha</th><th>TCP</th><th>UDP</th></tr></thead>
@@ -460,7 +460,7 @@ stateDiagram-v2
 </svg></div>
       </div>
       <figcaption>Kolejność wywołań API gniazd dla TCP (po lewej) i UDP (po prawej). Czas płynie w dół, a strzałki to komunikaty w sieci
-        <a class="cyt" href="#zr-posix" data-str="socket(), bind(), listen(), accept(), connect()"></a>, <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.5, 3.6"></a>.</figcaption>
+        <a class="cyt" href="#zr-posix" data-str="opisy funkcji"></a>, <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.5, 3.6"></a>.</figcaption>
     </figure>
 
     <h3>UDP</h3>
@@ -470,7 +470,7 @@ stateDiagram-v2
       do którego trafiają datagramy i z którego się je przyjmuje <a class="cyt" href="#zr-posix" data-str="connect()"></a>.</p>
 
     <figure class="tabela">
-      <figcaption>Kolejność wywołań API gniazd <a class="cyt" href="#zr-posix" data-str="socket(), bind(), listen(), accept(), connect(), send(), sendto(), recvfrom()"></a></figcaption>
+      <figcaption>Kolejność wywołań API gniazd <a class="cyt" href="#zr-posix" data-str="opisy funkcji"></a></figcaption>
       <div class="tabela-przewijana">
         <table>
           <thead><tr><th>Krok</th><th>Serwer TCP</th><th>Klient TCP</th><th>Serwer UDP</th><th>Klient UDP</th></tr></thead>
