@@ -7,6 +7,50 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-strzalka.przerywana { stroke-dasharray: 5 4; }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-pusty { fill: var(--tlo-2); stroke: var(--tekst-3); stroke-dasharray: 4 3; }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-ok { fill: var(--ok); font-family: var(--font-ui); }
+  svg .s-blad { fill: var(--blad); font-family: var(--font-ui); }
+  svg .s-siatka { stroke: var(--linia); stroke-width: 1; opacity: .7; }
+  svg .s-termin { stroke: var(--blad); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  svg .s-strz-w { fill: var(--tekst-2); }
+  svg .s-pasek-tlo { fill: var(--tlo-2); stroke: var(--linia); }
+  svg .s-pasek { fill: var(--akcent); }
+  /* Zadania w wykresach: H / M / L oraz τ1 / τ2 / τ3 (kolory z motywu). */
+  svg .zad-h, svg .t1 { fill: var(--akcent); }
+  svg .zad-m, svg .t2 { fill: var(--ostrzezenie); }
+  svg .zad-l, svg .t3 { fill: var(--ok); }
+  svg .zad-czeka { fill: var(--tlo-2); stroke: var(--blad); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  svg .g-blok { stroke: var(--powierzchnia); stroke-width: .8; }
+  svg .g-wolne { fill: var(--tlo-2); }
+
+  /* Panel interaktywnego wykresu Gantta. */
+  .g-panel { text-align: left; border: 1px solid var(--linia); border-radius: var(--promien); background: var(--powierzchnia); padding: .9rem 1rem; margin-bottom: 1rem; }
+  .g-zadania { display: grid; grid-template-columns: 5.5rem 1fr 1fr; gap: .45rem .8rem; align-items: center; max-width: 30rem; font-family: var(--font-ui); font-size: .92rem; }
+  .g-zadania .g-nag { color: var(--tekst-2); font-size: .8rem; }
+  .g-zadania input { width: 100%; max-width: 6rem; font: inherit; padding: .3rem .45rem; color: var(--tekst); background: var(--tlo); border: 1px solid var(--linia); border-radius: 6px; }
+  .g-zadania .kolor { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .4rem; vertical-align: -.05rem; }
+  .g-zadania .k1 { background: var(--akcent); } .g-zadania .k2 { background: var(--ostrzezenie); } .g-zadania .k3 { background: var(--ok); }
+  .g-presety { display: flex; flex-wrap: wrap; gap: .4rem; margin: .9rem 0 .2rem; }
+  .g-wspolne { font-family: var(--font-ui); font-size: .92rem; margin: .8rem 0 .2rem; color: var(--tekst-2); }
+  .g-wyniki { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .8rem; margin-top: .8rem; }
+  .g-karta { border: 1px solid var(--linia); border-left-width: 4px; border-radius: 8px; padding: .55rem .8rem; font-family: var(--font-ui); font-size: .9rem; }
+  .g-karta.dobrze { border-left-color: var(--ok); }
+  .g-karta.zle { border-left-color: var(--blad); }
+  .g-karta .g-wynik { font-weight: 700; margin: .1rem 0 .3rem; }
+  .g-karta.dobrze .g-wynik { color: var(--ok); }
+  .g-karta.zle .g-wynik { color: var(--blad); }
+  .g-karta p { margin: .15rem 0; color: var(--tekst-2); font-size: .85rem; }
+  .g-podtytul { font-family: var(--font-ui); font-size: .92rem; font-weight: 600; margin: 1rem 0 .2rem; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="17">
 <main class="uklad">
@@ -25,29 +69,486 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>System wbudowany to wyspecjalizowany komputer wbudowany w urządzenie (ECU, AGD, router, PLC, IoT). Współpracuje z otoczeniem przez czujniki i elementy wykonawcze
+        i pracuje pod ograniczeniami czasu, energii, kosztu i pamięci. Szersze pojęcie to system cyber-fizyczny.</li>
+      <li>Spektrum oprogramowania: bare-metal (pętla główna + przerwania) → RTOS (FreeRTOS, Zephyr, VxWorks, QNX) → wbudowany Linux (Yocto, Buildroot).
+        Rośnie funkcjonalność i zapotrzebowanie na zasoby, a maleje łatwość gwarancji czasowych.</li>
+      <li>Specyfika: mały rozmiar, konfiguracja w czasie kompilacji, MPU zamiast MMU, alokacja statyczna, start z Flash, brak lub prosty system plików,
+        aktualizacje OTA, długi cykl życia, certyfikacja (IEC 61508, ISO 26262, DO-178C).</li>
+      <li>RTOS: poprawność = wynik + termin. Terminy twarde, solidne i miękkie. Liczy się przewidywalność, nie szybkość: WCET, latencja przerwania, jitter.</li>
+      <li>Planowanie wywłaszczające ze stałymi priorytetami, round-robin dla równych. RMS: krótszy okres = wyższy priorytet, warunek dostateczny \(U \le n(2^{1/n}-1)\), czyli ≈ 69,3 % dla dużego \(n\).
+        EDF: najbliższy termin, \(U \le 1\).</li>
+      <li>Mechanizmy: zadania (Running, Ready, Blocked, Suspended), kolejki, semafory, muteksy, grupy zdarzeń, timery programowe. Przerwanie tylko sygnalizuje, pracę robi zadanie.</li>
+      <li>Inwersja priorytetów: M wywłaszcza L, który trzyma muteks potrzebny H (Mars Pathfinder, 1997). Dziedziczenie priorytetu ogranicza blokadę H, a pułap priorytetu (Sha i in.) dodatkowo zapobiega zakleszczeniom.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Co to są systemy zagnieżdżone?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Systemy zagnieżdżone"><span class="litera">a.</span> Co to są systemy zagnieżdżone?</h2>
+
+    <h3>Definicja</h3>
+    <p>System zagnieżdżony, czyli wbudowany (<i>embedded system</i>), to system komputerowy będący częścią większego urządzenia lub instalacji.
+      Realizuje ściśle określone funkcje, a użytkownik zwykle nie traktuje go jak komputera: nie instaluje programów i nie widzi systemu operacyjnego
+      <a class="cyt" href="#zr-marwedel" data-str="rozdz. 1"></a>. Komputer w pralce steruje pralką i niczym więcej.</p>
+    <div class="ramka definicja">
+      <p><strong>System wbudowany</strong>: wyspecjalizowany system komputerowy zintegrowany z urządzeniem, które steruje lub nadzoruje.
+        Z otoczeniem komunikuje się przez czujniki i elementy wykonawcze, a pracuje pod ograniczeniami czasu, energii, kosztu i pamięci.</p>
+    </div>
+    <p>Typowa praca to pętla sprzężenia zwrotnego z rysunku. Czujniki zamieniają wielkości fizyczne, np. temperaturę czy prąd, na sygnały elektryczne,
+      przetwornik zamienia je na liczby, a program wylicza reakcję. Wyjścia, np. sygnał PWM, sterują silnikiem, zaworem lub grzałką.
+      Tempo pętli narzuca fizyka obiektu, a nie procesor <a class="cyt" href="#zr-kopetz" data-str="rozdz. 1"></a>. Stąd wymagania czasowe, do których wrócimy w punkcie c.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 700 232" width="700" role="img" aria-label="Pętla sterowania w systemie wbudowanym: czujniki, przetwornik ADC, procesor z oprogramowaniem, wyjścia i elementy wykonawcze oddziałują na otoczenie fizyczne, które z kolei jest mierzone przez czujniki">
+        <defs>
+          <marker id="p17a-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+        </defs>
+        <g font-size="13" text-anchor="middle">
+          <rect class="s-pole" x="10" y="20" width="110" height="74" rx="8"/>
+          <text class="s-tekst" x="65" y="52" font-weight="600">Czujniki</text><text class="s-slaby" x="65" y="72" font-size="11">temperatura, prąd,</text><text class="s-slaby" x="65" y="85" font-size="11">położenie</text>
+          <rect class="s-pole" x="148" y="20" width="104" height="74" rx="8"/>
+          <text class="s-tekst" x="200" y="52" font-weight="600">Przetwornik</text><text class="s-slaby" x="200" y="72" font-size="11">ADC: sygnał →</text><text class="s-slaby" x="200" y="85" font-size="11">liczba</text>
+          <rect class="s-akcent" x="280" y="20" width="148" height="74" rx="8"/>
+          <text class="s-tekst" x="354" y="48" font-weight="600">System wbudowany</text><text class="s-slaby" x="354" y="68" font-size="11">procesor + oprogramowanie</text><text class="s-slaby" x="354" y="82" font-size="11">(często pod RTOS)</text>
+          <rect class="s-pole" x="456" y="20" width="108" height="74" rx="8"/>
+          <text class="s-tekst" x="510" y="52" font-weight="600">Wyjścia</text><text class="s-slaby" x="510" y="72" font-size="11">PWM, sterowniki</text><text class="s-slaby" x="510" y="85" font-size="11">mocy</text>
+          <rect class="s-pole" x="592" y="20" width="98" height="74" rx="8"/>
+          <text class="s-tekst" x="641" y="52" font-weight="600">Elementy</text><text class="s-tekst" x="641" y="68" font-weight="600">wykonawcze</text><text class="s-slaby" x="641" y="85" font-size="11">silnik, zawór</text>
+        </g>
+        <path class="s-strzalka" d="M120 57 H 146" marker-end="url(#p17a-grot)"/>
+        <path class="s-strzalka" d="M252 57 H 278" marker-end="url(#p17a-grot)"/>
+        <path class="s-strzalka" d="M428 57 H 454" marker-end="url(#p17a-grot)"/>
+        <path class="s-strzalka" d="M564 57 H 590" marker-end="url(#p17a-grot)"/>
+        <rect class="s-ramka" x="10" y="150" width="680" height="62" rx="8"/>
+        <text class="s-tekst" x="350" y="176" text-anchor="middle" font-size="14" font-weight="600">Otoczenie fizyczne (obiekt sterowany)</text>
+        <text class="s-slaby" x="350" y="196" text-anchor="middle" font-size="12">silnik, ogrzewane pomieszczenie, pojazd, pacjent</text>
+        <path class="s-strzalka akcent" d="M641 94 V 148" marker-end="url(#p17a-grot)"/>
+        <path class="s-strzalka akcent" d="M65 148 V 96" marker-end="url(#p17a-grot)"/>
+        <text class="s-slaby" x="631" y="126" text-anchor="end" font-size="11">oddziaływanie</text>
+        <text class="s-slaby" x="77" y="126" font-size="11">pomiar</text>
+      </svg></div>
+      <figcaption>Pętla sprzężenia zwrotnego w systemie wbudowanym: pomiar, obliczenia, sterowanie. Cały obwód musi działać w tempie wyznaczonym przez sterowany obiekt
+        <a class="cyt" href="#zr-kopetz" data-str="rozdz. 1"></a>.</figcaption>
+    </figure>
+
+    <h3>Przykłady</h3>
+    <p>Sterowniki ECU w samochodzie odpowiadają za wtrysk paliwa, ABS i poduszki powietrzne. W urządzeniach medycznych sterują pompą infuzyjną lub stymulatorem serca.
+      Komputer jest też w pralce, telewizorze, routerze, sterowniku przemysłowym PLC i w węźle IoT. Skala jest bardzo różna: od 8-bitowego mikrokontrolera
+      z kilkoma kilobajtami RAM, jak ATmega32 z <a href="04.html">pytania 4</a>, po wielordzeniowy procesor z pełnym Linuksem.</p>
+
+    <h3>Ograniczenia</h3>
+    <p>Projektant systemu wbudowanego rzadko ma nadmiar zasobów. Ogranicza go czas, bo reakcja musi zmieścić się w terminie, energia, bo urządzenie pracuje na baterii,
+      koszt, bo przy milionach sztuk liczy się każdy grosz, oraz pamięć i moc obliczeniowa. Dochodzi niezawodność:
+      błędu w sterowniku hamulców nie naprawi się restartem <a class="cyt" href="#zr-marwedel" data-str="rozdz. 1"></a>. Te cechy przenoszą się na system operacyjny.</p>
+
+    <h3>Systemy cyber-fizyczne</h3>
+    <p>Szerszym pojęciem jest system cyber-fizyczny (<i>cyber-physical system</i>, CPS), w którym obliczenia, komunikacja i procesy fizyczne są ściśle sprzężone.
+      System wbudowany to jego część obliczeniowa. CPS obejmuje też obiekt fizyczny i wiele połączonych urządzeń, np. autonomiczny pojazd albo inteligentną sieć energetyczną.
+      Gdy łączy je Internet, mówi się o Internecie rzeczy (IoT) <a class="cyt" href="#zr-marwedel" data-str="rozdz. 1"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Specyfika systemów operacyjnych w systemach zagnieżdżonych.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Specyfika systemów operacyjnych"><span class="litera">b.</span> Specyfika systemów operacyjnych w systemach zagnieżdżonych.</h2>
+
+    <h3>Czy system operacyjny jest potrzebny?</h3>
+    <p>Na małym mikrokontrolerze często nie ma żadnego. Program <i>bare-metal</i> to pętla główna oraz procedury obsługi przerwań. Daje to pełną kontrolę nad czasem i brak narzutu.
+      Gdy jednak przybywa funkcji (komunikacja, interfejs, kilka pętli regulacji), pętla zamienia się w ręcznie pisany automat, a jedna wolna operacja opóźnia resztę.
+      System operacyjny porządkuje to zadaniami z priorytetami, synchronizacją i zarządzaniem czasem.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 760 330" width="760" role="img" aria-label="Spektrum oprogramowania systemów wbudowanych: bare-metal, RTOS, wbudowany Linux, Android i inne systemy ogólnego przeznaczenia; poglądowe paski pokazują rosnące zasoby i funkcjonalność oraz malejącą łatwość gwarancji czasowych">
+        <defs><marker id="p17b-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+        <g font-size="12">
+          <rect class="s-pole" x="8" y="10" width="174" height="268" rx="8"/>
+          <rect class="s-akcent" x="194" y="10" width="174" height="268" rx="8"/>
+          <rect class="s-pole" x="380" y="10" width="174" height="268" rx="8"/>
+          <rect class="s-pusty" x="566" y="10" width="186" height="268" rx="8"/>
+          <text class="s-tekst" x="95" y="34" text-anchor="middle" font-size="14" font-weight="600">Bare-metal</text>
+          <text class="s-tekst" x="281" y="34" text-anchor="middle" font-size="14" font-weight="600">RTOS</text>
+          <text class="s-tekst" x="467" y="34" text-anchor="middle" font-size="14" font-weight="600">Wbudowany Linux</text>
+          <text class="s-tekst" x="659" y="34" text-anchor="middle" font-size="14" font-weight="600">Android i inne</text>
+          <g class="s-slaby" text-anchor="middle" font-size="11.5">
+            <text x="95" y="56">pętla główna + przerwania</text><text x="95" y="72">bez jądra</text>
+            <text x="281" y="56">FreeRTOS, Zephyr, RTEMS,</text><text x="281" y="72">VxWorks, QNX</text>
+            <text x="467" y="56">Yocto, Buildroot</text><text x="467" y="72">MMU, sterowniki, sieć, pliki</text>
+            <text x="659" y="56">systemy ogólnego</text><text x="659" y="72">przeznaczenia na ekranach</text>
+          </g>
+        </g>
+        <g font-size="11.5">
+          <text class="s-tekst" x="22" y="108">zasoby (RAM, Flash)</text>
+          <text class="s-tekst" x="22" y="170">funkcjonalność</text>
+          <text class="s-tekst" x="22" y="232">łatwość gwarancji czasu</text>
+          <text class="s-tekst" x="208" y="108">zasoby (RAM, Flash)</text>
+          <text class="s-tekst" x="208" y="170">funkcjonalność</text>
+          <text class="s-tekst" x="208" y="232">łatwość gwarancji czasu</text>
+          <text class="s-tekst" x="394" y="108">zasoby (RAM, Flash)</text>
+          <text class="s-tekst" x="394" y="170">funkcjonalność</text>
+          <text class="s-tekst" x="394" y="232">łatwość gwarancji czasu</text>
+          <text class="s-tekst" x="580" y="108">zasoby (RAM, Flash)</text>
+          <text class="s-tekst" x="580" y="170">funkcjonalność</text>
+          <text class="s-tekst" x="580" y="232">łatwość gwarancji czasu</text>
+        </g>
+        <g>
+          <rect class="s-pasek-tlo" x="22" y="116" width="146" height="12" rx="3"/><rect class="s-pasek" x="22" y="116" width="12" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="22" y="178" width="146" height="12" rx="3"/><rect class="s-pasek" x="22" y="178" width="15" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="22" y="240" width="146" height="12" rx="3"/><rect class="s-pasek" x="22" y="240" width="124" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="208" y="116" width="146" height="12" rx="3"/><rect class="s-pasek" x="208" y="116" width="37" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="208" y="178" width="146" height="12" rx="3"/><rect class="s-pasek" x="208" y="178" width="51" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="208" y="240" width="146" height="12" rx="3"/><rect class="s-pasek" x="208" y="240" width="131" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="394" y="116" width="146" height="12" rx="3"/><rect class="s-pasek" x="394" y="116" width="95" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="394" y="178" width="146" height="12" rx="3"/><rect class="s-pasek" x="394" y="178" width="117" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="394" y="240" width="146" height="12" rx="3"/><rect class="s-pasek" x="394" y="240" width="51" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="580" y="116" width="158" height="12" rx="3"/><rect class="s-pasek" x="580" y="116" width="150" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="580" y="178" width="158" height="12" rx="3"/><rect class="s-pasek" x="580" y="178" width="158" height="12" rx="3"/>
+          <rect class="s-pasek-tlo" x="580" y="240" width="158" height="12" rx="3"/><rect class="s-pasek" x="580" y="240" width="16" height="12" rx="3"/>
+        </g>
+        <path class="s-strzalka" d="M8 304 H 750" marker-end="url(#p17b-grot)"/>
+        <text class="s-slaby" x="8" y="322" font-size="11.5">rośnie: zasoby, funkcjonalność, złożoność oprogramowania; maleje: prostota analizy czasowej</text>
+        <text class="s-slaby" x="752" y="322" text-anchor="end" font-size="11.5">wartości poglądowe</text>
+      </svg></div>
+      <figcaption>Spektrum oprogramowania systemów wbudowanych. Długości pasków są poglądowe: to ocena względna, a nie pomiary.</figcaption>
+    </figure>
+
+    <h3>Spektrum rozwiązań</h3>
+    <p>Pierwszy stopień to RTOS (<i>real-time operating system</i>): FreeRTOS, Zephyr, RTEMS, VxWorks, QNX. To małe jądro z planistą, zadaniami i narzędziami komunikacji,
+      zwykle na mikrokontrolerze bez pamięci wirtualnej. Drugi stopień to wbudowany Linux (Yocto, Buildroot) z systemami plików, stosem sieciowym i wieloma sterownikami.
+      Zwykle wymaga procesora z MMU i megabajtów pamięci, a jego opóźnienia trudniej ograniczyć <a class="cyt" href="#zr-marwedel" data-str="rozdz. 4"></a>.
+      Wyżej jest Android. W praktyce warstwy się łączy: Linux obsługuje sieć i interfejs, a krytyczną pętlę sterowania wykonuje osobny mikrokontroler.</p>
+
+    <h3>Cechy systemów operacyjnych w systemach wbudowanych</h3>
+    <figure class="tabela">
+      <figcaption>System operacyjny ogólnego przeznaczenia a system wbudowany (cechy typowe, nie bezwzględne)
+        <a class="cyt" href="#zr-marwedel" data-str="rozdz. 4"></a>, <a class="cyt" href="#zr-barry" data-str="rozdz. 3.4, 4.12"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Cecha</th><th>Ogólnego przeznaczenia</th><th>Wbudowany</th></tr></thead>
+          <tbody>
+            <tr><td>Rozmiar i zasoby</td><td>gigabajty pamięci, dysk</td><td>od kilobajtów do megabajtów, Flash</td></tr>
+            <tr><td>Konfiguracja</td><td>jedna wersja uniwersalna</td><td>składana w czasie kompilacji z potrzebnych modułów</td></tr>
+            <tr><td>Ochrona pamięci</td><td>MMU, pamięć wirtualna</td><td>często tylko MPU albo brak</td></tr>
+            <tr><td>Przydział pamięci</td><td>dynamiczny, ze sterty</td><td>często statyczny, bez fragmentacji</td></tr>
+            <tr><td>Przechowywanie programu</td><td>dysk, ładowanie do RAM</td><td>Flash, kod często wykonywany wprost z Flash</td></tr>
+            <tr><td>System plików</td><td>zawsze</td><td>brak albo ograniczony</td></tr>
+            <tr><td>Cykl życia i aktualizacje</td><td>aktualizacje przez użytkownika</td><td>wiele lat w terenie, zdalne aktualizacje (OTA)</td></tr>
+            <tr><td>Certyfikacja</td><td>rzadko wymagana</td><td>często wymagana (IEC 61508, ISO 26262, DO-178C)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <p>Z tabeli wynika kilka powiązanych cech. <strong>Konfigurowalność</strong>: jądro składa się tylko z potrzebnych modułów, żeby oszczędzać pamięć
+      <a class="cyt" href="#zr-marwedel" data-str="rozdz. 4"></a>. W FreeRTOS liczbę priorytetów, wywłaszczanie czy podział czasu ustawia się stałymi w czasie kompilacji
+      <a class="cyt" href="#zr-barry" data-str="rozdz. 4.5, 4.12"></a>. <strong>Alokacja statyczna</strong>: przydział ze sterty trudno przewidzieć w czasie i prowadzi do fragmentacji,
+      więc zadania, kolejki i semafory można tworzyć w pamięci zarezerwowanej przy kompilacji, co FreeRTOS umożliwia <a class="cyt" href="#zr-barry" data-str="rozdz. 3.1, 3.4"></a>.
+      <strong>Ochrona pamięci</strong>: mikrokontrolery mają zwykle jednostkę MPU, która pilnuje uprawnień do obszarów pamięci, ale nie mają MMU, więc nie ma pamięci wirtualnej.</p>
+    <p>Cykl życia: urządzenie pracuje w terenie wiele lat, więc potrzebne są zdalne aktualizacje i samodzielne odzyskiwanie po błędach, np. przez watchdog (pytanie 4).
+      W zastosowaniach krytycznych dochodzi certyfikacja: IEC 61508 dotyczy bezpieczeństwa funkcjonalnego, ISO 26262 motoryzacji, a DO-178C oprogramowania lotniczego,
+      więc system operacyjny musi być mały i dobrze zbadany.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Cechy RTOS-ów.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Cechy RTOS"><span class="litera">c.</span> Cechy RTOS-ów.</h2>
+
+    <h3>Czas rzeczywisty</h3>
+    <p>W systemie czasu rzeczywistego poprawność zależy nie tylko od wartości wyniku, ale też od chwili, w której go uzyskano <a class="cyt" href="#zr-kopetz" data-str="rozdz. 1"></a>.
+      Według skutków spóźnienia wyróżnia się terminy twarde, solidne i miękkie <a class="cyt" href="#zr-buttazzo" data-str="rozdz. 1"></a>.
+      Przy <strong>twardym</strong> spóźnienie grozi katastrofą, np. przy poduszce powietrznej. Przy <strong>solidnym</strong> (<i>firm</i>) spóźniony wynik jest bezużyteczny, ale bez szkody.
+      Przy <strong>miękkim</strong> spóźnienie tylko obniża jakość, jak gubiona klatka obrazu.</p>
+    <p>RTOS nie jest więc „szybszym” systemem, tylko przewidywalnym: liczy się ograniczony od góry najgorszy czas reakcji, a nie średnia. Opisują go WCET, czyli najdłuższy możliwy czas wykonania zadania,
+      latencja przerwania, czyli czas od zdarzenia do pierwszej instrukcji obsługi, oraz jitter, czyli zmienność chwili wykonania powtarzalnej czynności.</p>
+
+    <h3>Planowanie zadań</h3>
+    <p>Planista wybiera, które zadanie gotowe do pracy dostanie procesor. W małych RTOS, np. FreeRTOS, jest to planowanie wywłaszczające ze stałymi priorytetami:
+      zadanie o wyższym priorytecie, gdy staje się gotowe, natychmiast odbiera procesor bieżącemu, a równe priorytety dzielą czas na zmianę (round-robin)
+      <a class="cyt" href="#zr-barry" data-str="rozdz. 4.5, 4.12"></a>. Zadanie jest w jednym z czterech stanów z rysunku. Zadania pisze się jako zdarzeniowe: czekające na zdarzenie
+      lub czas przechodzą w stan Blocked i nie zabierają procesora, więc niższe priorytety też dostają czas <a class="cyt" href="#zr-barry" data-str="rozdz. 4.7"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 700 330" width="700" role="img" aria-label="Diagram stanów zadania RTOS: Ready, Running, Blocked i Suspended oraz przejścia między nimi">
+        <defs>
+          <marker id="p17c-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p17c-grot-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+        </defs>
+        <g font-size="14" text-anchor="middle">
+          <rect class="s-pole" x="30" y="120" width="150" height="62" rx="10"/>
+          <text class="s-tekst" x="105" y="148" font-weight="600">Ready</text><text class="s-slaby" x="105" y="167" font-size="11.5">gotowe, czeka na procesor</text>
+          <rect class="s-akcent" x="520" y="120" width="150" height="62" rx="10"/>
+          <text class="s-tekst" x="595" y="148" font-weight="600">Running</text><text class="s-slaby" x="595" y="167" font-size="11.5">wykonuje się</text>
+          <rect class="s-pole" x="275" y="258" width="150" height="62" rx="10"/>
+          <text class="s-tekst" x="350" y="286" font-weight="600">Blocked</text><text class="s-slaby" x="350" y="305" font-size="11.5">czeka na zdarzenie lub czas</text>
+          <rect class="s-pole" x="275" y="14" width="150" height="62" rx="10"/>
+          <text class="s-tekst" x="350" y="42" font-weight="600">Suspended</text><text class="s-slaby" x="350" y="61" font-size="11.5">wyłączone z planowania</text>
+        </g>
+        <path class="s-strzalka akcent" d="M180 140 H 518" marker-end="url(#p17c-grot-a)"/>
+        <text class="s-tekst" x="350" y="130" text-anchor="middle" font-size="12">planista wybiera najwyższy priorytet</text>
+        <path class="s-strzalka" d="M520 164 H 182" marker-end="url(#p17c-grot)"/>
+        <text class="s-tekst" x="350" y="182" text-anchor="middle" font-size="12">wywłaszczenie lub oddanie procesora</text>
+        <path class="s-strzalka" d="M595 184 C 595 250, 520 289, 427 289" marker-end="url(#p17c-grot)"/>
+        <text class="s-tekst" x="462" y="228" text-anchor="middle" font-size="12">czeka na zdarzenie</text>
+        <text class="s-tekst" x="462" y="243" text-anchor="middle" font-size="12">lub upływ czasu</text>
+        <path class="s-strzalka" d="M273 289 C 150 289, 105 250, 105 184" marker-end="url(#p17c-grot)"/>
+        <text class="s-tekst" x="130" y="262" font-size="12">zdarzenie nastąpiło</text>
+        <text class="s-tekst" x="130" y="277" font-size="12">lub minął czas</text>
+        <path class="s-strzalka przerywana" d="M82 118 C 82 45, 150 38, 273 38" marker-end="url(#p17c-grot)"/>
+        <path class="s-strzalka przerywana" d="M273 56 C 180 56, 128 70, 128 118" marker-end="url(#p17c-grot)"/>
+        <text class="s-tekst" x="22" y="60" font-size="12">vTaskSuspend()</text>
+        <text class="s-tekst" x="140" y="96" font-size="12">vTaskResume()</text>
+        <path class="s-strzalka przerywana" d="M595 118 C 595 50, 540 38, 427 38" marker-end="url(#p17c-grot)"/>
+        <text class="s-slaby" x="690" y="296" text-anchor="end" font-size="11.5">Do Suspended można przejść</text><text class="s-slaby" x="690" y="311" text-anchor="end" font-size="11.5">z Ready, Running i Blocked</text>
+      </svg></div>
+      <figcaption>Stany zadania w FreeRTOS. Ciągłe strzałki to przejścia sterowane przez jądro, przerywane to jawne wstrzymanie i wznowienie zadania
+        <a class="cyt" href="#zr-barry" data-str="rozdz. 4.7"></a>.</figcaption>
+    </figure>
+
+    <p>Priorytety trzeba przypisać tak, żeby terminy były dotrzymane. Klasyczną odpowiedź dla zadań okresowych dali Liu i Layland, przy założeniach: zadania są niezależne,
+      termin przypada na koniec okresu, a wywłaszczanie jest możliwe <a class="cyt" href="#zr-liu"></a>. Zadanie ma okres \(T_i\) i czas wykonania \(C_i\), a obciążenie procesora to
+      \(U=\sum C_i/T_i\). W <strong>RMS</strong> (<i>rate monotonic</i>) priorytety są stałe: im krótszy okres, tym wyższy priorytet.
+      W <strong>EDF</strong> (<i>earliest deadline first</i>) są dynamiczne: procesor dostaje zadanie z najbliższym terminem. Dla \(n\) zadań:</p>
+    <div class="wzor">$$ U=\sum_{i=1}^{n}\frac{C_i}{T_i}\;\le\; n\left(2^{1/n}-1\right) \quad\text{(RMS, warunek dostateczny)}, $$</div>
+    <div class="wzor">$$ U=\sum_{i=1}^{n}\frac{C_i}{T_i}\;\le\; 1 \quad\text{(EDF, warunek konieczny i dostateczny)}. $$</div>
+    <p>Granica RMS wynosi 1 dla jednego zadania, ok. 0,828 dla dwóch i 0,780 dla trzech, a dla dużego \(n\) zmierza do \(\ln 2\approx 0{,}693\) <a class="cyt" href="#zr-liu"></a>.
+      To warunek tylko dostateczny: przekroczenie granicy nie oznacza jeszcze utraty terminu, a dokładnie sprawdza się to analizą czasu odpowiedzi
+      <a class="cyt" href="#zr-buttazzo" data-str="rozdz. 4"></a>. EDF wykorzystuje procesor w pełni, ale wymaga dynamicznych priorytetów i gorzej znosi przeciążenie,
+      dlatego typowe RTOS mają priorytety stałe, a RMS uzyskuje się, układając je według okresów. Zestaw wyjściowy wykresu pokazuje przypadek,
+      w którym EDF dotrzymuje terminów, a RMS nie.</p>
+
+    <figure class="rysunek" id="gantt">
+      <div class="g-panel">
+        <div class="g-zadania" role="group" aria-label="Parametry trzech zadań okresowych">
+          <span class="g-nag">Zadanie</span><span class="g-nag">Okres T</span><span class="g-nag">Czas wykonania C</span>
+          <span><span class="kolor k1"></span>τ₁</span><input type="number" min="1" max="40" step="1" value="5" id="g-T1" aria-label="Okres zadania 1"><input type="number" min="1" max="40" step="1" value="2" id="g-C1" aria-label="Czas wykonania zadania 1">
+          <span><span class="kolor k2"></span>τ₂</span><input type="number" min="1" max="40" step="1" value="7" id="g-T2" aria-label="Okres zadania 2"><input type="number" min="1" max="40" step="1" value="4" id="g-C2" aria-label="Czas wykonania zadania 2">
+          <span><span class="kolor k3"></span>τ₃</span><input type="number" min="1" max="40" step="1" value="35" id="g-T3" aria-label="Okres zadania 3"><input type="number" min="1" max="40" step="1" value="1" id="g-C3" aria-label="Czas wykonania zadania 3">
+        </div>
+        <div class="g-presety" role="group" aria-label="Gotowe zestawy zadań">
+          <button type="button" class="przycisk" data-preset="klasyk">EDF tak, RMS nie</button>
+          <button type="button" class="przycisk" data-preset="lekki">Lekkie obciążenie</button>
+          <button type="button" class="przycisk" data-preset="harm">Okresy harmoniczne</button>
+          <button type="button" class="przycisk" data-preset="przeciaz">Przeciążenie</button>
+        </div>
+        <p class="g-wspolne" id="g-wspolne" aria-live="polite"></p>
+        <div class="g-wyniki" id="g-wyniki" aria-live="polite"></div>
+      </div>
+      <p class="g-podtytul">RMS: stałe priorytety według okresów</p>
+      <div class="svg-przewijany" id="g-rms"></div>
+      <p class="g-podtytul">EDF: najbliższy termin ma pierwszeństwo</p>
+      <div class="svg-przewijany" id="g-edf"></div>
+      <figcaption>Harmonogram trzech zadań okresowych w RMS i EDF przez hiperokres (do 120 jednostek). Czas liczony w umownych jednostkach, termin zadania równa się jego okresowi,
+        a czerwony krzyżyk oznacza przekroczony termin <a class="cyt" href="#zr-liu"></a>.</figcaption>
+    </figure>
+
+    <h3>Mechanizmy komunikacji i synchronizacji</h3>
+    <p>RTOS dostarcza obiekty jądra: kolejki komunikatów do przekazywania danych, semafory do synchronizacji, muteksy do ochrony wspólnych zasobów, grupy zdarzeń
+      oraz timery programowe, które wywołują funkcję po upływie czasu bez osobnego zadania. Obsługa przerwania ma zrobić jak najmniej: sygnalizuje zadanie semaforem lub kolejką,
+      a przetwarzanie odbywa się w zadaniu <a class="cyt" href="#zr-barry" data-str="rozdz. 7"></a>.</p>
+    <p>Przykład pokazuje rysunek. Zadanie pomiarowe o wyższym priorytecie budzi się z blokady w każdym okresie, czyta przetwornik i wysyła próbkę do kolejki.
+      Zadanie rejestrujące odbiera próbki, a gdy kolejka jest pusta, czeka w stanie Blocked i nie zużywa procesora. Kolejka FreeRTOS kopiuje dane bajt po bajcie
+      <a class="cyt" href="#zr-barry" data-str="rozdz. 5.2"></a>, więc nadawca od razu może użyć swojej zmiennej ponownie.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 700 250" width="700" role="img" aria-label="Schemat: zadanie pomiarowe wysyła próbki do kolejki FIFO, z której odbiera je zadanie rejestrujące; zadanie rejestrujące czeka w stanie Blocked, gdy kolejka jest pusta">
+        <defs><marker id="p17d-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+        <rect class="s-akcent" x="10" y="20" width="200" height="150" rx="8"/>
+        <text class="s-tekst" x="110" y="44" text-anchor="middle" font-size="14" font-weight="600">Zadanie POMIAR</text>
+        <text class="s-slaby" x="110" y="62" text-anchor="middle" font-size="11.5">priorytet wyższy, okresowe</text>
+        <g class="s-tekst" font-size="12">
+          <text x="24" y="90">1. czeka do końca okresu (Blocked)</text>
+          <text x="24" y="110">2. czyta przetwornik ADC</text>
+          <text x="24" y="130">3. wysyła próbkę do kolejki</text>
+          <text x="24" y="150">4. wraca do punktu 1</text>
+        </g>
+        <rect class="s-pole" x="500" y="20" width="190" height="150" rx="8"/>
+        <text class="s-tekst" x="595" y="44" text-anchor="middle" font-size="14" font-weight="600">Zadanie REJESTRATOR</text>
+        <text class="s-slaby" x="595" y="62" text-anchor="middle" font-size="11.5">priorytet niższy, zdarzeniowe</text>
+        <g class="s-tekst" font-size="12">
+          <text x="512" y="90">1. czeka na próbkę (Blocked)</text>
+          <text x="512" y="110">2. odbiera próbkę z kolejki</text>
+          <text x="512" y="130">3. filtruje i zapisuje lub wysyła</text>
+          <text x="512" y="150">4. wraca do punktu 1</text>
+        </g>
+        <g>
+          <text class="s-tekst" x="355" y="52" text-anchor="middle" font-size="13" font-weight="600">Kolejka FIFO</text>
+          <rect class="s-pole" x="255" y="70" width="40" height="40"/><rect class="s-pole" x="295" y="70" width="40" height="40"/><rect class="s-akcent" x="335" y="70" width="40" height="40"/><rect class="s-akcent" x="375" y="70" width="40" height="40"/><rect class="s-akcent" x="415" y="70" width="40" height="40"/>
+          <g class="s-tekst" font-size="13" text-anchor="middle"><text x="355" y="95">p₃</text><text x="395" y="95">p₂</text><text x="435" y="95">p₁</text></g>
+          <text class="s-slaby" x="355" y="132" text-anchor="middle" font-size="11.5">kopiuje dane (przez wartość)</text>
+          <text class="s-slaby" x="355" y="148" text-anchor="middle" font-size="11.5">pusta: odbiorca czeka</text>
+        </g>
+        <path class="s-strzalka akcent" d="M210 90 H 252" marker-end="url(#p17d-grot)"/>
+        <path class="s-strzalka akcent" d="M458 90 H 497" marker-start="url(#p17d-grot)"/>
+        <text class="s-slaby" x="231" y="82" text-anchor="middle" font-size="11">wyślij</text>
+        <text class="s-slaby" x="478" y="82" text-anchor="middle" font-size="11">odbierz</text>
+        <path class="s-linia" d="M10 205 H 690" stroke-width="1" stroke-dasharray="4 3"/>
+        <text class="s-slaby" x="10" y="226" font-size="11.5">Planista przełącza zadania: gdy POMIAR czeka, pracuje REJESTRATOR lub zadanie bezczynności, a nowa próbka budzi odbiorcę.</text>
+        <text class="s-slaby" x="10" y="242" font-size="11.5">Kierunek danych: od lewej do prawej.</text>
+      </svg></div>
+      <figcaption>Dwa zadania komunikujące się kolejką. Nadawca i odbiorca nie wywołują się wzajemnie: łączy je tylko kolejka, a o kolejności pracy decyduje planista
+        <a class="cyt" href="#zr-barry" data-str="rozdz. 5.2"></a>.</figcaption>
+    </figure>
+
+    <h3>Inwersja priorytetów</h3>
+    <p>Muteks chroniący zasób może zaburzyć kolejność wynikającą z priorytetów. Zadanie L o niskim priorytecie trzyma muteks, a zadanie H o wysokim chce go zająć i blokuje się.
+      Jeśli w tym czasie gotowe stanie się zadanie M o średnim priorytecie, wywłaszczy ono L i może pracować dowolnie długo. L nie zwolni muteksu, więc H czeka na M, choć jest ważniejsze.
+      To nieograniczona inwersja priorytetów <a class="cyt" href="#zr-barry" data-str="rozdz. 8.3.2"></a>.</p>
+
+    <figure class="rysunek" data-kroki="7" data-interwal="2600">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 388" width="720" role="img" aria-label="Animacja: trzy zadania H, M i L i muteks. Wykres A bez dziedziczenia priorytetu: zadanie H kończy się po terminie. Wykres B z dziedziczeniem priorytetu: H kończy się przed terminem">
+        <text class="s-tekst" x="8" y="20" font-size="13" font-weight="600">A. Bez dziedziczenia priorytetu</text>
+        <text class="s-tekst" x="8" y="49" font-size="12">H wysoki</text>
+        <line class="s-siatka" x1="64" y1="56" x2="604" y2="56"/>
+        <text class="s-tekst" x="8" y="81" font-size="12">M średni</text>
+        <line class="s-siatka" x1="64" y1="88" x2="604" y2="88"/>
+        <text class="s-tekst" x="8" y="113" font-size="12">L niski</text>
+        <line class="s-siatka" x1="64" y1="120" x2="604" y2="120"/>
+        <text class="s-slaby" x="8" y="138" font-size="11">muteks</text>
+        <line class="s-siatka" x1="64" y1="28" x2="64" y2="144"/>
+        <line class="s-siatka" x1="118" y1="28" x2="118" y2="144"/>
+        <line class="s-siatka" x1="172" y1="28" x2="172" y2="144"/>
+        <line class="s-siatka" x1="226" y1="28" x2="226" y2="144"/>
+        <line class="s-siatka" x1="280" y1="28" x2="280" y2="144"/>
+        <line class="s-siatka" x1="334" y1="28" x2="334" y2="144"/>
+        <line class="s-siatka" x1="388" y1="28" x2="388" y2="144"/>
+        <line class="s-siatka" x1="442" y1="28" x2="442" y2="144"/>
+        <line class="s-siatka" x1="496" y1="28" x2="496" y2="144"/>
+        <line class="s-siatka" x1="550" y1="28" x2="550" y2="144"/>
+        <line class="s-siatka" x1="604" y1="28" x2="604" y2="144"/>
+        <text class="s-slaby" x="64" y="158" text-anchor="middle" font-size="11">0</text>
+        <text class="s-slaby" x="118" y="158" text-anchor="middle" font-size="11">1</text>
+        <text class="s-slaby" x="172" y="158" text-anchor="middle" font-size="11">2</text>
+        <text class="s-slaby" x="226" y="158" text-anchor="middle" font-size="11">3</text>
+        <text class="s-slaby" x="280" y="158" text-anchor="middle" font-size="11">4</text>
+        <text class="s-slaby" x="334" y="158" text-anchor="middle" font-size="11">5</text>
+        <text class="s-slaby" x="388" y="158" text-anchor="middle" font-size="11">6</text>
+        <text class="s-slaby" x="442" y="158" text-anchor="middle" font-size="11">7</text>
+        <text class="s-slaby" x="496" y="158" text-anchor="middle" font-size="11">8</text>
+        <text class="s-slaby" x="550" y="158" text-anchor="middle" font-size="11">9</text>
+        <text class="s-slaby" x="604" y="158" text-anchor="middle" font-size="11">10</text>
+        <line class="s-termin" x1="496" y1="29" x2="496" y2="59"/>
+        <text class="s-slaby" x="500" y="40" font-size="10">termin H</text>
+        <rect class="zad-l" data-od="1" x="64.5" y="97" width="53" height="22"/>
+        <rect class="zad-l" data-od="1" x="118.5" y="97" width="53" height="22"/>
+        <rect class="zad-h" data-od="2" x="172.5" y="33" width="53" height="22"/>
+        <rect class="zad-czeka" data-od="3" x="226.5" y="33" width="53" height="22"/>
+        <rect class="zad-czeka" data-od="4" x="280.5" y="33" width="53" height="22"/>
+        <rect class="zad-czeka" data-od="4" x="334.5" y="33" width="53" height="22"/>
+        <rect class="zad-czeka" data-od="5" x="388.5" y="33" width="53" height="22"/>
+        <rect class="zad-czeka" data-od="6" x="442.5" y="33" width="53" height="22"/>
+        <rect class="zad-m" data-od="3" x="226.5" y="65" width="53" height="22"/>
+        <rect class="zad-m" data-od="4" x="280.5" y="65" width="53" height="22"/>
+        <rect class="zad-m" data-od="4" x="334.5" y="65" width="53" height="22"/>
+        <rect class="zad-m" data-od="5" x="388.5" y="65" width="53" height="22"/>
+        <rect class="zad-l" data-od="6" x="442.5" y="97" width="53" height="22"/>
+        <rect class="zad-h" data-od="7" x="496.5" y="33" width="53" height="22"/>
+        <rect class="zad-h" data-od="7" x="550.5" y="33" width="53" height="22"/>
+        <rect class="zad-l" data-od="1" x="118.5" y="130" width="53" height="9"/>
+        <rect class="zad-l" data-od="2" x="172.5" y="130" width="53" height="9"/>
+        <rect class="zad-l" data-od="3" x="226.5" y="130" width="53" height="9"/>
+        <rect class="zad-l" data-od="4" x="280.5" y="130" width="53" height="9"/>
+        <rect class="zad-l" data-od="4" x="334.5" y="130" width="53" height="9"/>
+        <rect class="zad-l" data-od="5" x="388.5" y="130" width="53" height="9"/>
+        <rect class="zad-l" data-od="6" x="442.5" y="130" width="53" height="9"/>
+        <rect class="zad-h" data-od="7" x="496.5" y="130" width="53" height="9"/>
+        <rect class="zad-h" data-od="7" x="550.5" y="130" width="53" height="9"/>
+        <path class="s-strz-w" data-od="1" d="M172 44 l-5 11 h10 z"/>
+        <path class="s-strz-w" data-od="2" d="M226 76 l-5 11 h10 z"/>
+        <text class="s-blad" data-od="7" x="610" y="49" font-size="12" font-weight="600">✕ spóźnione</text>
+        <text class="s-slaby" data-od="3" x="334" y="49" text-anchor="middle" font-size="11">H czeka na L</text>
+        <text class="s-slaby" data-od="3" x="307" y="113" text-anchor="middle" font-size="11">L wywłaszczone przez M</text>
+        <text class="s-tekst" x="8" y="218" font-size="13" font-weight="600">B. Z dziedziczeniem priorytetu</text>
+        <text class="s-tekst" x="8" y="247" font-size="12">H wysoki</text>
+        <line class="s-siatka" x1="64" y1="254" x2="604" y2="254"/>
+        <text class="s-tekst" x="8" y="279" font-size="12">M średni</text>
+        <line class="s-siatka" x1="64" y1="286" x2="604" y2="286"/>
+        <text class="s-tekst" x="8" y="311" font-size="12">L niski</text>
+        <line class="s-siatka" x1="64" y1="318" x2="604" y2="318"/>
+        <text class="s-slaby" x="8" y="336" font-size="11">muteks</text>
+        <line class="s-siatka" x1="64" y1="226" x2="64" y2="342"/>
+        <line class="s-siatka" x1="118" y1="226" x2="118" y2="342"/>
+        <line class="s-siatka" x1="172" y1="226" x2="172" y2="342"/>
+        <line class="s-siatka" x1="226" y1="226" x2="226" y2="342"/>
+        <line class="s-siatka" x1="280" y1="226" x2="280" y2="342"/>
+        <line class="s-siatka" x1="334" y1="226" x2="334" y2="342"/>
+        <line class="s-siatka" x1="388" y1="226" x2="388" y2="342"/>
+        <line class="s-siatka" x1="442" y1="226" x2="442" y2="342"/>
+        <line class="s-siatka" x1="496" y1="226" x2="496" y2="342"/>
+        <line class="s-siatka" x1="550" y1="226" x2="550" y2="342"/>
+        <line class="s-siatka" x1="604" y1="226" x2="604" y2="342"/>
+        <text class="s-slaby" x="64" y="356" text-anchor="middle" font-size="11">0</text>
+        <text class="s-slaby" x="118" y="356" text-anchor="middle" font-size="11">1</text>
+        <text class="s-slaby" x="172" y="356" text-anchor="middle" font-size="11">2</text>
+        <text class="s-slaby" x="226" y="356" text-anchor="middle" font-size="11">3</text>
+        <text class="s-slaby" x="280" y="356" text-anchor="middle" font-size="11">4</text>
+        <text class="s-slaby" x="334" y="356" text-anchor="middle" font-size="11">5</text>
+        <text class="s-slaby" x="388" y="356" text-anchor="middle" font-size="11">6</text>
+        <text class="s-slaby" x="442" y="356" text-anchor="middle" font-size="11">7</text>
+        <text class="s-slaby" x="496" y="356" text-anchor="middle" font-size="11">8</text>
+        <text class="s-slaby" x="550" y="356" text-anchor="middle" font-size="11">9</text>
+        <text class="s-slaby" x="604" y="356" text-anchor="middle" font-size="11">10</text>
+        <line class="s-termin" x1="496" y1="227" x2="496" y2="257"/>
+        <text class="s-slaby" x="500" y="238" font-size="10">termin H</text>
+        <rect class="zad-l" data-od="1" x="64.5" y="295" width="53" height="22"/>
+        <rect class="zad-l" data-od="1" x="118.5" y="295" width="53" height="22"/>
+        <rect class="zad-h" data-od="2" x="172.5" y="231" width="53" height="22"/>
+        <rect class="zad-czeka" data-od="3" x="226.5" y="231" width="53" height="22"/>
+        <rect class="zad-l" data-od="3" x="226.5" y="295" width="53" height="22"/>
+        <rect class="zad-h" data-od="4" x="280.5" y="231" width="53" height="22"/>
+        <rect class="zad-h" data-od="4" x="334.5" y="231" width="53" height="22"/>
+        <rect class="zad-m" data-od="5" x="388.5" y="263" width="53" height="22"/>
+        <rect class="zad-m" data-od="6" x="442.5" y="263" width="53" height="22"/>
+        <rect class="zad-m" data-od="7" x="496.5" y="263" width="53" height="22"/>
+        <rect class="zad-m" data-od="7" x="550.5" y="263" width="53" height="22"/>
+        <rect class="zad-l" data-od="1" x="118.5" y="328" width="53" height="9"/>
+        <rect class="zad-l" data-od="2" x="172.5" y="328" width="53" height="9"/>
+        <rect class="zad-l" data-od="3" x="226.5" y="328" width="53" height="9"/>
+        <rect class="zad-h" data-od="4" x="280.5" y="328" width="53" height="9"/>
+        <rect class="zad-h" data-od="4" x="334.5" y="328" width="53" height="9"/>
+        <path class="s-strz-w" data-od="1" d="M172 242 l-5 11 h10 z"/>
+        <path class="s-strz-w" data-od="2" d="M226 274 l-5 11 h10 z"/>
+        <text class="s-ok" data-od="4" x="392" y="247" font-size="12" font-weight="600">✓ gotowe w t = 6</text>
+        <text class="s-slaby" data-od="2" x="285" y="311" font-size="11">L dziedziczy priorytet H</text>
+        <text class="s-slaby" x="8" y="378" font-size="11">▲ zgłoszenie zadania · linia przerywana: zadanie zablokowane na muteksie · pasek „muteks”: kto go trzyma · czas poglądowy</text>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Do chwili t = 2 pracuje L (niski priorytet). W t = 1 zajęło muteks. W t = 2 staje się gotowe H (wysoki priorytet).</p>
+      <p class="krok-opis" data-krok="2">H wywłaszcza L i pracuje jedną jednostkę. W t = 3 chce zająć muteks trzymany przez L, więc się blokuje. Równocześnie staje się gotowe M (średni priorytet). Od tej chwili wykresy się rozchodzą. W wariancie B zadanie L dziedziczy priorytet H.</p>
+      <p class="krok-opis" data-krok="3">A: M ma wyższy priorytet niż L, więc wywłaszcza go i pracuje, a H dalej czeka na L: to inwersja. B: L z odziedziczonym priorytetem kończy sekcję krytyczną i w t = 4 oddaje muteks.</p>
+      <p class="krok-opis" data-krok="4">A: M wciąż pracuje, bo nikt o wyższym priorytecie nie jest gotowy. B: H zajęło muteks i w t = 6 kończy pracę, przed terminem t = 8.</p>
+      <p class="krok-opis" data-krok="5">A: M kończy w t = 7 i dopiero teraz L może dokończyć sekcję krytyczną. B: po H pracuje M.</p>
+      <p class="krok-opis" data-krok="6">A: L oddaje muteks w t = 8, czyli w chwili terminu H. B: M pracuje dalej.</p>
+      <p class="krok-opis" data-krok="7">A: H kończy w t = 10, dwie jednostki po terminie: zadanie najważniejsze opóźniło zadanie średnie. B: wszystkie zadania kończą się na czas, H w t = 6, M w t = 10. Wartości czasu są poglądowe.</p>
+      <figcaption>Inwersja priorytetów (A) i jej ograniczenie przez dziedziczenie priorytetu (B) dla zadań H, M i L oraz jednego muteksu
+        <a class="cyt" href="#zr-sha"></a>.</figcaption>
+    </figure>
+
+    <p>Remedium to <strong>dziedziczenie priorytetu</strong>: gdy H blokuje się na muteksie, L tymczasowo dostaje priorytet H, więc M go nie wywłaszczy. Po oddaniu muteksu L wraca do własnego priorytetu,
+      a blokada H trwa tylko tyle, co sekcja krytyczna. Opisali je Sha, Rajkumar i Lehoczky razem z protokołem pułapu priorytetu (<i>priority ceiling</i>), który dodatkowo zapobiega zakleszczeniom
+      i ogranicza blokadę do jednej sekcji krytycznej <a class="cyt" href="#zr-sha"></a>. Muteksy FreeRTOS mają prosty mechanizm dziedziczenia: ogranicza on inwersję, ale jej nie usuwa
+      i komplikuje analizę czasu, więc poprawności nie należy na nim opierać <a class="cyt" href="#zr-barry" data-str="rozdz. 8.3.3"></a>.</p>
+    <p>Głośnym przypadkiem był Mars Pathfinder. Lądownik osiadł na Marsie 4 lipca 1997 r., a po kilku dniach zaczął się samoczynnie restartować.
+      Według relacji z wykładu Davida Wilnera z Wind River, producenta VxWorks, zadanie zarządzające magistralą informacyjną o wysokim priorytecie czekało na muteks zajęty przez zadanie meteorologiczne
+      o niskim priorytecie, któremu przeszkadzało długie zadanie komunikacji o średnim. Watchdog uznawał wtedy, że magistrala stanęła, i restartował system.
+      Muteks utworzono bez dziedziczenia priorytetu, a błąd usunięto, przesyłając na pokład krótki program włączający ten parametr <a class="cyt" href="#zr-jones"></a>.</p>
+    <p>Podsumowując: mały, konfigurowalny system operacyjny dopasowany do ograniczeń urządzenia, a w RTOS dodatkowo przewidywalny czas reakcji.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-marwedel" data-rodzaj="podręcznik">P. Marwedel, <i>Embedded System Design: Embedded Systems Foundations of Cyber-Physical Systems, and the Internet of Things</i>, 4th ed.
+        Cham, Switzerland: Springer, 2021 (open access, CC BY 4.0), doi: <a href="https://doi.org/10.1007/978-3-030-60910-8">10.1007/978-3-030-60910-8</a>.</li>
+      <li id="zr-kopetz" data-rodzaj="podręcznik">H. Kopetz, <i>Real-Time Systems: Design Principles for Distributed Embedded Applications</i>, 2nd ed.
+        New York, NY, USA: Springer, 2011, doi: <a href="https://doi.org/10.1007/978-1-4419-8237-7">10.1007/978-1-4419-8237-7</a>.</li>
+      <li id="zr-barry" data-rodzaj="dokumentacja">R. Barry and the FreeRTOS Team, <i>Mastering the FreeRTOS Real Time Kernel: A Hands-On Tutorial Guide</i>, release 1.0.
+        Amazon Web Services, 2023. [Online]. Available: <a href="https://github.com/FreeRTOS/FreeRTOS-Kernel-Book">https://github.com/FreeRTOS/FreeRTOS-Kernel-Book</a>. Dostęp: 17 grudnia 2026.</li>
+      <li id="zr-buttazzo" data-rodzaj="podręcznik">G. C. Buttazzo, <i>Hard Real-Time Computing Systems: Predictable Scheduling Algorithms and Applications</i>, 3rd ed.
+        New York, NY, USA: Springer, 2011, doi: <a href="https://doi.org/10.1007/978-1-4614-0676-1">10.1007/978-1-4614-0676-1</a>.</li>
+      <li id="zr-liu" data-rodzaj="artykuł">C. L. Liu and J. W. Layland, „Scheduling algorithms for multiprogramming in a hard-real-time environment,”
+        <i>J. ACM</i>, vol. 20, no. 1, pp. 46–61, Jan. 1973, doi: <a href="https://doi.org/10.1145/321738.321743">10.1145/321738.321743</a>.</li>
+      <li id="zr-sha" data-rodzaj="artykuł">L. Sha, R. Rajkumar, and J. P. Lehoczky, „Priority inheritance protocols: An approach to real-time synchronization,”
+        <i>IEEE Trans. Comput.</i>, vol. 39, no. 9, pp. 1175–1185, 1990, doi: <a href="https://doi.org/10.1109/12.57058">10.1109/12.57058</a>.</li>
+      <li id="zr-jones" data-rodzaj="dokumentacja">M. Jones, „What really happened on Mars Rover Pathfinder,” <i>The Risks Digest</i>, vol. 19, no. 49, Dec. 1997
+        (relacja z wykładu D. Wilnera na IEEE Real-Time Systems Symposium). [Online]. Available: <a href="http://catless.ncl.ac.uk/Risks/19.49.html">http://catless.ncl.ac.uk/Risks/19.49.html</a>. Dostęp: 17 grudnia 2026.</li>
     </ol>
   </section>
 </article>
@@ -62,7 +563,149 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+/* Interaktywny harmonogram: trzy zadania okresowe, RMS i EDF. Czas dyskretny (jednostki całkowite), termin = okres, faza 0. */
+(function () {
+  "use strict";
+  var MAKS = 120;
+  var PRESETY = {
+    klasyk:   [[5, 2], [7, 4], [35, 1]],
+    lekki:    [[4, 1], [5, 1], [10, 1]],
+    harm:     [[4, 1], [8, 2], [16, 6]],
+    przeciaz: [[3, 2], [4, 2], [6, 1]]
+  };
+  var NS = "http://www.w3.org/2000/svg";
+  function nwd(a, b) { while (b) { var t = b; b = a % b; a = t; } return a; }
+  function nww(a, b) { return a / nwd(a, b) * b; }
+  function fmt(x, m) { return x.toLocaleString("pl-PL", { minimumFractionDigits: m, maximumFractionDigits: m }); }
+
+  function symuluj(zad, polityka, horyzont) {
+    var n = zad.length, joby = [], os = [], bledy = [], ostatni = -1;
+    for (var t = 0; t < horyzont; t++) {
+      for (var i = 0; i < n; i++) if (t % zad[i].T === 0) joby.push({ i: i, r: t, d: t + zad[i].T, rest: zad[i].C, id: joby.length, spozn: false });
+      joby.forEach(function (j) { if (j.rest > 0 && j.d <= t && !j.spozn) { j.spozn = true; bledy.push({ i: j.i, d: j.d }); } });
+      var wyb = null;
+      joby.forEach(function (j) {
+        if (j.rest <= 0) return;
+        if (!wyb) { wyb = j; return; }
+        var a, b;
+        if (polityka === "RMS") { a = [zad[j.i].T, j.r, j.i]; b = [zad[wyb.i].T, wyb.r, wyb.i]; }
+        else { a = [j.d, j.id === ostatni ? 0 : 1, j.i, j.r]; b = [wyb.d, wyb.id === ostatni ? 0 : 1, wyb.i, wyb.r]; }
+        for (var k = 0; k < a.length; k++) { if (a[k] < b[k]) { wyb = j; return; } if (a[k] > b[k]) return; }
+      });
+      if (wyb) {
+        os.push(wyb.i); wyb.rest--; ostatni = wyb.id;
+        if (wyb.rest === 0 && t + 1 > wyb.d && !wyb.spozn) { wyb.spozn = true; bledy.push({ i: wyb.i, d: wyb.d }); }
+      } else { os.push(-1); ostatni = -1; }
+    }
+    joby.forEach(function (j) { if (j.rest > 0 && j.d <= horyzont && !j.spozn) { j.spozn = true; bledy.push({ i: j.i, d: j.d }); } });
+    bledy.sort(function (x, y) { return x.d - y.d || x.i - y.i; });
+    return { os: os, bledy: bledy };
+  }
+
+  function el(nazwa, atr, tekst) {
+    var e = document.createElementNS(NS, nazwa);
+    for (var k in atr) e.setAttribute(k, atr[k]);
+    if (tekst != null) e.textContent = tekst;
+    return e;
+  }
+
+  function rysuj(kontener, zad, wynik, h, polityka) {
+    var u = h <= 40 ? 16 : h <= 70 ? 10 : 7;
+    var L = 78, G = 8, W = 26, wys = G + 3 * W + 30;
+    var szer = L + h * u + 14;
+    var krok = 1; [1, 2, 5, 10, 20].some(function (k) { krok = k; return k * u >= 24; });
+    var svg = el("svg", { viewBox: "0 0 " + szer + " " + wys, width: szer, role: "img",
+      "aria-label": "Harmonogram " + polityka + ": " + (wynik.bledy.length ? "przekroczono termin" : "wszystkie terminy dotrzymane") });
+    for (var i = 0; i < 3; i++) {
+      var y = G + i * W;
+      svg.appendChild(el("rect", { "class": "g-wolne", x: L, y: y + 3, width: h * u, height: W - 6 }));
+      var et = el("text", { "class": "s-tekst", x: 4, y: y + W / 2 + 4, "font-size": 12 });
+      et.textContent = "τ" + (i + 1) + " (" + zad[i].T + ", " + zad[i].C + ")";
+      svg.appendChild(et);
+    }
+    wynik.os.forEach(function (z, t) {
+      if (z < 0) return;
+      svg.appendChild(el("rect", { "class": "g-blok t" + (z + 1), x: L + t * u, y: G + z * W + 3, width: u, height: W - 6 }));
+    });
+    for (var t = 0; t <= h; t += krok) {
+      svg.appendChild(el("line", { "class": "s-siatka", x1: L + t * u, y1: G, x2: L + t * u, y2: G + 3 * W + 3 }));
+      svg.appendChild(el("text", { "class": "s-slaby", x: L + t * u, y: G + 3 * W + 17, "text-anchor": "middle", "font-size": 10.5 }, t));
+    }
+    for (var j = 0; j < 3; j++) {
+      for (var r = 0; r <= h; r += zad[j].T) {
+        var xx = L + r * u, yb = G + j * W + W - 3;
+        svg.appendChild(el("path", { "class": "s-strz-w", d: "M" + xx + " " + (yb - 11) + " l-3 4 h6 z" }));
+        svg.appendChild(el("line", { "class": "s-linia", x1: xx, y1: yb - 7, x2: xx, y2: yb, "stroke-width": 1 }));
+      }
+    }
+    wynik.bledy.forEach(function (b) {
+      if (b.d > h) return;
+      var cx = L + b.d * u, cy = G + b.i * W + W / 2;
+      svg.appendChild(el("line", { "class": "s-termin", x1: cx, y1: G + b.i * W + 1, x2: cx, y2: G + b.i * W + W - 1 }));
+      svg.appendChild(el("text", { "class": "s-blad", x: cx, y: cy + 5, "text-anchor": "middle", "font-size": 15, "font-weight": 700 }, "✕"));
+    });
+    svg.appendChild(el("text", { "class": "s-slaby", x: L + h * u, y: wys - 2, "text-anchor": "end", "font-size": 10.5 }, "czas (jednostki umowne); strzałka ▲ = zgłoszenie zadania i zarazem początek jego okresu"));
+    kontener.textContent = "";
+    kontener.appendChild(svg);
+  }
+
+  function karta(tytul, wynik, h, wiersze, dobrze) {
+    var d = document.createElement("div");
+    d.className = "g-karta " + (dobrze ? "dobrze" : "zle");
+    var t = document.createElement("p"); t.style.fontWeight = "600"; t.style.color = "var(--tekst)"; t.textContent = tytul; d.appendChild(t);
+    var w = document.createElement("p"); w.className = "g-wynik"; w.textContent = wynik; d.appendChild(w);
+    wiersze.forEach(function (s) { var p = document.createElement("p"); p.textContent = s; d.appendChild(p); });
+    return d;
+  }
+
+  function czytaj() {
+    var zad = [];
+    for (var i = 1; i <= 3; i++) {
+      var T = parseInt(document.getElementById("g-T" + i).value, 10), C = parseInt(document.getElementById("g-C" + i).value, 10);
+      if (!(T >= 1)) T = 1; if (!(C >= 1)) C = 1; if (T > 40) T = 40; if (C > 40) C = 40;
+      zad.push({ T: T, C: C });
+    }
+    return zad;
+  }
+
+  function odswiez() {
+    var zad = czytaj();
+    var pelny = zad.reduce(function (a, z) { return nww(a, z.T); }, 1);
+    var h = Math.min(pelny, MAKS), obciety = pelny > MAKS;
+    var U = zad.reduce(function (s, z) { return s + z.C / z.T; }, 0);
+    var gr = 3 * (Math.pow(2, 1 / 3) - 1);
+    var rms = symuluj(zad, "RMS", h), edf = symuluj(zad, "EDF", h);
+    var okno = obciety ? " w oknie 0–" + h : "";
+    document.getElementById("g-wspolne").textContent =
+      "Wykorzystanie procesora U = " + fmt(U, 3) + " (" + fmt(U * 100, 1) + " %). Granica Liu–Layland dla n = 3: " + fmt(gr, 3) + ". Hiperokres: " + pelny +
+      (obciety ? " (wykres obcięty do " + MAKS + " jednostek)." : ".");
+    var wyn = document.getElementById("g-wyniki"); wyn.textContent = "";
+    var kolejnosc = zad.map(function (z, i) { return { i: i, T: z.T }; }).sort(function (a, b) { return a.T - b.T || a.i - b.i; })
+      .map(function (o) { return "τ" + (o.i + 1); }).join(" > ");
+    var pierwszy = function (w) { var b = w.bledy[0]; return "pierwszy przekroczony termin: τ" + (b.i + 1) + " w t = " + b.d; };
+    var rmsDobrze = rms.bledy.length === 0, edfDobrze = edf.bledy.length === 0;
+    var rmsTest = U <= gr ? "warunek dostateczny spełniony (U ≤ " + fmt(gr, 3) + ")"
+      : U <= 1 ? "U przekracza granicę, więc test dostateczny nie rozstrzyga; rozstrzyga symulacja"
+      : "U > 1: procesor jest przeciążony";
+    wyn.appendChild(karta("RMS", rmsDobrze ? "Terminy dotrzymane" + okno : "Termin przekroczony" + okno,
+      h, [rmsDobrze ? "Wszystkie zadania kończą się przed terminem." : pierwszy(rms) + ".", "Priorytety: " + kolejnosc + ".", "Test Liu–Layland: " + rmsTest + "."], rmsDobrze));
+    wyn.appendChild(karta("EDF", edfDobrze ? "Terminy dotrzymane" + okno : "Termin przekroczony" + okno,
+      h, [edfDobrze ? "Wszystkie zadania kończą się przed terminem." : pierwszy(edf) + ".", "Priorytet ma zadanie o najbliższym terminie.",
+        U <= 1 ? "Test EDF: U ≤ 1, warunek spełniony." : "Test EDF: U > 1, terminów nie da się dotrzymać żadnym algorytmem."], edfDobrze));
+    rysuj(document.getElementById("g-rms"), zad, rms, h, "RMS");
+    rysuj(document.getElementById("g-edf"), zad, edf, h, "EDF");
+  }
+
+  function ustaw(nazwa) {
+    PRESETY[nazwa].forEach(function (p, i) { document.getElementById("g-T" + (i + 1)).value = p[0]; document.getElementById("g-C" + (i + 1)).value = p[1]; });
+    odswiez();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#gantt [data-preset]"), function (b) {
+    b.addEventListener("click", function () { ustaw(b.getAttribute("data-preset")); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#gantt input"), function (i) { i.addEventListener("input", odswiez); });
+  odswiez();
+})();
 </script>
 </body>
 </html>
