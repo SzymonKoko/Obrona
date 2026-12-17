@@ -7,6 +7,38 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG i kontrolek tej strony (kolory z motywu). */
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-kreska { stroke: var(--tekst-3); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+  svg .s-orbita { stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+  svg .s-glowa { fill: var(--tlo-2); stroke: var(--tekst-2); stroke-width: 2; }
+  svg .s-zrodlo { fill: var(--akcent); stroke: var(--powierzchnia); stroke-width: 2; cursor: grab; touch-action: none; }
+  svg .s-zrodlo:active { cursor: grabbing; }
+  svg .s-duch { fill: none; stroke: var(--tekst-3); stroke-width: 1.5; stroke-dasharray: 3 3; }
+  svg .s-promien { stroke: var(--akcent); fill: none; }
+  svg .s-impuls { stroke: var(--akcent); stroke-width: 4; stroke-linecap: round; }
+  svg .s-impuls-2 { stroke: var(--wykres-2); stroke-width: 4; stroke-linecap: round; }
+  svg .s-os { stroke: var(--tekst-3); stroke-width: 1.2; fill: none; }
+  svg .s-glosnik { fill: var(--powierzchnia); stroke: var(--tekst-2); stroke-width: 1.5; }
+  svg .s-glosnik-a { fill: var(--akcent-tlo); stroke: var(--akcent); stroke-width: 2; }
+  svg .s-glosnik-g { fill: var(--przyklad-tlo); stroke: var(--przyklad-linia); stroke-width: 1.5; }
+  svg .s-slupek { fill: var(--akcent); }
+  svg .s-slupek-t { fill: var(--akcent-tlo); stroke: var(--linia); }
+  svg .s-pole-a { fill: var(--akcent-tlo); stroke: var(--akcent); stroke-width: 1.5; }
+  svg .s-kropka-1 { fill: var(--wykres-1); }
+  svg .s-kropka-2 { fill: var(--wykres-3); }
+  svg .s-kropka-3 { fill: var(--wykres-2); }
+  svg .s-kropka-4 { fill: var(--wykres-5); }
+  svg .s-ok { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  .sterowanie { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .8rem 0 .2rem; font-family: var(--font-ui); font-size: .92rem; }
+  .sterowanie label { margin-right: .4rem; }
+  .sterowanie input[type="range"] { width: min(100%, 18rem); }
+  .opis-dyn { font-family: var(--font-ui); font-size: .92rem; color: var(--tekst-2); margin: .5rem 0 0; min-height: 3.6em; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="16">
 <main class="uklad">
@@ -26,34 +58,392 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Kierunek słyszymy z różnicy czasu (ITD, do ok. 0,66 ms w modelu kuli) i poziomu (ILD) między uszami oraz z filtracji widma przez głowę i małżowinę (HRTF).
+        ITD i ILD nie rozróżniają przodu i tyłu („stożek pomyłek”). Efekt pierwszeństwa: kierunek wyznacza pierwsza fala.</li>
+      <li>Trzy reprezentacje sceny wg ITU-R BS.2051: kanałowa (miks na stały układ), obiektowa (sygnały + metadane położenia, renderer w odtwarzaczu),
+        scenowa (współczynniki harmonicznych sferycznych, np. Ambisonics). Do tego binauralna (słuchawki, HRTF) i WFS (pole falowe).</li>
+      <li>VBAP (Pulkki): źródło wirtualne jako kombinacja liniowa kierunków 2 lub 3 najbliższych głośników, wagi nieujemne i znormalizowane. Działa dla dowolnego układu.</li>
+      <li>Ewolucja: stereo (Blumlein, patent z 1931 r.) → matryce i kwadrofonia → 5.1 (BS.775, 1992) → wysokość i obiekty (BS.2051, od 2014) → MPEG-H 3D Audio, Dolby Atmos, DTS:X.
+        Metadane opisuje ADM (BS.2076).</li>
+      <li>Układ wg ITU: L i R pod ±30°, C pod 0°, surroundy 100–120° (5.1). 7.1.4 to układ J z BS.2051: 7 głośników w płaszczyźnie, 4 górne (elewacja ok. 30°) i LFE.
+        LFE ≤ 120 Hz, wzmocnienie +10 dB przy odtwarzaniu; bas kieruje się do subwoofera (bass management).</li>
+      <li>Wyzwania: kalibracja (odległość, poziom, opóźnienie), pomieszczenie, „sweet spot”, indywidualne HRTF i śledzenie głowy na słuchawkach,
+        downmix do mniejszej liczby głośników, zgodność wsteczna i fragmentacja formatów.</li>
+      <li>Zastosowania: kino, kino domowe, gry i VR, muzyka na słuchawkach, telekonferencje, motoryzacja, symulatory. Zysk: ambiencja, stabilny obraz dźwiękowy, personalizacja.
+        Koszt: instalacja, zależność od pokoju, różnice między słuchaczami.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Podstawy techniczne i zasada działania.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Podstawy i zasada działania"><span class="litera">a.</span> Podstawy techniczne i zasada działania.</h2>
+
+    <h3>Jak słuch określa kierunek</h3>
+    <p>Dźwięk przestrzenny odtwarza wskazówki, na podstawie których mózg określa położenie źródła. Pierwsza to <strong>różnica czasu między uszami (ITD)</strong>:
+      dźwięk z boku dociera do bliższego ucha wcześniej. Druga to <strong>różnica poziomów (ILD)</strong>: głowa rzuca cień akustyczny i dalsze ucho słyszy ciszej.
+      Według klasycznej teorii dualnej ITD działa głównie poniżej około 1,5 kHz, a ILD dla wyższych częstotliwości, bo długa fala omija głowę, a krótka jest przez nią tłumiona <a class="cyt" href="#zr-blauert"></a>.</p>
+    <p>Wielkość ITD można oszacować modelem kuli (wzór Woodwortha), w którym głowa ma promień \(a\), a dźwięk biegnie z prędkością \(c\). Dla kąta bocznego \(\alpha\):</p>
+    <div class="wzor">$$ \mathrm{ITD}(\alpha)=\frac{a}{c}\,\bigl(\alpha+\sin\alpha\bigr),\qquad \alpha=\arcsin(\sin\theta) $$</div>
+    <p>Przy \(a = 8{,}75\) cm i \(c = 343\) m/s maksimum (źródło dokładnie z boku) wynosi około 0,66 ms. To <strong>model</strong>, a nie pomiar: głowy są różne,
+      więc wartości rzeczywiste są inne u każdego słuchacza.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg id="lok-svg" viewBox="0 0 720 340" width="720" role="img" aria-label="Widok z góry: głowa słuchacza, źródło dźwięku na okręgu i dwa promienie do uszu; po prawej oś czasu z impulsami w uchu lewym i prawym przesuniętymi o ITD">
+        <text class="s-slaby" x="170" y="16" text-anchor="middle" font-size="12">przód</text>
+        <circle class="s-orbita" cx="170" cy="170" r="130"/>
+        <line id="lok-promL" class="s-promien" x1="0" y1="0" x2="0" y2="0"/>
+        <line id="lok-promP" class="s-promien" x1="0" y1="0" x2="0" y2="0"/>
+        <circle class="s-glowa" cx="170" cy="170" r="34"/>
+        <polygon class="s-glowa" points="170,128 162,137 178,137"/>
+        <ellipse class="s-glowa" cx="135" cy="170" rx="4" ry="9"/>
+        <ellipse class="s-glowa" cx="205" cy="170" rx="4" ry="9"/>
+        <text class="s-slaby" x="121" y="174" text-anchor="end" font-size="12">L</text>
+        <text class="s-slaby" x="219" y="174" font-size="12">P</text>
+        <circle id="lok-duch" class="s-duch" cx="0" cy="0" r="9"/>
+        <text id="lok-duch-t" class="s-slaby" x="0" y="0" font-size="11" text-anchor="middle">ten sam ITD</text>
+        <circle id="lok-zrodlo" class="s-zrodlo" cx="0" cy="0" r="11"><title>Przeciągnij źródło dźwięku</title></circle>
+
+        <!-- oś czasu -->
+        <text class="s-tekst" x="400" y="40" font-size="13" font-weight="600">Sygnał docierający do uszu (impuls)</text>
+        <text class="s-tekst" x="400" y="116" font-size="12">ucho lewe</text>
+        <text class="s-tekst" x="400" y="236" font-size="12">ucho prawe</text>
+        <line class="s-os" x1="400" y1="130" x2="700" y2="130"/>
+        <line class="s-os" x1="400" y1="250" x2="700" y2="250"/>
+        <line id="lok-impL" class="s-impuls" x1="0" y1="130" x2="0" y2="60"/>
+        <line id="lok-impP" class="s-impuls-2" x1="0" y1="250" x2="0" y2="180"/>
+        <line id="lok-ref" class="s-kreska" x1="0" y1="60" x2="0" y2="250"/>
+        <text id="lok-itd-t" class="s-ok" x="500" y="160" font-size="14"></text>
+        <line class="s-os" x1="470" y1="300" x2="640" y2="300"/>
+        <line class="s-os" x1="470" y1="294" x2="470" y2="306"/>
+        <line class="s-os" x1="640" y1="294" x2="640" y2="306"/>
+        <text class="s-slaby" x="555" y="322" text-anchor="middle" font-size="12">skala: 1 ms</text>
+      </svg></div>
+      <p class="sterowanie nie-drukuj" data-nie-licz>
+        <label for="lok-suwak">Azymut źródła θ: <strong id="lok-kat">40</strong>°</label>
+        <input type="range" id="lok-suwak" min="-180" max="180" step="1" value="40">
+        <span id="lok-przyciski" role="group" aria-label="Częstotliwość dla ILD">
+          <button type="button" class="przycisk" data-f="0" aria-pressed="false">ILD: 500 Hz</button>
+          <button type="button" class="przycisk" data-f="1" aria-pressed="true">2 kHz</button>
+          <button type="button" class="przycisk" data-f="2" aria-pressed="false">6 kHz</button>
+        </span>
+      </p>
+      <p class="opis-dyn" id="lok-opis" data-nie-licz aria-live="polite"></p>
+      <figcaption>Interaktywny model lokalizacji w płaszczyźnie poziomej: przeciągnij niebieskie źródło po okręgu albo użyj suwaka (θ dodatnie w lewo, jak w BS.2051 <a class="cyt" href="#zr-bs2051"></a>).
+        ITD liczone modelem kuli z \(a = 8{,}75\) cm, \(c = 343\) m/s. ILD jest tu <strong>tylko poglądowe</strong> (maksimum 3, 9 i 16 dB dla źródła z boku, proporcjonalnie do \(\sin\alpha\)): rzeczywiste wartości zależą od osoby i częstotliwości <a class="cyt" href="#zr-blauert"></a>.
+        Przerywane kółko pokazuje punkt z drugiej strony („stożek pomyłek”).</figcaption>
+    </figure>
+
+    <p>Sam ITD i ILD nie wystarczają: punkty leżące na „stożku pomyłek” (np. przed i za słuchaczem) dają prawie te same wartości, jak widać na rysunku.
+      Rozróżnia je filtracja widma przez głowę, tułów i małżowinę, opisana funkcją <strong>HRTF</strong>, oraz ruchy głowy. Podobnie jest z wysokością i odległością,
+      którą oceniamy po poziomie, tłumieniu wysokich tonów i stosunku dźwięku bezpośredniego do pogłosu <a class="cyt" href="#zr-blauert"></a>.
+      Ważny jest też <strong>efekt pierwszeństwa</strong> (Haasa): gdy ten sam dźwięk dociera z dwóch kierunków z opóźnieniem rzędu milisekund, kierunek wyznacza pierwsza fala,
+      więc odbicia od ścian nie rozmywają obrazu źródła <a class="cyt" href="#zr-blauert"></a>.</p>
+
+    <h3>Reprezentacje sceny dźwiękowej</h3>
+    <p>Każdy system musi rozstrzygnąć, co zapisać i gdzie obliczyć sygnały głośników. Zalecenie ITU-R BS.2051 rozróżnia trzy reprezentacje <a class="cyt" href="#zr-bs2051" data-str="Annex 1, §1"></a>.
+      W <strong>kanałowej</strong> miks powstaje dla ustalonego układu (stereo, 5.1) i każdy kanał idzie do jednego głośnika.
+      W <strong>obiektowej</strong> elementy są osobnymi sygnałami z metadanymi, także zmiennym w czasie położeniem, a <em>renderer</em> w odtwarzaczu liczy sygnały dla dostępnych głośników.
+      W <strong>scenowej</strong> pole dźwiękowe jest zapisane jako współczynniki funkcji harmonicznych sferycznych, niezależnie od liczby głośników;
+      przykładem jest Ambisonics, a jego podstawy teoretyczne dał Gerzon <a class="cyt" href="#zr-gerzon"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 760 330" width="760" role="img" aria-label="Przepływ sygnału od produkcji do odtwarzania w trzech podejściach: kanałowym, obiektowym i scenowym; w kanałowym układ głośników jest ustalony na etapie miksu, w pozostałych renderer lub dekoder dopasowuje sygnał do układu w odtwarzaczu">
+        <defs>
+          <marker id="p16-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+        </defs>
+        <g font-size="13" font-weight="600" class="s-tekst">
+          <text class="s-tekst" x="95" y="22" text-anchor="middle">Produkcja</text>
+          <text class="s-tekst" x="305" y="22" text-anchor="middle">Zapis i przesył</text>
+          <text class="s-tekst" x="515" y="22" text-anchor="middle">Odtwarzacz</text>
+          <text class="s-tekst" x="685" y="22" text-anchor="middle">Wyjście</text>
+        </g>
+        <g font-size="12">
+          <!-- kanałowy -->
+          <rect class="s-pole" x="20" y="36" width="150" height="76" rx="6"/>
+          <text class="s-tekst" x="95" y="58" text-anchor="middle" font-weight="600">Kanałowy</text>
+          <text class="s-slaby" x="95" y="76" text-anchor="middle">miks na stały układ</text>
+          <text class="s-slaby" x="95" y="92" text-anchor="middle">(np. 5.1)</text>
+          <path class="s-strzalka" d="M170 74 H 204" marker-end="url(#p16-grot)"/>
+          <rect class="s-pole" x="208" y="36" width="194" height="76" rx="6"/>
+          <text class="s-tekst" x="305" y="62" text-anchor="middle">N sygnałów = N głośników</text>
+          <text class="s-slaby" x="305" y="82" text-anchor="middle">L, R, C, LFE, Ls, Rs</text>
+          <path class="s-strzalka" d="M402 74 H 436" marker-end="url(#p16-grot)"/>
+          <rect class="s-pole" x="440" y="36" width="150" height="76" rx="6"/>
+          <text class="s-tekst" x="515" y="70" text-anchor="middle">Dekoder</text>
+          <text class="s-slaby" x="515" y="88" text-anchor="middle">(ew. downmix)</text>
+          <path class="s-strzalka" d="M590 74 H 624" marker-end="url(#p16-grot)"/>
+          <rect class="s-pole" x="628" y="36" width="114" height="76" rx="6"/>
+          <text class="s-tekst" x="685" y="80" text-anchor="middle">Głośniki</text>
+
+          <!-- obiektowy -->
+          <rect class="s-pole" x="20" y="132" width="150" height="76" rx="6"/>
+          <text class="s-tekst" x="95" y="154" text-anchor="middle" font-weight="600">Obiektowy</text>
+          <text class="s-slaby" x="95" y="172" text-anchor="middle">elementy osobno,</text>
+          <text class="s-slaby" x="95" y="188" text-anchor="middle">z położeniem w czasie</text>
+          <path class="s-strzalka" d="M170 170 H 204" marker-end="url(#p16-grot)"/>
+          <rect class="s-pole" x="208" y="132" width="194" height="76" rx="6"/>
+          <text class="s-tekst" x="305" y="158" text-anchor="middle">Sygnały obiektów</text>
+          <text class="s-tekst" x="305" y="176" text-anchor="middle">+ metadane (ADM)</text>
+          <path class="s-strzalka" d="M402 170 H 436" marker-end="url(#p16-grot)"/>
+          <rect class="s-akcent" x="440" y="132" width="150" height="76" rx="6"/>
+          <text class="s-tekst" x="515" y="158" text-anchor="middle" font-weight="600">Renderer</text>
+          <text class="s-slaby" x="515" y="176" text-anchor="middle">zna układ głośników</text>
+          <text class="s-slaby" x="515" y="192" text-anchor="middle">(np. VBAP)</text>
+          <path class="s-strzalka" d="M590 170 H 624" marker-end="url(#p16-grot)"/>
+          <rect class="s-pole" x="628" y="132" width="114" height="76" rx="6"/>
+          <text class="s-tekst" x="685" y="166" text-anchor="middle">Głośniki</text>
+          <text class="s-tekst" x="685" y="184" text-anchor="middle">lub słuchawki</text>
+
+          <!-- scenowy -->
+          <rect class="s-pole" x="20" y="228" width="150" height="76" rx="6"/>
+          <text class="s-tekst" x="95" y="250" text-anchor="middle" font-weight="600">Scenowy</text>
+          <text class="s-slaby" x="95" y="268" text-anchor="middle">pole zapisane jako</text>
+          <text class="s-slaby" x="95" y="284" text-anchor="middle">harmoniczne sferyczne</text>
+          <path class="s-strzalka" d="M170 266 H 204" marker-end="url(#p16-grot)"/>
+          <rect class="s-pole" x="208" y="228" width="194" height="76" rx="6"/>
+          <text class="s-tekst" x="305" y="254" text-anchor="middle">Współczynniki sceny</text>
+          <text class="s-slaby" x="305" y="274" text-anchor="middle">(np. Ambisonics)</text>
+          <path class="s-strzalka" d="M402 266 H 436" marker-end="url(#p16-grot)"/>
+          <rect class="s-akcent" x="440" y="228" width="150" height="76" rx="6"/>
+          <text class="s-tekst" x="515" y="254" text-anchor="middle" font-weight="600">Dekoder</text>
+          <text class="s-slaby" x="515" y="272" text-anchor="middle">dla układu</text>
+          <text class="s-slaby" x="515" y="288" text-anchor="middle">lub dla HRTF</text>
+          <path class="s-strzalka" d="M590 266 H 624" marker-end="url(#p16-grot)"/>
+          <rect class="s-pole" x="628" y="228" width="114" height="76" rx="6"/>
+          <text class="s-tekst" x="685" y="262" text-anchor="middle">Głośniki</text>
+          <text class="s-tekst" x="685" y="280" text-anchor="middle">lub słuchawki</text>
+        </g>
+      </svg></div>
+      <figcaption>Trzy reprezentacje sceny dźwiękowej według ITU-R BS.2051 <a class="cyt" href="#zr-bs2051"></a>. Niebieskie pola to miejsce, w którym zapada decyzja o układzie głośników:
+        w podejściu kanałowym zapada już przy miksie, w obiektowym i scenowym dopiero w odtwarzaczu.</figcaption>
+    </figure>
+
+    <p>Dwie dalsze metody mają inny charakter. <strong>Binauralna</strong> dostarcza do słuchawek dwa sygnały przefiltrowane HRTF, więc uszy dostają to, co usłyszałyby w polu naturalnym.
+      <strong>Synteza pola falowego (WFS)</strong> opiera się na całce Kirchhoffa–Helmholtza: gęsta linia głośników odtwarza front fali, a w teorii pole odtworzone nie różni się od rzeczywistego <a class="cyt" href="#zr-berkhout"></a>.
+      Wymaga to jednak bardzo wielu głośników.</p>
+
+    <h3>Panoramowanie amplitudowe i VBAP</h3>
+    <p>Najprostszy sposób ustawienia źródła wirtualnego między dwoma głośnikami to różnica poziomów. Badania opisane w podręczniku Zottera i Franka pokazują,
+      że różnice poziomów dają mniejszy rozrzut kierunków niż różnice czasu, które są niestabilne dla sygnałów wąskopasmowych <a class="cyt" href="#zr-zotter" data-str="rozdz. 2"></a>.
+      Metoda <strong>VBAP</strong> (Pulkki) uogólnia to na dowolne układy: kierunek źródła wirtualnego jest kombinacją liniową wektorów kierunku dwóch głośników w płaszczyźnie lub trzech w przestrzeni <a class="cyt" href="#zr-pulkki"></a>, <a class="cyt" href="#zr-zotter" data-str="rozdz. 3"></a>.
+      Wagi \(\tilde g\) wylicza się z odwrotności macierzy \(\mathbf L\), której kolumny są kierunkami wybranych głośników, i normalizuje do stałej głośności:</p>
+    <div class="wzor">$$ \tilde{\mathbf g}=\mathbf L^{-1}\mathbf p,\qquad \mathbf g=\frac{\tilde{\mathbf g}}{\lVert\tilde{\mathbf g}\rVert} $$</div>
+    <p>Wybiera się tę parę lub trójkę, dla której wszystkie wagi są nieujemne. Działa zawsze najmniejsza możliwa liczba głośników, co daje ostry obraz źródła,
+      a obliczenia są proste <a class="cyt" href="#zr-pulkki"></a>. Kąt między głośnikami powinien być mniejszy niż 90° <a class="cyt" href="#zr-zotter" data-str="rozdz. 3"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg id="vb-svg" viewBox="0 0 720 340" width="720" role="img" aria-label="Układ 5.1 widziany z góry z przesuwanym źródłem wirtualnym; po prawej słupki wag VBAP dla poszczególnych głośników">
+        <text class="s-slaby" x="170" y="16" text-anchor="middle" font-size="12">przód</text>
+        <circle class="s-orbita" cx="170" cy="170" r="82"/>
+        <g id="vb-glosniki"></g>
+        <circle class="s-glowa" cx="170" cy="170" r="9"/>
+        <circle id="vb-zrodlo" class="s-zrodlo" cx="0" cy="0" r="10"><title>Przeciągnij źródło wirtualne</title></circle>
+        <text class="s-tekst" x="400" y="40" font-size="13" font-weight="600">Wagi VBAP (znormalizowane)</text>
+        <g id="vb-slupki"></g>
+        <text id="vb-uwaga" class="s-slaby" x="400" y="312" font-size="12"></text>
+      </svg></div>
+      <p class="sterowanie nie-drukuj" data-nie-licz>
+        <label for="vb-suwak">Azymut źródła wirtualnego: <strong id="vb-kat">15</strong>°</label>
+        <input type="range" id="vb-suwak" min="-180" max="180" step="1" value="15">
+      </p>
+      <p class="opis-dyn" id="vb-opis" data-nie-licz aria-live="polite"></p>
+      <figcaption>Dwuwymiarowy VBAP dla układu 5.1 o kątach nominalnych 0°, ±30° i ±110° (kanał LFE nie uczestniczy w panoramowaniu). Jednocześnie pracują najwyżej dwa sąsiednie głośniki;
+        wagi liczone ze wzoru powyżej <a class="cyt" href="#zr-pulkki"></a>. Wartości to wynik obliczeń modelu, nie pomiar odsłuchowy.</figcaption>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Główne standardy i formaty – ewolucja i różnice.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Standardy i formaty"><span class="litera">b.</span> Główne standardy i formaty – ewolucja i różnice.</h2>
+
+    <h3>Ewolucja formatów</h3>
+    <p>Stereofonia wywodzi się z patentu Alana Blumleina, złożonego w 1931 r. <a class="cyt" href="#zr-blumlein"></a>. W kolejnych dekadach dodawano kanały: w latach 70. kwadrofonię i matryce kinowe,
+      później 5.1. Uzasadnienie dla układu 3/2 podaje Zalecenie ITU-R BS.775: dwa kanały mają poważne ograniczenia, trzy kanały przednie utrzymują stabilny obraz w większym obszarze słuchania,
+      a głośniki boczne i tylne zwiększają wrażenie przestrzeni <a class="cyt" href="#zr-bs775" data-str="Annex 2"></a>.</p>
+    <p>Kolejny krok to wysokość i obiekty. BS.2051 opisuje „zaawansowany system dźwiękowy”, który obsługuje sygnały kanałowe, obiektowe i scenowe z metadanymi <a class="cyt" href="#zr-bs2051"></a>.
+      Metadane opisuje model ADM z Zalecenia BS.2076, oparty na XML; typ każdego elementu to <em>DirectSpeakers</em>, <em>Matrix</em>, <em>Objects</em>, <em>HOA</em> albo <em>Binaural</em> <a class="cyt" href="#zr-bs2076"></a>.
+      Norma ISO/IEC 23008-3 (MPEG-H 3D Audio) definiuje kodowanie i rendering dźwięku kanałowego, obiektowego i HOA <a class="cyt" href="#zr-mpegh"></a>.
+      Rozwiązania komercyjne, jak Dolby Atmos, DTS:X czy Auro-3D, dokładają warstwę głośników górnych; oznaczenie „7.1.4” znaczy 7 głośników na poziomie uszu, 1 subwoofer i 4 górne <a class="cyt" href="#zr-dolby"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 600 640" width="600" role="img" aria-label="Pionowa oś czasu: patent Blumleina 1931, kwadrofonia i matryce lata 70., Gerzon 1973, BS.775 w 1992, kodeki 5.1 w latach 90., WFS 1993, VBAP 1997, BS.2051 2014, BS.2076 2015, formaty z obiektami po 2010, MPEG-H i aktualne wersje 2022–2025">
+        <line class="s-os" x1="120" y1="20" x2="120" y2="620" style="stroke-width:2"/>
+        <g font-size="14">
+          <g transform="translate(0,20)"><circle class="s-kropka-1" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">1931</text>
+            <text class="s-tekst" x="140" y="-2">Patent Blumleina (GB 394 325)</text><text class="s-slaby" x="140" y="16" font-size="12">stereofonia dwukanałowa</text></g>
+          <g transform="translate(0,80)"><circle class="s-kropka-1" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">lata 70.</text>
+            <text class="s-tekst" x="140" y="-2">Kwadrofonia, matryce kinowe</text><text class="s-slaby" x="140" y="16" font-size="12">cztery kanały, kodowanie matrycowe (wiedza ogólna)</text></g>
+          <g transform="translate(0,140)"><circle class="s-kropka-3" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">1973</text>
+            <text class="s-tekst" x="140" y="-2">Gerzon: „Periphony”</text><text class="s-slaby" x="140" y="16" font-size="12">dźwięk z wysokością, podstawy Ambisonics (scenowy)</text></g>
+          <g transform="translate(0,200)"><circle class="s-kropka-1" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">1992</text>
+            <text class="s-tekst" x="140" y="-2">ITU-R BS.775: układ 3/2 + LFE (5.1)</text><text class="s-slaby" x="140" y="16" font-size="12">kolejne wersje 1994, 2006, 2012, 2022</text></g>
+          <g transform="translate(0,320)"><circle class="s-kropka-1" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">lata 90.</text>
+            <text class="s-tekst" x="140" y="-2">Kodeki 5.1 (Dolby Digital, DTS)</text><text class="s-slaby" x="140" y="16" font-size="12">kanałowy, kino i dom (wiedza ogólna)</text></g>
+          <g transform="translate(0,260)"><circle class="s-kropka-4" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">1993</text>
+            <text class="s-tekst" x="140" y="-2">Berkhout i in.: synteza pola falowego</text><text class="s-slaby" x="140" y="16" font-size="12">całka Kirchhoffa–Helmholtza, szyki głośników</text></g>
+          <g transform="translate(0,380)"><circle class="s-kropka-2" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">1997</text>
+            <text class="s-tekst" x="140" y="-2">Pulkki: VBAP</text><text class="s-slaby" x="140" y="16" font-size="12">panoramowanie dla dowolnych układów, 2D i 3D</text></g>
+          <g transform="translate(0,440)"><circle class="s-kropka-2" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">2014</text>
+            <text class="s-tekst" x="140" y="-2">ITU-R BS.2051: zaawansowany system</text><text class="s-slaby" x="140" y="16" font-size="12">kanały, obiekty, scena; układy do 22.2</text></g>
+          <g transform="translate(0,500)"><circle class="s-kropka-2" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">2015</text>
+            <text class="s-tekst" x="140" y="-2">ITU-R BS.2076: Audio Definition Model</text><text class="s-slaby" x="140" y="16" font-size="12">metadane w XML (od 2025 wersja 3)</text></g>
+          <g transform="translate(0,560)"><circle class="s-kropka-2" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">po 2010</text>
+            <text class="s-tekst" x="140" y="-2">Dolby Atmos, DTS:X, Auro-3D</text><text class="s-slaby" x="140" y="16" font-size="12">głośniki górne, obiekty (wiedza ogólna)</text></g>
+          <g transform="translate(0,620)"><circle class="s-kropka-2" cx="120" cy="0" r="7"/><text class="s-tekst" x="104" y="5" text-anchor="end" font-weight="600">2022</text>
+            <text class="s-tekst" x="140" y="-2">ISO/IEC 23008-3 (MPEG-H), wyd. 3.</text><text class="s-slaby" x="140" y="16" font-size="12">kodowanie i rendering immersyjny</text></g>
+        </g>
+      </svg></div>
+      <figcaption>Oś czasu formatów i standardów. Daty podane co do roku pochodzą z cytowanych dokumentów <a class="cyt" href="#zr-blumlein"></a>, <a class="cyt" href="#zr-bs775"></a>, <a class="cyt" href="#zr-bs2076"></a>, <a class="cyt" href="#zr-mpegh"></a>;
+        pozycje opisane jako „wiedza ogólna” i oznaczone dekadą są przybliżone. Kolory: niebieski – stereo i systemy kanałowe, pomarańczowy – scenowy (Ambisonics), fioletowy – pole falowe, zielony – panoramowanie, obiekty i standardy zaawansowane.</figcaption>
+    </figure>
+
+    <h3>Różnice w praktyce</h3>
+    <p>BS.2051 zapisuje układ jako liczbę głośników „górnych + środkowych + dolnych”. Najczęstszy w domu układ 7.1.4 to system J (4+7+0) <a class="cyt" href="#zr-bs2051" data-str="tab. 12"></a>; konfiguracje zebrano poniżej.</p>
+
+    <figure class="tabela">
+      <figcaption>Wybrane konfiguracje głośników według ITU-R BS.2051 i BS.775. Azymut dodatni w lewo; wartości nominalne, dopuszczalne zakresy podaje norma <a class="cyt" href="#zr-bs2051" data-str="tab. 3–12"></a>.</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Nazwa</th><th>Układ BS.2051</th><th>Kanały główne (azymut)</th><th>Górne (azymut / elewacja)</th></tr></thead>
+        <tbody>
+          <tr><td>Stereo</td><td>A (0+2+0)</td><td>L, R: ±30°</td><td>brak</td></tr>
+          <tr><td>5.1</td><td>B (0+5+0), BS.775</td><td>L, R: ±30°; C: 0°; Ls, Rs: ±110° (zakres 100–120°); LFE</td><td>brak</td></tr>
+          <tr><td>7.1</td><td>I (0+7+0)</td><td>L, R: ±30°; C: 0°; boczne ±90°; tylne ±135°; LFE</td><td>brak</td></tr>
+          <tr><td>7.1.4</td><td>J (4+7+0)</td><td>jak 7.1</td><td>przednie ±45° / +30°; tylne ±135° / +30°</td></tr>
+          <tr><td>22.2</td><td>H (9+10+3)</td><td>10 głośników w środkowej warstwie, 3 dolne, 2 LFE</td><td>9 głośników, w tym jeden nad głową</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg id="uk-svg" viewBox="0 0 720 340" width="720" role="img" aria-label="Rozmieszczenie głośników wybranego układu: widok z góry i rzut boczny">
+        <text class="s-slaby" x="170" y="16" text-anchor="middle" font-size="12">widok z góry (przód u góry)</text>
+        <text class="s-slaby" x="540" y="16" text-anchor="middle" font-size="12">rzut boczny (przód po prawej)</text>
+        <circle class="s-orbita" cx="170" cy="188" r="120"/>
+        <g id="uk-gora"></g>
+        <circle class="s-glowa" cx="170" cy="188" r="10"/>
+        <g id="uk-bok"></g>
+      </svg></div>
+      <p class="sterowanie nie-drukuj" data-nie-licz id="uk-przyciski" role="group" aria-label="Układ głośników">
+        <button type="button" class="przycisk" data-u="st" aria-pressed="false">Stereo</button>
+        <button type="button" class="przycisk" data-u="51" aria-pressed="true">5.1</button>
+        <button type="button" class="przycisk" data-u="71" aria-pressed="false">7.1</button>
+        <button type="button" class="przycisk" data-u="714" aria-pressed="false">7.1.4</button>
+      </p>
+      <p class="opis-dyn" id="uk-opis" data-nie-licz aria-live="polite"></p>
+      <figcaption>Rozmieszczenie głośników według nominalnych kątów BS.775 (stereo, 5.1) i BS.2051 (7.1, 7.1.4) <a class="cyt" href="#zr-bs775"></a>, <a class="cyt" href="#zr-bs2051"></a>.
+        W rzucie bocznym głośniki lewe i prawe pokrywają się. Pozycja subwoofera jest dowolna.</figcaption>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Wymagania sprzętowe i wyzwania implementacyjne.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Sprzęt i wyzwania"><span class="litera">c.</span> Wymagania sprzętowe i wyzwania implementacyjne.</h2>
+
+    <h3>Głośniki, kalibracja i bas</h3>
+    <p>Zalecenie BS.775 wymaga głośników przednich L i R na końcach łuku 60° (czyli ±30°), głośnika C na osi i dwóch surroundów w sektorach od 100° do 120°.
+      Środki akustyczne głośników przednich mają leżeć mniej więcej na wysokości uszu, a surroundy nie powinny być bliżej słuchacza niż przednie,
+      chyba że wprowadzi się opóźnienie kompensacyjne <a class="cyt" href="#zr-bs775" data-str="recommends 2"></a>. BS.2051 zakłada głośniki na sferze wokół słuchacza, a gdy tak nie jest, wymaga wyrównania czasowego z dokładnością 100 µs w punkcie odsłuchu; pozycje mają mieścić się w podanych zakresach kątów <a class="cyt" href="#zr-bs2051" data-str="Annex 1, §3"></a>.
+      Dlatego odbiornik (amplituner AVR) musi ustawić dla każdego kanału <strong>odległość, poziom i opóźnienie</strong>; najbardziej zaawansowane urządzenia robią to automatycznie, mierząc sygnały testowe mikrofonem <a class="cyt" href="#zr-bs775" data-str="Annex 7, Attachment 1"></a>.</p>
+    <p>Osobny problem to niskie tony. Kanał <strong>LFE</strong> (to „.1”) ma pasmo 20–120 Hz i jest zapisywany z poziomem o 10 dB niższym, który przy odtwarzaniu podnosi się o 10 dB <a class="cyt" href="#zr-bs775" data-str="Annex 7"></a>.
+      Nie zastępuje basu z kanałów głównych: małe głośniki kieruje się do subwoofera przez <strong>zarządzanie basem</strong> (<em>bass management</em>), które sumuje do niego dolne pasmo kanałów głównych i LFE <a class="cyt" href="#zr-bs775" data-str="Annex 7, Attachment 1"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 700 270" width="700" role="img" aria-label="Zarządzanie basem: kanały główne są dzielone filtrami; wysokie częstotliwości idą do małych głośników, niskie sumują się z kanałem LFE wzmocnionym o 10 dB i trafiają do subwoofera">
+        <defs><marker id="p16-grot2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+        <g font-size="12">
+          <rect class="s-pole" x="10" y="40" width="120" height="70" rx="6"/>
+          <text class="s-tekst" x="70" y="70" text-anchor="middle">Kanały główne</text><text class="s-slaby" x="70" y="88" text-anchor="middle">L, C, R, Ls, Rs</text>
+          <path class="s-strzalka" d="M130 60 H 190" marker-end="url(#p16-grot2)"/>
+          <path class="s-strzalka" d="M130 90 H 160 V 190 H 190" marker-end="url(#p16-grot2)"/>
+          <rect class="s-pole-a" x="194" y="38" width="150" height="44" rx="6"/>
+          <text class="s-tekst" x="269" y="66" text-anchor="middle">Filtr górnoprzepustowy</text>
+          <rect class="s-pole-a" x="194" y="168" width="150" height="44" rx="6"/>
+          <text class="s-tekst" x="269" y="196" text-anchor="middle">Filtr dolnoprzepustowy</text>
+          <path class="s-strzalka" d="M344 60 H 530" marker-end="url(#p16-grot2)"/>
+          <rect class="s-pole" x="534" y="38" width="150" height="44" rx="6"/>
+          <text class="s-tekst" x="609" y="66" text-anchor="middle">Małe głośniki</text>
+          <path class="s-strzalka" d="M344 190 H 400" marker-end="url(#p16-grot2)"/>
+          <circle class="s-pole" cx="418" cy="190" r="17"/><text class="s-tekst" x="418" y="195" text-anchor="middle" font-size="16">Σ</text>
+          <rect class="s-pole" x="194" y="228" width="150" height="34" rx="6"/>
+          <text class="s-tekst" x="269" y="250" text-anchor="middle">LFE: ≤ 120 Hz, +10 dB</text>
+          <path class="s-strzalka" d="M344 245 H 418 V 209" marker-end="url(#p16-grot2)"/>
+          <path class="s-strzalka" d="M435 190 H 530" marker-end="url(#p16-grot2)"/>
+          <rect class="s-akcent" x="534" y="168" width="150" height="44" rx="6"/>
+          <text class="s-tekst" x="609" y="196" text-anchor="middle" font-weight="600">Subwoofer</text>
+        </g>
+      </svg></div>
+      <figcaption>Uproszczony schemat zarządzania basem w układzie z małymi głośnikami; oparty na opisie w BS.775 <a class="cyt" href="#zr-bs775" data-str="Annex 7, Attachment 1"></a>. Częstotliwość podziału zależy od głośników i nie jest narzucona.</figcaption>
+    </figure>
+
+    <h3>Elektronika i sposób dostarczania dźwięku</h3>
+    <p>Dekoder w amplitunerze rozpakowuje strumień, renderuje obiekty na faktyczną liczbę głośników i wzmacnia każdy kanał osobno. Telewizor łączy się z nim zwykle przez HDMI z kanałem zwrotnym dźwięku (ARC lub eARC), a soundbary
+      próbują odtworzyć wrażenie przestrzeni z jednej listwy, wykorzystując odbicia od ścian i sufitu albo filtrację binauralną (wiedza ogólna). Moc obliczeniowa renderowania obiektów nie jest głównym problemem: VBAP jest obliczeniowo prosty <a class="cyt" href="#zr-pulkki"></a>. Trudniejsze są filtry HRTF i korekcja pomieszczenia w czasie rzeczywistym.</p>
+
+    <h3>Wyzwania</h3>
+    <p>Pierwszym jest <strong>obszar optymalnego odsłuchu</strong> („sweet spot”). Poza środkiem układu odległości do głośników są różne i najbliższy głośnik zaczyna dominować w lokalizacji,
+      co Zotter i Frank pokazują eksperymentem dla VBAP <a class="cyt" href="#zr-zotter" data-str="rozdz. 3"></a>.
+      Drugim jest <strong>zgodność wsteczna</strong>: większość odbiorców słucha w stereo, więc BS.775 podaje równania miksowania w dół, np. dla stereo \(L_0 = L + 0{,}7071\,C + 0{,}7071\,L_S\) i analogicznie dla prawego kanału; kanał LFE zwykle się pomija <a class="cyt" href="#zr-bs775" data-str="Annex 4, tab. 2"></a>.</p>
+    <p>Przy słuchawkach dochodzi <strong>indywidualność HRTF</strong>: ucho i głowa każdego są inne, więc uniwersalny filtr daje błędy w ocenie wysokości i przodu–tyłu (wiedza ogólna; rola HRTF: <a class="cyt" href="#zr-blauert"></a>).
+      Śledzenie głowy utrzymuje scenę nieruchomą względem otoczenia, ale wymaga małego opóźnienia czujnika. Wreszcie <strong>synchronizacja z obrazem</strong>: obraz i dźwięk mają różne szerokości kątowe,
+      więc obiekty odniesione do ekranu renderuje się względem jego krawędzi, a nie stałych głośników <a class="cyt" href="#zr-bs2051" data-str="Attachment 2"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Zastosowania, korzyści i ograniczenia.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Zastosowania i ograniczenia"><span class="litera">d.</span> Zastosowania, korzyści i ograniczenia.</h2>
+
+    <h3>Zastosowania</h3>
+    <p>Dźwięk wielokanałowy powstał dla filmu i telewizji; BS.775 odróżnia wymagania kina od domowych (inna sala, ekran i rozkład słuchaczy) <a class="cyt" href="#zr-bs775" data-str="considering b"></a>.
+      Obecnie obejmuje też kino domowe, gry i wirtualną rzeczywistość, w których pozycje obiektów są liczone na bieżąco przez renderer, oraz muzykę ze streamingu odtwarzaną binauralnie na słuchawkach.
+      Zakres normy MPEG-H obejmuje kino domowe, układ 22.2, rozrywkę w samochodzie i słuchawki <a class="cyt" href="#zr-mpegh" data-str="pkt 1"></a>.
+      Dochodzą telekonferencje (rozdzielenie rozmówców w przestrzeni), symulatory i systemy ostrzegawcze, gdzie kierunek niesie informację (wiedza ogólna).</p>
+
+    <figure class="tabela">
+      <figcaption>Zastosowania, typowe formaty i główne ograniczenia (zestawienie poglądowe).</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Zastosowanie</th><th>Typowa reprezentacja</th><th>Główna korzyść</th><th>Główne ograniczenie</th></tr></thead>
+        <tbody>
+          <tr><td>Kino</td><td>kanały + obiekty, wiele głośników</td><td>duża sala, stabilny obraz dla wielu osób</td><td>koszt i instalacja</td></tr>
+          <tr><td>Kino domowe</td><td>5.1, 7.1, 7.1.4 z obiektami</td><td>ambiencja, zrozumiałość mowy z kanału C</td><td>pokój, rozmieszczenie, kalibracja</td></tr>
+          <tr><td>Gry, VR/AR</td><td>obiekty renderowane w czasie rzeczywistym, binaural</td><td>interakcja, lokalizacja zdarzeń</td><td>HRTF, opóźnienie śledzenia głowy</td></tr>
+          <tr><td>Muzyka (streaming)</td><td>obiekty/HOA → binaural na słuchawkach</td><td>wrażenie sceny bez głośników</td><td>różnice indywidualne, fragmentacja</td></tr>
+          <tr><td>Samochód</td><td>wiele głośników w nietypowej kabinie</td><td>spójność dla kilku pasażerów</td><td>akustyka wnętrza, pozycja siedzeń</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+
+    <h3>Korzyści i ograniczenia</h3>
+    <p>Główne korzyści to <strong>ambiencja</strong> i <strong>stabilność obrazu dźwiękowego</strong> w większym obszarze niż w stereo <a class="cyt" href="#zr-bs775" data-str="Annex 2"></a>,
+      a dla odbiorców także <strong>personalizacja</strong>: przy obiektach da się osobno zmieniać głośność komentarza czy dialogów, a BS.2051 zakłada, że takie interakcje mają być możliwe <a class="cyt" href="#zr-bs2051" data-str="recommends 4"></a>.
+      Ten sam materiał może trafić do kina, na telewizor i na słuchawki, jeśli renderer dopasuje go do urządzenia <a class="cyt" href="#zr-bs2051" data-str="Attachment 1"></a>.</p>
+    <p>Ograniczenia: <strong>koszt</strong> głośników i wzmacniaczy, <strong>wymagania instalacyjne</strong> (zwłaszcza głośniki sufitowe), <strong>zależność od pomieszczenia</strong>,
+      różnice między słuchaczami oraz <strong>fragmentacja formatów</strong>: konkurujące, w części zamknięte systemy wymagają licencji (wiedza ogólna). Wspólny opis metadanych (ADM, BS.2076) ma ją ograniczyć <a class="cyt" href="#zr-bs2076"></a>.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-blauert" data-rodzaj="podręcznik">J. Blauert, <i>Spatial Hearing: The Psychophysics of Human Sound Localization</i>, rev. ed.
+        Cambridge, MA, USA: MIT Press, 1997, ISBN 0-262-02413-6.</li>
+      <li id="zr-bs2051" data-rodzaj="norma"><i>Advanced sound system for programme production</i>, Recommendation ITU-R BS.2051-3, May 2022.
+        [Online]. Available: <a href="https://www.itu.int/rec/R-REC-BS.2051">https://www.itu.int/rec/R-REC-BS.2051</a></li>
+      <li id="zr-gerzon" data-rodzaj="artykuł">M. A. Gerzon, „Periphony: With-height sound reproduction,” <i>J. Audio Eng. Soc.</i>, vol. 21, no. 1, pp. 2–10, 1973.</li>
+      <li id="zr-berkhout" data-rodzaj="artykuł">A. J. Berkhout, D. de Vries, and P. Vogel, „Acoustic control by wave field synthesis,” <i>J. Acoust. Soc. Am.</i>, vol. 93, no. 5, pp. 2764–2778, May 1993,
+        doi: <a href="https://doi.org/10.1121/1.405852">10.1121/1.405852</a>.</li>
+      <li id="zr-zotter" data-rodzaj="podręcznik">F. Zotter and M. Frank, <i>Ambisonics: A Practical 3D Audio Theory for Recording, Studio Production, Sound Reinforcement, and Virtual Reality</i>
+        (Springer Topics in Signal Processing, vol. 19). Cham, Switzerland: Springer, 2019, doi: <a href="https://doi.org/10.1007/978-3-030-17207-7">10.1007/978-3-030-17207-7</a>
+        (dostęp otwarty). Rozdz. 2: <i>Auditory Events of Multi-loudspeaker Playback</i>; rozdz. 3: <i>Amplitude Panning Using Vector Bases</i>, s. 41–52.</li>
+      <li id="zr-pulkki" data-rodzaj="artykuł">V. Pulkki, „Virtual sound source positioning using vector base amplitude panning,” <i>J. Audio Eng. Soc.</i>, vol. 45, no. 6, pp. 456–466, 1997.</li>
+      <li id="zr-blumlein" data-rodzaj="dokumentacja">A. D. Blumlein, <i>Improvements in and relating to Sound-transmission, Sound-recording and Sound-reproducing Systems</i>,
+        British Patent GB 394 325, filed Dec. 14, 1931, published June 14, 1933. [Online]. Available: <a href="https://patents.google.com/patent/GB394325A/en">https://patents.google.com/patent/GB394325A/en</a></li>
+      <li id="zr-bs775" data-rodzaj="norma"><i>Multichannel stereophonic sound system with and without accompanying picture</i>, Recommendation ITU-R BS.775-4, Dec. 2022.
+        [Online]. Available: <a href="https://www.itu.int/rec/R-REC-BS.775">https://www.itu.int/rec/R-REC-BS.775</a></li>
+      <li id="zr-bs2076" data-rodzaj="norma"><i>Audio definition model</i>, Recommendation ITU-R BS.2076-3, Feb. 2025.
+        [Online]. Available: <a href="https://www.itu.int/rec/R-REC-BS.2076">https://www.itu.int/rec/R-REC-BS.2076</a></li>
+      <li id="zr-mpegh" data-rodzaj="norma"><i>Information technology — High efficiency coding and media delivery in heterogeneous environments — Part 3: 3D audio</i>,
+        ISO/IEC 23008-3:2022, 3rd ed., Aug. 2022.</li>
+      <li id="zr-dolby" data-rodzaj="dokumentacja">Dolby Laboratories, <i>Home Theater Speaker Guide: 7.1.4 Overhead Speakers</i> (poradnik rozmieszczenia głośników). [Online]. Available:
+        <a href="https://dolby.com/us/en/guide/speaker-setup-guides/7.1.4-overhead-speaker-setup-guide.html">https://dolby.com/us/en/guide/speaker-setup-guides/7.1.4-overhead-speaker-setup-guide.html</a> (dostęp: 17 grudnia 2026).</li>
     </ol>
   </section>
 </article>
@@ -68,7 +458,211 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+/* Własne interaktywne schematy: lokalizacja (ITD/ILD), VBAP dla 5.1, układy głośników. */
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var RAD = Math.PI / 180;
+  function el(nazwa, atr, rodzic, tekst) {
+    var e = document.createElementNS(NS, nazwa);
+    for (var k in atr) e.setAttribute(k, atr[k]);
+    if (tekst != null) e.textContent = tekst;
+    if (rodzic) rodzic.appendChild(e);
+    return e;
+  }
+  function pl(x, m) { return x.toFixed(m).replace(".", ","); }
+  function norm(a) { while (a > 180) a -= 360; while (a <= -180) a += 360; return a; }
+  function przyciski(kontener, atr, wartosc) {
+    var b = kontener.querySelectorAll("button");
+    for (var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", b[i].getAttribute(atr) === String(wartosc) ? "true" : "false");
+  }
+  /* przeciąganie punktu po okręgu: wywołuje cb(azymut w stopniach, dodatni w lewo, 0 = przód) */
+  function przeciagaj(svg, punkt, cx, cy, cb) {
+    var trwa = false;
+    function kat(ev) {
+      var p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+      var q = p.matrixTransform(svg.getScreenCTM().inverse());
+      return Math.round(Math.atan2(cx - q.x, cy - q.y) / RAD);
+    }
+    punkt.addEventListener("pointerdown", function (ev) { trwa = true; punkt.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+    punkt.addEventListener("pointermove", function (ev) { if (trwa) cb(kat(ev)); });
+    punkt.addEventListener("pointerup", function () { trwa = false; });
+    punkt.addEventListener("pointercancel", function () { trwa = false; });
+  }
+
+  /* ---------- 1. lokalizacja: ITD i ILD ---------- */
+  (function () {
+    var svg = document.getElementById("lok-svg");
+    if (!svg) return;
+    var CX = 170, CY = 170, R = 130, A = 0.0875, C = 343, T0 = 490, PX = 170; // PX = piksele na ms
+    var ILDMAX = [3, 9, 16], FN = ["500 Hz", "2 kHz", "6 kHz"];
+    var $ = function (id) { return document.getElementById(id); };
+    var suwak = $("lok-suwak"), kat = $("lok-kat"), opis = $("lok-opis"), prz = $("lok-przyciski");
+    var theta = 40, fi = 1;
+    function ustaw(l, x1, y1, x2, y2) { l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2); }
+    function rysuj() {
+      var s = Math.sin(theta * RAD), c = Math.cos(theta * RAD);
+      var sx = CX - R * s, sy = CY - R * c;
+      $("lok-zrodlo").setAttribute("cx", sx); $("lok-zrodlo").setAttribute("cy", sy);
+      var alfa = Math.asin(s);                         // kąt boczny, dodatni w lewo
+      var aa = Math.abs(alfa);
+      var itd = A / C * (aa + Math.sin(aa)) * 1000;     // ms
+      var ild = ILDMAX[fi] * Math.abs(s);               // dB, poglądowo
+      var blizszeLewe = theta > 0;
+      var rowne = Math.abs(s) < 0.005;
+      var ampBliz = 1, ampDal = Math.pow(10, -ild / 20);
+      var aL = rowne ? 1 : (blizszeLewe ? ampBliz : ampDal), aP = rowne ? 1 : (blizszeLewe ? ampDal : ampBliz);
+      // promienie do uszu, grubość ~ poziom
+      var pl_ = $("lok-promL"), pp_ = $("lok-promP");
+      ustaw(pl_, sx, sy, CX - 35, CY); ustaw(pp_, sx, sy, CX + 35, CY);
+      pl_.setAttribute("stroke-width", (1 + 3 * aL).toFixed(2)); pp_.setAttribute("stroke-width", (1 + 3 * aP).toFixed(2));
+      // duch: ten sam kąt boczny po drugiej stronie osi bocznej
+      var th2 = norm(180 - theta), duch = $("lok-duch"), dt = $("lok-duch-t");
+      var pokaz = Math.abs(Math.cos(theta * RAD)) > 0.02;
+      var dx = CX - R * Math.sin(th2 * RAD), dy = CY - R * Math.cos(th2 * RAD);
+      duch.setAttribute("cx", dx); duch.setAttribute("cy", dy); dt.setAttribute("x", dx); dt.setAttribute("y", dy + (dy < CY ? -14 : 24));
+      duch.style.display = dt.style.display = pokaz ? "" : "none";
+      // impulsy
+      var tL = blizszeLewe ? 0 : itd, tP = blizszeLewe ? itd : 0;
+      if (rowne) { tL = 0; tP = 0; }
+      var xL = T0 + tL * PX, xP = T0 + tP * PX;
+      ustaw($("lok-impL"), xL, 130, xL, 130 - 70 * aL);
+      ustaw($("lok-impP"), xP, 250, xP, 250 - 70 * aP);
+      ustaw($("lok-ref"), T0, 60, T0, 250);
+      $("lok-itd-t").setAttribute("x", T0 + itd * PX / 2 + 10);
+      $("lok-itd-t").textContent = "ITD = " + pl(itd, 2) + " ms";
+      kat.textContent = theta; suwak.value = theta;
+      var strona = rowne ? "z przodu lub z tyłu" : (blizszeLewe ? "z lewej" : "z prawej");
+      opis.textContent = "Źródło " + strona + ", θ = " + theta + "°, kąt boczny α = " + pl(aa / RAD, 0) + "°. ITD ≈ " + pl(itd, 2) +
+        " ms (różnica dróg ≈ " + pl(itd * C / 10, 1) + " cm). ILD poglądowo dla " + FN[fi] + ": ≈ " + pl(ild, 1) +
+        " dB." + (pokaz ? " Źródło w θ = " + th2 + "° ma ten sam ITD i ILD." : "");
+      przyciski(prz, "data-f", fi);
+    }
+    suwak.addEventListener("input", function () { theta = parseInt(suwak.value, 10); rysuj(); });
+    prz.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; fi = parseInt(b.getAttribute("data-f"), 10); rysuj(); });
+    przeciagaj(svg, $("lok-zrodlo"), CX, CY, function (k) { theta = k; rysuj(); });
+    rysuj();
+  })();
+
+  /* ---------- 2. VBAP 2D dla układu 5.1 ---------- */
+  (function () {
+    var svg = document.getElementById("vb-svg");
+    if (!svg) return;
+    var CX = 170, CY = 170, RG = 125, RZ = 82;
+    var gl = [ { n: "L", a: 30 }, { n: "C", a: 0 }, { n: "R", a: -30 }, { n: "Ls", a: 110 }, { n: "Rs", a: -110 } ];
+    var kolej = [ gl[4], gl[2], gl[1], gl[0], gl[3] ];       // rosnący azymut: Rs, R, C, L, Ls
+    var g = document.getElementById("vb-glosniki"), sl = document.getElementById("vb-slupki");
+    var suwak = document.getElementById("vb-suwak"), kat = document.getElementById("vb-kat"), opis = document.getElementById("vb-opis"), uwaga = document.getElementById("vb-uwaga");
+    var theta = 15, i, pola = [], slupki = [], liczby = [];
+    for (i = 0; i < gl.length; i++) {
+      var x = CX - RG * Math.sin(gl[i].a * RAD), y = CY - RG * Math.cos(gl[i].a * RAD);
+      var r = el("rect", { "class": "s-glosnik", x: x - 14, y: y - 10, width: 28, height: 20, rx: 3 }, g);
+      el("text", { "class": "s-tekst", x: x, y: y + 4, "text-anchor": "middle", "font-size": 11 }, g, gl[i].n);
+      pola.push(r);
+      var yy = 62 + i * 46;
+      el("text", { "class": "s-tekst", x: 400, y: yy + 15, "font-size": 13 }, sl, gl[i].n + " (" + (gl[i].a > 0 ? "+" : "") + gl[i].a + "°)");
+      el("rect", { "class": "s-slupek-t", x: 470, y: yy, width: 200, height: 22, rx: 3 }, sl);
+      slupki.push(el("rect", { "class": "s-slupek", x: 470, y: yy, width: 0, height: 22, rx: 3 }, sl));
+      liczby.push(el("text", { "class": "s-tekst", x: 676, y: yy + 16, "font-size": 12 }, sl, "0,00"));
+    }
+    el("text", { "class": "s-slaby", x: 170, y: 335, "text-anchor": "middle", "font-size": 11 }, g, "LFE: poza panoramowaniem");
+    function rysuj() {
+      var s = document.getElementById("vb-zrodlo");
+      s.setAttribute("cx", CX - RZ * Math.sin(theta * RAD)); s.setAttribute("cy", CY - RZ * Math.cos(theta * RAD));
+      var px = Math.cos(theta * RAD), py = Math.sin(theta * RAD);
+      var wynik = null, p;
+      for (i = 0; i < 5 && !wynik; i++) {
+        var a = kolej[i], b = kolej[(i + 1) % 5];
+        var ax = Math.cos(a.a * RAD), ay = Math.sin(a.a * RAD), bx = Math.cos(b.a * RAD), by = Math.sin(b.a * RAD);
+        var det = ax * by - bx * ay;
+        var g1 = (px * by - bx * py) / det, g2 = (ax * py - px * ay) / det;
+        if (g1 >= -1e-9 && g2 >= -1e-9) {
+          var n = Math.sqrt(g1 * g1 + g2 * g2);
+          var roz = Math.abs(norm(b.a - a.a)); if (roz > 180) roz = 360 - roz;
+          wynik = { a: a, b: b, ga: Math.max(0, g1) / n, gb: Math.max(0, g2) / n, roz: roz };
+        }
+      }
+      for (i = 0; i < 5; i++) {
+        var w = 0;
+        if (wynik && gl[i] === wynik.a) w = wynik.ga; else if (wynik && gl[i] === wynik.b) w = wynik.gb;
+        slupki[i].setAttribute("width", (200 * w).toFixed(1));
+        liczby[i].textContent = pl(w, 2);
+        pola[i].setAttribute("class", w > 0.001 ? "s-glosnik-a" : "s-glosnik");
+      }
+      kat.textContent = theta; suwak.value = theta;
+      if (wynik) {
+        var gdb = 20 * Math.log10(Math.max(wynik.ga, 1e-3) / Math.max(wynik.gb, 1e-3));
+        opis.textContent = "Aktywna para: " + wynik.a.n + " i " + wynik.b.n + " (rozstaw " + wynik.roz + "°). Wagi: " + pl(wynik.ga, 2) + " i " + pl(wynik.gb, 2) +
+          ", suma kwadratów = 1 (stała głośność).";
+        uwaga.textContent = wynik.roz > 90 ? "Rozstaw pary większy niż 90°: obraz źródła mniej stabilny." : "";
+      }
+    }
+    suwak.addEventListener("input", function () { theta = parseInt(suwak.value, 10); rysuj(); });
+    przeciagaj(svg, document.getElementById("vb-zrodlo"), CX, CY, function (k) { theta = k; rysuj(); });
+    rysuj();
+  })();
+
+  /* ---------- 3. układy głośników: stereo, 5.1, 7.1, 7.1.4 ---------- */
+  (function () {
+    var svg = document.getElementById("uk-svg");
+    if (!svg) return;
+    var CX = 170, CY = 188, R = 120, BX = 540, BY = 250, RB = 120;
+    var gora = document.getElementById("uk-gora"), bok = document.getElementById("uk-bok");
+    var prz = document.getElementById("uk-przyciski"), opis = document.getElementById("uk-opis");
+    var P = function (n, a, e) { return { n: n, a: a, e: e || 0 }; };
+    var ST = [P("L", 30), P("R", -30)];
+    var U51 = ST.concat([P("C", 0), P("Ls", 110), P("Rs", -110)]);
+    var U71 = ST.concat([P("C", 0), P("Lss", 90), P("Rss", -90), P("Lrs", 135), P("Rrs", -135)]);
+    var U714 = U71.concat([P("Ltf", 45, 30), P("Rtf", -45, 30), P("Ltb", 135, 30), P("Rtb", -135, 30)]);
+    var UK = {
+      st: { l: ST, t: "Stereo, układ A (0+2+0): L i R pod ±30° (baza kąta 60°)." },
+      "51": { l: U51, t: "5.1, układ B (0+5+0) z BS.775: trzy głośniki przednie (L, C, R pod ±30° i 0°) i dwa surroundy w sektorach 100–120° (na rysunku 110°), plus LFE." },
+      "71": { l: U71, t: "7.1, układ I (0+7+0): dodane głośniki boczne (±90°) i tylne (±135°); surroundy 5.1 zastąpione bocznymi i tylnymi, plus LFE." },
+      "714": { l: U714, t: "7.1.4, układ J (4+7+0): jak 7.1 oraz cztery głośniki górne: przednie (±45°) i tylne (±135°) na elewacji nominalnie +30°, plus LFE." }
+    };
+    function rysuj(k) {
+      var u = UK[k], i, l;
+      gora.textContent = ""; bok.textContent = "";
+      // widok z góry
+      for (i = 0; i < u.l.length; i++) {
+        l = u.l[i];
+        var x = CX - R * Math.sin(l.a * RAD), y = CY - R * Math.cos(l.a * RAD);
+        el("rect", { "class": l.e ? "s-glosnik-g" : "s-glosnik", x: x - 16, y: y - 11, width: 32, height: 22, rx: 3 }, gora);
+        el("text", { "class": "s-tekst", x: x, y: y + 4, "text-anchor": "middle", "font-size": 11 }, gora, l.n);
+        var xe = CX - (R + 28) * Math.sin(l.a * RAD), ye = CY - (R + 28) * Math.cos(l.a * RAD);
+        el("text", { "class": "s-slaby", x: xe, y: ye + 4, "text-anchor": "middle", "font-size": 10 }, gora, (l.a > 0 ? "+" : "") + l.a + "°");
+      }
+      if (k !== "st") {
+        el("rect", { "class": "s-glosnik", x: 112, y: 312, width: 56, height: 22, rx: 3, "stroke-dasharray": "4 3" }, gora);
+        el("text", { "class": "s-tekst", x: 140, y: 327, "text-anchor": "middle", "font-size": 11 }, gora, "LFE");
+        el("text", { "class": "s-slaby", x: 176, y: 327, "font-size": 10 }, gora, "pozycja dowolna");
+      }
+      // rzut boczny: oś pozioma = przód/tył, pionowa = wysokość
+      el("path", { "class": "s-orbita", d: "M " + (BX - RB) + " " + BY + " A " + RB + " " + RB + " 0 0 1 " + (BX + RB) + " " + BY }, bok);
+      el("line", { "class": "s-os", x1: BX - RB - 10, y1: BY, x2: BX + RB + 10, y2: BY }, bok);
+      el("path", { "class": "s-os", d: "M " + (BX - 6) + " " + (BY + 6) + " L " + (BX + 6) + " " + (BY - 6) + " M " + (BX - 6) + " " + (BY - 6) + " L " + (BX + 6) + " " + (BY + 6) }, bok);
+      var uniq = {};
+      for (i = 0; i < u.l.length; i++) {
+        l = u.l[i];
+        var bx = BX + RB * Math.cos(l.a * RAD) * Math.cos(l.e * RAD), by = BY - RB * Math.sin(l.e * RAD);
+        var key = bx.toFixed(1) + "," + by.toFixed(1);
+        if (uniq[key]) { uniq[key].nazwy.push(l.n); continue; }
+        uniq[key] = { x: bx, y: by, e: l.e, nazwy: [l.n] };
+      }
+      for (var kk in uniq) {
+        var o = uniq[kk];
+        el("rect", { "class": o.e ? "s-glosnik-g" : "s-glosnik", x: o.x - 8, y: o.y - 8, width: 16, height: 16, rx: 3 }, bok);
+        if (o.e) el("text", { "class": "s-slaby", x: o.x, y: o.y - 14, "text-anchor": "middle", "font-size": 10 }, bok, o.nazwy.join("/"));
+      }
+      if (k === "714") el("text", { "class": "s-slaby", x: BX + 4, y: BY - RB * 0.5 - 38, "text-anchor": "middle", "font-size": 11 }, bok, "elewacja nominalnie +30°");
+      el("text", { "class": "s-slaby", x: BX, y: BY + 22, "text-anchor": "middle", "font-size": 11 }, bok, "linia – poziom uszu (głośniki boczne leżą nad słuchaczem w rzucie)");
+      opis.textContent = u.t;
+      przyciski(prz, "data-u", k);
+    }
+    prz.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) rysuj(b.getAttribute("data-u")); });
+    rysuj("51");
+  })();
+})();
 </script>
 </body>
 </html>
