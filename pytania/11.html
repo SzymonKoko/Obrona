@@ -7,6 +7,22 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-pusty { fill: var(--tlo-2); stroke: var(--tekst-3); stroke-dasharray: 4 3; }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  svg text.s-kod, svg .s-kod text { font-family: var(--font-kod); }
+  /* Dwa panele sekwencji obok siebie; na wąskim ekranie jeden pod drugim. */
+  .obok { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+  .obok > div { flex: 1 1 22rem; min-width: 0; }
+  @media (max-width: 40rem) { .obok .svg-przewijany > svg { width: 100%; } }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="11">
 <main class="uklad">
@@ -26,34 +42,478 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Gniazdo to punkt końcowy komunikacji i interfejs między aplikacją a warstwą transportową systemu. W POSIX to deskryptor zwracany przez <code>socket()</code>.
+        Słowo ma dwa znaczenia: w RFC 9293 gniazdo to para adres IP + port, w API to uchwyt w programie.</li>
+      <li>TCP (<code>SOCK_STREAM</code>): połączeniowy, niezawodny, uporządkowany strumień bajtów bez granic komunikatów, z kontrolą przepływu i przeciążenia.
+        UDP (<code>SOCK_DGRAM</code>): bezpołączeniowy, datagramy z zachowanymi granicami, bez gwarancji dostarczenia, nagłówek 8 bajtów.</li>
+      <li>TCP: uzgadnianie trójetapowe (SYN, SYN+ACK, ACK), zamknięcie czterema segmentami (FIN, ACK, FIN, ACK), po nim TIME-WAIT przez 2 MSL.
+        Każdy kierunek zamyka się osobno.</li>
+      <li>Gniazdo identyfikuje adres IP i port (16 bitów). Połączenie TCP to para gniazd, a razem z protokołem piątka:
+        protokół, IP i port źródłowy, IP i port docelowy.</li>
+      <li>Porty wg RFC 6335: systemowe 0–1023, użytkownika 1024–49151, dynamiczne 49152–65535. Serwer na porcie 443 obsługuje wielu klientów,
+        bo <code>accept()</code> tworzy nowe gniazdo na każde połączenie, a piątki się różnią.</li>
+      <li>Kolejność wywołań. Serwer TCP: <code>socket</code>, <code>bind</code>, <code>listen</code>, <code>accept</code>, <code>recv</code>/<code>send</code>, <code>close</code>.
+        Klient TCP: <code>socket</code>, <code>connect</code>, <code>send</code>/<code>recv</code>, <code>close</code>.
+        UDP: <code>socket</code>, <code>bind</code> (serwer), <code>sendto</code>/<code>recvfrom</code>.</li>
+      <li>Wielu klientów naraz: proces lub wątek na połączenie, multipleksowanie (<code>select</code>, <code>poll</code>, <code>epoll</code>) albo gniazda nieblokujące.
+        HTTP, DNS i inne protokoły aplikacyjne są zbudowane na gniazdach.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Czym są gniazda (sockets) w kontekście sieci TCP/IP i jaką pełnią funkcję?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Czym jest gniazdo"><span class="litera">a.</span> Czym są gniazda (sockets) w kontekście sieci TCP/IP i jaką pełnią funkcję?</h2>
+
+    <h3>Punkt końcowy komunikacji</h3>
+    <p>Gniazdo (<i>socket</i>) to punkt końcowy komunikacji sieciowej widziany z poziomu programu. Aplikacja nie buduje segmentów TCP ani pakietów IP.
+      Zapisuje dane do gniazda i odczytuje je z gniazda, a resztą zajmuje się system operacyjny. Gniazdo jest więc interfejsem między warstwą aplikacji
+      a warstwą transportową: po jednej stronie jest program, po drugiej stos TCP/IP w jądrze. Interfejs gniazd powstał w systemie BSD UNIX w latach osiemdziesiątych
+      i do dziś jest podstawą programowania sieciowego w systemach uniksowych.</p>
+
+    <p>W normie POSIX funkcja <code>socket()</code> tworzy gniazdo i zwraca deskryptor pliku, którego używa się w kolejnych wywołaniach
+      <a class="cyt" href="#zr-posix" data-str="socket()"></a>. Gniazdo traktuje się więc jak otwarty plik: można do niego pisać, z niego czytać i je zamknąć.
+      Przy tworzeniu podaje się trzy parametry: dziedzinę, czyli rodzinę adresów, typ gniazda i protokół. Rodziny to <code>AF_INET</code> dla IPv4,
+      <code>AF_INET6</code> dla IPv6 i <code>AF_UNIX</code> dla komunikacji lokalnej w obrębie jednego komputera. Typy to między innymi <code>SOCK_STREAM</code>
+      i <code>SOCK_DGRAM</code>. Protokół zero oznacza domyślny dla danej rodziny i typu
+      <a class="cyt" href="#zr-posix" data-str="socket(), &lt;sys/socket.h&gt;"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 340" width="640" role="img" aria-label="Schemat warstw: dwie aplikacje korzystają z gniazd, które są interfejsem do protokołów TCP i UDP w jądrze systemu, pod nimi warstwa IP i interfejs sieciowy">
+<defs><marker id="p11a-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+<text class="s-slaby" x="12" y="18" font-size="12">przestrzeń użytkownika</text>
+<rect class="s-pole" x="40" y="28" width="220" height="48" rx="6"/>
+<text class="s-tekst" x="150" y="50" text-anchor="middle" font-size="13" font-weight="600">Aplikacja 1</text>
+<text class="s-slaby" x="150" y="67" text-anchor="middle" font-size="11">np. przeglądarka (HTTPS)</text>
+<rect class="s-pole" x="380" y="28" width="220" height="48" rx="6"/>
+<text class="s-tekst" x="490" y="50" text-anchor="middle" font-size="13" font-weight="600">Aplikacja 2</text>
+<text class="s-slaby" x="490" y="67" text-anchor="middle" font-size="11">np. klient DNS</text>
+<path class="s-strzalka" d="M150 76 V 100" marker-end="url(#p11a-grot)"/>
+<path class="s-strzalka" d="M490 76 V 100" marker-end="url(#p11a-grot)"/>
+<text class="s-slaby" x="162" y="93" font-size="11">send(), recv()</text>
+<text class="s-slaby" x="502" y="93" font-size="11">sendto(), recvfrom()</text>
+<!-- gniazda -->
+<ellipse class="s-akcent" cx="150" cy="116" rx="70" ry="16"/>
+<text class="s-tekst" x="150" y="120" text-anchor="middle" font-size="12" font-weight="600">gniazdo SOCK_STREAM</text>
+<ellipse class="s-akcent" cx="490" cy="116" rx="70" ry="16"/>
+<text class="s-tekst" x="490" y="120" text-anchor="middle" font-size="12" font-weight="600">gniazdo SOCK_DGRAM</text>
+<text class="s-slaby" x="150" y="146" text-anchor="middle" font-size="11">deskryptor + bufory nadawczy i odbiorczy</text>
+<text class="s-slaby" x="490" y="146" text-anchor="middle" font-size="11">deskryptor + bufory nadawczy i odbiorczy</text>
+<path class="s-ramka" d="M10 160 H 630"/>
+<text class="s-slaby" x="320" y="176" text-anchor="middle" font-size="12">jądro systemu operacyjnego (stos TCP/IP)</text>
+<path class="s-strzalka" d="M150 152 V 188" marker-end="url(#p11a-grot)"/>
+<path class="s-strzalka" d="M490 152 V 188" marker-end="url(#p11a-grot)"/>
+<rect class="s-pole" x="40" y="190" width="220" height="40" rx="6"/>
+<text class="s-tekst" x="150" y="215" text-anchor="middle" font-size="13" font-weight="600">TCP (niezawodny strumień)</text>
+<rect class="s-pole" x="380" y="190" width="220" height="40" rx="6"/>
+<text class="s-tekst" x="490" y="215" text-anchor="middle" font-size="13" font-weight="600">UDP (datagramy)</text>
+<path class="s-strzalka" d="M150 230 V 248" marker-end="url(#p11a-grot)"/>
+<path class="s-strzalka" d="M490 230 V 248" marker-end="url(#p11a-grot)"/>
+<rect class="s-pole" x="40" y="250" width="560" height="34" rx="6"/>
+<text class="s-tekst" x="320" y="272" text-anchor="middle" font-size="13" font-weight="600">IP (adresy komputerów, trasowanie pakietów)</text>
+<path class="s-strzalka" d="M320 284 V 300" marker-end="url(#p11a-grot)"/>
+<rect class="s-pole" x="40" y="302" width="560" height="30" rx="6"/>
+<text class="s-tekst" x="320" y="322" text-anchor="middle" font-size="13">sterownik i interfejs sieciowy → sieć</text>
+</svg></div>
+      <figcaption>Gniazda leżą na granicy aplikacji i jądra. Aplikacja widzi deskryptor, a jądro prowadzi bufory oraz protokół transportowy <a class="cyt" href="#zr-posix" data-str="socket()"></a>.</figcaption>
+    </figure>
+
+    <h3>Co gniazdo robi</h3>
+    <p>Z gniazdem związane są w jądrze bufory: nadawczy i odbiorczy. Wywołanie wysyłające zwykle kopiuje dane do bufora nadawczego i wraca,
+      a protokół wyśle je później, gdy pozwolą na to okno i sieć. Udane <code>send()</code> oznacza więc tylko przyjęcie danych do wysłania,
+      a nie ich dostarczenie <a class="cyt" href="#zr-posix" data-str="send()"></a>.</p>
+    <p>Gniazda ukrywają szczegóły sieci i dają jednolity interfejs: te same wywołania obsługują TCP, UDP i gniazda lokalne.
+      Każda rozmowa ma własne gniazdo, więc komputer prowadzi ich wiele naraz.</p>
+
+    <div class="ramka uwaga" data-tytul="Dwa znaczenia słowa „gniazdo”">
+      <p>W specyfikacji TCP gniazdo to adres, czyli złączenie adresu IP z numerem portu
+        <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 4"></a>. W API to obiekt w systemie wskazywany deskryptorem.</p>
+    </div>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Jakie są różnice między gniazdami TCP a UDP?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. TCP a UDP"><span class="litera">b.</span> Jakie są różnice między gniazdami TCP a UDP?</h2>
+
+    <p>Typ gniazda wybiera protokół transportowy. <code>SOCK_STREAM</code> to TCP, a <code>SOCK_DGRAM</code> to UDP. Norma POSIX opisuje pierwszy jako sekwencyjny,
+      niezawodny, dwukierunkowy strumień bajtów w trybie połączeniowym, a drugi jako datagramy, czyli bezpołączeniowe, zawodne komunikaty o ograniczonej długości
+      <a class="cyt" href="#zr-posix" data-str="socket()"></a>.</p>
+
+    <h3>TCP: niezawodny strumień</h3>
+    <p>TCP daje aplikacji niezawodną, uporządkowaną usługę strumienia bajtów. Niezawodność polega na wykrywaniu strat przez numery sekwencyjne
+      i błędów przez sumy kontrolne oraz na naprawie przez retransmisję <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 2.2"></a>.
+      Kontrolę przepływu zapewnia pole okna, w którym odbiorca ogłasza, ile danych jest gotów przyjąć <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.1"></a>.
+      Implementacja musi też stosować kontrolę przeciążenia: powolny start, unikanie przeciążenia i wykładnicze wydłużanie czasu retransmisji
+      <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.8.2"></a>.</p>
+    <p>Strumień nie ma granic komunikatów. Dwa wywołania <code>send()</code> mogą dojść jako jedno <code>recv()</code> i odwrotnie, bo TCP nie gwarantuje
+      żadnej zależności między granicami segmentów a granicami zapisów i odczytów aplikacji <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.7"></a>.
+      Koniec komunikatu musi więc zaznaczyć protokół aplikacyjny, na przykład długością albo znakiem końca linii.</p>
+
+    <h3>Nawiązanie i zamknięcie połączenia</h3>
+    <p>Połączenie TCP nawiązuje uzgadnianie trójetapowe (<i>three-way handshake</i>). Klient wysyła SYN z numerem początkowym, serwer odpowiada segmentem SYN z potwierdzeniem ACK,
+      a klient potwierdza to kolejnym ACK <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.5"></a>. Zamknięcie wymaga czterech segmentów, bo każdy kierunek zamyka się niezależnie.
+      Strona zamykająca wysyła FIN. Druga potwierdza go, a własny FIN wysyła dopiero wtedy, gdy jej aplikacja też zamknie połączenie
+      <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.6"></a>. Strona zamykająca jako pierwsza czeka potem w stanie TIME-WAIT przez 2 MSL, przy czym MSL przyjęto jako 2 minuty
+      <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.4.2, 3.6.1"></a>. Chodzi o to, żeby spóźnione segmenty nie zostały wzięte za część nowego połączenia
+      <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.3.2"></a>.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2200">
+      <div class="svg-przewijany"><svg viewBox="0 0 660 460" width="660" role="img" aria-label="Animacja: uzgadnianie trójetapowe TCP, wymiana danych i zamknięcie połączenia między klientem a serwerem, ze stanami TCP po każdym segmencie">
+<defs><marker id="p11b-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker></defs>
+<text class="s-tekst" x="150" y="22" text-anchor="middle" font-size="14" font-weight="600">Klient</text>
+<text class="s-tekst" x="500" y="22" text-anchor="middle" font-size="14" font-weight="600">Serwer</text>
+<text class="s-slaby" x="150" y="38" text-anchor="middle" font-size="11">socket(), connect()</text>
+<text class="s-slaby" x="500" y="38" text-anchor="middle" font-size="11">socket(), bind(), listen(), accept()</text>
+<path class="s-linia" d="M150 44 V 440 M500 44 V 440" stroke-dasharray="4 4" stroke-width="1.5"/>
+<g data-od="1">
+<text class="s-wynik" x="138" y="64" text-anchor="end" font-size="12">CLOSED</text>
+<text class="s-wynik" x="512" y="64" text-anchor="start" font-size="12">LISTEN</text>
+</g>
+<g data-od="2">
+<text class="s-wynik" x="138" y="104" text-anchor="end" font-size="12">SYN-SENT</text>
+<text class="s-wynik" x="512" y="104" text-anchor="start" font-size="12">SYN-RECEIVED</text>
+<path class="s-strzalka akcent" data-podswietl="2" d="M150 100 L500 114" marker-end="url(#p11b-grot)"/>
+<text class="s-tekst" x="325" y="94" text-anchor="middle" font-size="12" font-weight="600">SYN<tspan font-weight="400" font-size="11" style="fill:var(--tekst-2)">  SEQ = 100</tspan></text>
+</g>
+<g data-od="3">
+<text class="s-wynik" x="138" y="144" text-anchor="end" font-size="12">ESTABLISHED</text>
+<text class="s-wynik" x="512" y="144" text-anchor="start" font-size="12">SYN-RECEIVED</text>
+<path class="s-strzalka akcent" data-podswietl="3" d="M500 140 L150 154" marker-end="url(#p11b-grot)"/>
+<text class="s-tekst" x="325" y="138" text-anchor="middle" font-size="12" font-weight="600">SYN, ACK<tspan font-weight="400" font-size="11" style="fill:var(--tekst-2)">  SEQ = 300, ACK = 101</tspan></text>
+</g>
+<g data-od="4">
+<text class="s-wynik" x="138" y="184" text-anchor="end" font-size="12">ESTABLISHED</text>
+<text class="s-wynik" x="512" y="184" text-anchor="start" font-size="12">ESTABLISHED</text>
+<path class="s-strzalka akcent" data-podswietl="4" d="M150 180 L500 194" marker-end="url(#p11b-grot)"/>
+<text class="s-tekst" x="325" y="174" text-anchor="middle" font-size="12" font-weight="600">ACK<tspan font-weight="400" font-size="11" style="fill:var(--tekst-2)">  SEQ = 101, ACK = 301</tspan></text>
+</g>
+<g data-od="5">
+<path class="s-strzalka akcent" data-podswietl="5" d="M150 220 L500 234" marker-end="url(#p11b-grot)"/>
+<text class="s-tekst" x="325" y="214" text-anchor="middle" font-size="12" font-weight="600">dane (zapytanie)</text>
+</g>
+<g data-od="5">
+<path class="s-strzalka akcent" data-podswietl="5" d="M500 255 L150 269" marker-end="url(#p11b-grot)"/>
+<text class="s-tekst" x="325" y="253" text-anchor="middle" font-size="12" font-weight="600">dane (odpowiedź)</text>
+</g>
+<g data-od="6">
+<text class="s-wynik" x="138" y="299" text-anchor="end" font-size="12">FIN-WAIT-1</text>
+<text class="s-wynik" x="512" y="299" text-anchor="start" font-size="12">CLOSE-WAIT</text>
+<path class="s-strzalka akcent" data-podswietl="6" d="M150 295 L500 309" marker-end="url(#p11b-grot)"/>
+<text class="s-tekst" x="325" y="289" text-anchor="middle" font-size="12" font-weight="600">FIN, ACK</text>
+</g>
+<g data-od="7">
+<text class="s-wynik" x="138" y="334" text-anchor="end" font-size="12">FIN-WAIT-2</text>
+<text class="s-wynik" x="512" y="334" text-anchor="start" font-size="12">CLOSE-WAIT</text>
+<path class="s-strzalka akcent" data-podswietl="7" d="M500 330 L150 344" marker-end="url(#p11b-grot)"/>
+<text class="s-tekst" x="325" y="328" text-anchor="middle" font-size="12" font-weight="600">ACK</text>
+</g>
+<g data-od="8">
+<text class="s-wynik" x="138" y="369" text-anchor="end" font-size="12">TIME-WAIT</text>
+<text class="s-wynik" x="512" y="369" text-anchor="start" font-size="12">LAST-ACK</text>
+<path class="s-strzalka akcent" data-podswietl="8" d="M500 365 L150 379" marker-end="url(#p11b-grot)"/>
+<text class="s-tekst" x="325" y="363" text-anchor="middle" font-size="12" font-weight="600">FIN, ACK</text>
+</g>
+<g data-od="9">
+<text class="s-wynik" x="138" y="404" text-anchor="end" font-size="12">TIME-WAIT</text>
+<text class="s-wynik" x="512" y="404" text-anchor="start" font-size="12">CLOSED</text>
+<path class="s-strzalka akcent" data-podswietl="9" d="M150 400 L500 414" marker-end="url(#p11b-grot)"/>
+<text class="s-tekst" x="325" y="394" text-anchor="middle" font-size="12" font-weight="600">ACK</text>
+</g>
+<g data-od="10"><text class="s-slaby" x="138" y="432" text-anchor="end" font-size="12">po 2 MSL: CLOSED</text></g>
+</svg></div>
+      <p class="krok-opis" data-krok="1">Serwer po <code>listen()</code> jest w stanie LISTEN, klient nie ma jeszcze połączenia (CLOSED).</p>
+      <p class="krok-opis" data-krok="2">Klient wywołuje <code>connect()</code> i wysyła SYN z numerem początkowym 100. Przechodzi do SYN-SENT, a serwer po odebraniu SYN do SYN-RECEIVED.</p>
+      <p class="krok-opis" data-krok="3">Serwer odsyła SYN z ACK = 101: potwierdza numer 100, bo SYN zajmuje jeden numer sekwencyjny. Klient staje się ESTABLISHED.</p>
+      <p class="krok-opis" data-krok="4">Klient potwierdza ACK = 301. Serwer przechodzi do ESTABLISHED, a <code>accept()</code> zwraca nowe gniazdo. ACK nie zajmuje numeru, więc kolejny segment klienta ma ten sam SEQ.</p>
+      <p class="krok-opis" data-krok="5">Wymiana danych: <code>send()</code> po jednej stronie, <code>recv()</code> po drugiej, z potwierdzeniami i oknem.</p>
+      <p class="krok-opis" data-krok="6">Klient wywołuje <code>close()</code>: wysyła FIN i przechodzi do FIN-WAIT-1. Serwer potwierdza i przechodzi do CLOSE-WAIT.</p>
+      <p class="krok-opis" data-krok="7">Klient odbiera ACK i czeka w FIN-WAIT-2. Kierunek klient → serwer jest zamknięty, serwer może jeszcze wysyłać dane.</p>
+      <p class="krok-opis" data-krok="8">Gdy aplikacja serwera wywoła <code>close()</code>, serwer wysyła FIN i przechodzi do LAST-ACK. Klient przechodzi do TIME-WAIT.</p>
+      <p class="krok-opis" data-krok="9">Klient odsyła ostatni ACK. Serwer dostaje go i przechodzi do CLOSED.</p>
+      <p class="krok-opis" data-krok="10">Klient czeka jeszcze 2 MSL w TIME-WAIT i dopiero wtedy kończy w CLOSED.</p>
+      <figcaption>Nawiązanie, wymiana danych i zamknięcie połączenia TCP. Stany i numery początkowe 100 i 300 jak w przykładzie z RFC 9293 (rozdz. 3.5 i 3.6); kolejne segmenty pokazano poglądowo
+        <a class="cyt" href="#zr-rfc9293" data-str="rys. 6 i 12"></a>.</figcaption>
+    </figure>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+stateDiagram-v2
+  [*] --> CLOSED
+  CLOSED --> LISTEN : listen
+  CLOSED --> SYN_SENT : connect, wyślij SYN
+  LISTEN --> SYN_RCVD : odbierz SYN, wyślij SYN+ACK
+  SYN_SENT --> ESTABLISHED : odbierz SYN+ACK, wyślij ACK
+  SYN_RCVD --> ESTABLISHED : odbierz ACK
+  ESTABLISHED --> FIN_WAIT_1 : close, wyślij FIN
+  ESTABLISHED --> CLOSE_WAIT : odbierz FIN, wyślij ACK
+  FIN_WAIT_1 --> FIN_WAIT_2 : odbierz ACK
+  FIN_WAIT_1 --> CLOSING : odbierz FIN, wyślij ACK
+  FIN_WAIT_2 --> TIME_WAIT : odbierz FIN, wyślij ACK
+  CLOSING --> TIME_WAIT : odbierz ACK
+  CLOSE_WAIT --> LAST_ACK : close, wyślij FIN
+  LAST_ACK --> CLOSED : odbierz ACK
+  TIME_WAIT --> CLOSED : po 2 MSL
+  SYN_SENT : SYN-SENT
+  SYN_RCVD : SYN-RECEIVED
+  FIN_WAIT_1 : FIN-WAIT-1
+  FIN_WAIT_2 : FIN-WAIT-2
+  CLOSE_WAIT : CLOSE-WAIT
+  LAST_ACK : LAST-ACK
+  TIME_WAIT : TIME-WAIT
+      </div>
+      <figcaption>Uproszczony diagram stanów połączenia TCP według rys. 5 z RFC 9293. Pominięto m.in. wyjątki z segmentem RST oraz przejście z FIN-WAIT-1 do TIME-WAIT
+        <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.3.2, rys. 5"></a>.</figcaption>
+    </figure>
+
+    <h3>UDP: samodzielne datagramy</h3>
+    <p>UDP robi znacznie mniej. Specyfikacja z 1980 roku opisuje go jako protokół z minimum mechanizmów, zorientowany na transakcje, w którym dostarczenie
+      i ochrona przed duplikatami nie są gwarantowane <a class="cyt" href="#zr-rfc768"></a>. Nagłówek ma cztery pola: port źródłowy, port docelowy, długość i sumę kontrolną,
+      razem osiem bajtów, podczas gdy nagłówek TCP ma co najmniej dwadzieścia <a class="cyt" href="#zr-rfc768"></a>, <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.1"></a>.
+      Każdy datagram jest samodzielny, więc granice komunikatów zostają zachowane.</p>
+    <p>Brak uzgadniania oznacza brak opóźnienia na starcie i brak stanu połączenia. Kolejność, retransmisje i kontrolę przeciążenia musi zapewnić aplikacja,
+      jeśli ich potrzebuje. Jako główne zastosowania RFC 768 wymienia serwer nazw i protokół TFTP <a class="cyt" href="#zr-rfc768"></a>.
+      Dziś UDP służy też głosowi, wideo i grom w czasie rzeczywistym oraz protokołowi QUIC.</p>
+
+    <figure class="tabela">
+      <figcaption>Porównanie gniazd TCP i UDP <a class="cyt" href="#zr-posix" data-str="socket()"></a>, <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 2.2, 3.1, 3.7, 3.8"></a>, <a class="cyt" href="#zr-rfc768"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Cecha</th><th>TCP</th><th>UDP</th></tr></thead>
+          <tbody>
+            <tr><td>Typ gniazda</td><td><code>SOCK_STREAM</code></td><td><code>SOCK_DGRAM</code></td></tr>
+            <tr><td>Tryb</td><td>połączeniowy (uzgadnianie, stan po obu stronach)</td><td>bezpołączeniowy</td></tr>
+            <tr><td>Niezawodność</td><td>numery sekwencyjne, potwierdzenia, retransmisje</td><td>brak gwarancji dostarczenia i ochrony przed duplikatami</td></tr>
+            <tr><td>Kolejność</td><td>uporządkowany strumień</td><td>brak gwarancji kolejności</td></tr>
+            <tr><td>Granice komunikatów</td><td>brak (strumień bajtów)</td><td>zachowane (jeden datagram = jedna wiadomość)</td></tr>
+            <tr><td>Przepływ i przeciążenie</td><td>okno odbiorcy, powolny start, unikanie przeciążenia</td><td>brak</td></tr>
+            <tr><td>Nagłówek</td><td>co najmniej 20 bajtów</td><td>8 bajtów</td></tr>
+            <tr><td>Typowe zastosowania</td><td>WWW, poczta, SSH, transfer plików</td><td>DNS, głos i wideo na żywo, gry, QUIC</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Jakie informacje identyfikują gniazdo w komunikacji sieciowej?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Identyfikacja gniazda"><span class="litera">c.</span> Jakie informacje identyfikują gniazdo w komunikacji sieciowej?</h2>
+
+    <h3>Adres, port i protokół</h3>
+    <p>Adres IP wskazuje komputer, ale na komputerze działa wiele programów jednocześnie. Rozróżnia je numer portu: 16-bitowe pole w nagłówkach TCP i UDP,
+      czyli wartości od 0 do 65535 <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.1"></a>, <a class="cyt" href="#zr-rfc768"></a>. Słownik TCP definiuje gniazdo jako złączenie adresu IP
+      z numerem portu <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 4"></a>. Do tego dochodzi protokół, bo TCP i UDP mają osobne rejestry portów
+      <a class="cyt" href="#zr-rfc6335" data-str="rozdz. 6"></a>: port 53 w TCP i port 53 w UDP to dwa różne punkty końcowe.</p>
+    <p>Połączenie TCP identyfikuje para gniazd <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.4.1"></a>, czyli cztery wartości: adres IP i port źródłowy oraz adres IP i port docelowy.
+      Po dodaniu protokołu powstaje piątka, według której system wyszukuje połączenie dla każdego odebranego segmentu. UDP nie ma połączenia do identyfikowania.
+      Gniazdo UDP wyznaczają adres lokalny i port, a nadawcę każdego datagramu podaje <code>recvfrom()</code> <a class="cyt" href="#zr-posix" data-str="recvfrom()"></a>.</p>
+
+    <h3>Zakresy portów</h3>
+    <p>Numery portów porządkuje IANA <a class="cyt" href="#zr-rfc6335" data-str="rozdz. 6"></a>. Porty systemowe, zwane też znanymi, mają numery 0–1023.
+      Porty użytkownika, czyli zarejestrowane, to 1024–49151. Porty dynamiczne, prywatne lub efemeryczne, to 49152–65535 i nigdy nie są przydzielane.
+      Serwer słucha na ustalonym porcie, na przykład 80 dla HTTP i 443 dla HTTPS, bo klient musi wiedzieć, dokąd pisać. Klient zwykle nie wybiera portu.
+      Jeśli gniazdo nie zostało związane z adresem, <code>connect()</code> przypisuje mu nieużywany adres lokalny <a class="cyt" href="#zr-posix" data-str="connect()"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Zakresy numerów portów TCP i UDP <a class="cyt" href="#zr-rfc6335" data-str="rozdz. 6"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Zakres</th><th>Nazwa</th><th>Przydział</th><th>Przykład</th></tr></thead>
+          <tbody>
+            <tr><td>0–1023</td><td>systemowe (znane)</td><td>IANA</td><td>HTTP 80, HTTPS 443, DNS 53</td></tr>
+            <tr><td>1024–49151</td><td>użytkownika (zarejestrowane)</td><td>IANA</td><td>aplikacje i usługi własne</td></tr>
+            <tr><td>49152–65535</td><td>dynamiczne (prywatne, efemeryczne)</td><td>nigdy nie są przydzielane</td><td>porty źródłowe klientów</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Wielu klientów na jednym porcie</h3>
+    <p>Serwer na porcie 443 obsługuje tysiące klientów, choć wszyscy łączą się z tym samym adresem i portem. Jest to możliwe, bo każde połączenie ma inną piątkę:
+      klienci różnią się adresem albo portem źródłowym. Gniazdo nasłuchujące służy tylko do przyjmowania połączeń. Funkcja <code>accept()</code> pobiera z kolejki pierwsze oczekujące połączenie,
+      tworzy nowe gniazdo i nowy deskryptor, a gniazdo pierwotne pozostaje otwarte i przyjmuje kolejnych klientów <a class="cyt" href="#zr-posix" data-str="accept()"></a>.
+      Gniazdo połączone nadal ma lokalny port 443, a od innych odróżnia je adres i port klienta.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 700 320" width="700" role="img" aria-label="Schemat: trzech klientów łączy się z portem 443 serwera; gniazdo nasłuchujące tworzy dla każdego połączenia nowe gniazdo połączone, rozróżniane adresem i portem klienta">
+<defs><marker id="p11d-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+<g font-size="12">
+<rect class="s-pole" x="8" y="64" width="200" height="50" rx="6"/><text class="s-tekst" x="108" y="84" text-anchor="middle" font-weight="600">Klient A</text><text class="s-tekst s-kod" x="108" y="102" text-anchor="middle">198.51.100.7 : 50001</text>
+<rect class="s-pole" x="8" y="164" width="200" height="50" rx="6"/><text class="s-tekst" x="108" y="184" text-anchor="middle" font-weight="600">Klient B</text><text class="s-tekst s-kod" x="108" y="202" text-anchor="middle">198.51.100.7 : 50002</text>
+<rect class="s-pole" x="8" y="256" width="200" height="50" rx="6"/><text class="s-tekst" x="108" y="276" text-anchor="middle" font-weight="600">Klient C</text><text class="s-tekst s-kod" x="108" y="294" text-anchor="middle">203.0.113.20 : 50001</text>
+</g>
+<rect class="s-ramka" x="300" y="6" width="392" height="308" rx="10"/>
+<text class="s-tekst" x="316" y="26" font-size="13" font-weight="600">Serwer 192.0.2.10</text>
+<rect class="s-akcent" x="400" y="34" width="240" height="44" rx="6"/>
+<text class="s-tekst" x="520" y="54" text-anchor="middle" font-size="12" font-weight="600">gniazdo nasłuchujące</text>
+<text class="s-tekst s-kod" x="520" y="70" text-anchor="middle" font-size="12">192.0.2.10 : 443 (LISTEN)</text>
+<g font-size="12">
+<rect class="s-pole" x="400" y="90" width="240" height="46" rx="6"/><text class="s-tekst" x="520" y="108" text-anchor="middle" font-weight="600">gniazdo połączone 1</text><text class="s-tekst s-kod" x="520" y="125" text-anchor="middle" font-size="11">443 ↔ 198.51.100.7 : 50001</text>
+<rect class="s-pole" x="400" y="186" width="240" height="46" rx="6"/><text class="s-tekst" x="520" y="204" text-anchor="middle" font-weight="600">gniazdo połączone 2</text><text class="s-tekst s-kod" x="520" y="221" text-anchor="middle" font-size="11">443 ↔ 198.51.100.7 : 50002</text>
+<rect class="s-pole" x="400" y="262" width="240" height="46" rx="6"/><text class="s-tekst" x="520" y="280" text-anchor="middle" font-weight="600">gniazdo połączone 3</text><text class="s-tekst s-kod" x="520" y="297" text-anchor="middle" font-size="11">443 ↔ 203.0.113.20 : 50001</text>
+</g>
+<path class="s-strzalka" d="M208 89 L398 113" marker-end="url(#p11d-grot)"/>
+<path class="s-strzalka" d="M208 189 L398 209" marker-end="url(#p11d-grot)"/>
+<path class="s-strzalka" d="M208 281 L398 285" marker-end="url(#p11d-grot)"/>
+<path class="s-linia" d="M640 56 H 664 V 112 M664 209 M664 112 V 285" stroke-dasharray="4 3" stroke-width="1.5"/>
+<path class="s-strzalka" d="M664 112 H 642" marker-end="url(#p11d-grot)" stroke-dasharray="4 3"/>
+<path class="s-strzalka" d="M664 209 H 642" marker-end="url(#p11d-grot)" stroke-dasharray="4 3"/>
+<path class="s-strzalka" d="M664 285 H 642" marker-end="url(#p11d-grot)" stroke-dasharray="4 3"/>
+<text class="s-slaby" x="676" y="180" font-size="11" text-anchor="middle" transform="rotate(90 676 180)">accept()</text>
+</svg>
+</div>
+      <figcaption>Jedno gniazdo nasłuchujące i trzy gniazda połączone na porcie 443. Adresy i porty są przykładowe.</figcaption>
+    </figure>
+
+    <figure class="tabela">
+      <figcaption>Piątki trzech połączeń z rysunku (wartości poglądowe)</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Połączenie</th><th>Protokół</th><th>IP źródłowy</th><th>Port źródłowy</th><th>IP docelowy</th><th>Port docelowy</th></tr></thead>
+          <tbody>
+            <tr><td>z klientem A</td><td>TCP</td><td>198.51.100.7</td><td>50001</td><td>192.0.2.10</td><td>443</td></tr>
+            <tr><td>z klientem B</td><td>TCP</td><td>198.51.100.7</td><td>50002</td><td>192.0.2.10</td><td>443</td></tr>
+            <tr><td>z klientem C</td><td>TCP</td><td>203.0.113.20</td><td>50001</td><td>192.0.2.10</td><td>443</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <p>Klienci A i B różnią się portem, a A i C adresem. Wszystkie trzy piątki są różne, więc system nie myli segmentów.
+      Po drodze piątka może się zmienić. Translacja adresów (NAT) podmienia adres i port źródłowy prywatnego klienta na adres publiczny routera i inny port,
+      a tablica translacji pamięta odpowiedniość. Serwer widzi wtedy adres po translacji i może mieć wielu klientów z jednej sieci pod jednym adresem, ale z różnymi portami.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> W jaki sposób aplikacje sieciowe korzystają z gniazd do przesyłania danych?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Użycie gniazd"><span class="litera">d.</span> W jaki sposób aplikacje sieciowe korzystają z gniazd do przesyłania danych?</h2>
+
+    <h3>Serwer i klient TCP</h3>
+    <p>Kolejność wywołań jest ściśle określona. Serwer TCP tworzy gniazdo funkcją <code>socket()</code>, przypisuje mu lokalny adres i port funkcją <code>bind()</code>
+      <a class="cyt" href="#zr-posix" data-str="bind()"></a> i oznacza je jako przyjmujące połączenia funkcją <code>listen()</code>. Argument tej funkcji, rozmiar kolejki oczekujących połączeń,
+      norma traktuje jako wskazówkę dla implementacji <a class="cyt" href="#zr-posix" data-str="listen()"></a>. Potem serwer czeka w <code>accept()</code>, które zwraca gniazdo połączone z konkretnym klientem.</p>
+    <p>Klient jest prostszy. Po <code>socket()</code> wywołuje <code>connect()</code>, co uruchamia uzgadnianie trójetapowe. Nie musi wołać <code>bind()</code>,
+      bo <code>connect()</code> sam przypisze nieużywany adres lokalny <a class="cyt" href="#zr-posix" data-str="connect()"></a>. Potem obie strony wymieniają dane funkcjami <code>send()</code> i <code>recv()</code>
+      (albo <code>write()</code> i <code>read()</code>) i zamykają gniazda funkcją <code>close()</code>. Funkcja <code>shutdown()</code> pozwala zamknąć tylko jeden kierunek
+      <a class="cyt" href="#zr-posix" data-str="shutdown()"></a>. Wywołania domyślnie blokują: <code>accept()</code> czeka na klienta, a <code>recv()</code> na dane. Odczyt może zwrócić mniej bajtów,
+      niż zażądano, więc program czyta w pętli, aż zbierze cały komunikat.</p>
+
+    <figure class="rysunek">
+      <div class="obok">
+        <div class="svg-przewijany"><svg viewBox="0 0 420 566" width="420" role="img" aria-label="TCP (SOCK_STREAM)">
+<defs><marker id="p11c-t-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+<text class="s-tekst" x="210" y="18" text-anchor="middle" font-size="14" font-weight="700">TCP (SOCK_STREAM)</text>
+<text class="s-tekst" x="70" y="42" text-anchor="middle" font-size="13" font-weight="600">Klient</text>
+<text class="s-tekst" x="350" y="42" text-anchor="middle" font-size="13" font-weight="600">Serwer</text>
+<path class="s-linia" d="M70 50 V 552 M350 50 V 552" stroke-dasharray="4 4" stroke-width="1.5"/>
+<rect class="s-pole" x="288" y="59" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="74" text-anchor="middle" font-size="12">socket()</text>
+<rect class="s-pole" x="288" y="89" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="104" text-anchor="middle" font-size="12">bind()</text>
+<rect class="s-pole" x="288" y="119" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="134" text-anchor="middle" font-size="12">listen()</text>
+<rect class="s-akcent" x="288" y="149" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="164" text-anchor="middle" font-size="12">accept() czeka</text>
+<rect class="s-pole" x="8" y="119" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="70" y="134" text-anchor="middle" font-size="12">socket()</text>
+<rect class="s-akcent" x="8" y="179" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="70" y="194" text-anchor="middle" font-size="12">connect()</text>
+<path class="s-strzalka" d="M132 190 L288 204" marker-end="url(#p11c-t-grot)"/>
+<text class="s-slaby" x="210" y="186" text-anchor="middle" font-size="11">SYN</text>
+<path class="s-strzalka" d="M288 230 L132 244" marker-end="url(#p11c-t-grot)"/>
+<text class="s-slaby" x="210" y="226" text-anchor="middle" font-size="11">SYN, ACK</text>
+<path class="s-strzalka" d="M132 270 L288 284" marker-end="url(#p11c-t-grot)"/>
+<text class="s-slaby" x="210" y="266" text-anchor="middle" font-size="11">ACK</text>
+<rect class="s-akcent" x="288" y="299" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="314" text-anchor="middle" font-size="12">accept() wraca</text>
+<rect class="s-pole" x="8" y="329" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="70" y="344" text-anchor="middle" font-size="12">send()</text>
+<path class="s-strzalka" d="M132 336 L288 350" marker-end="url(#p11c-t-grot)"/>
+<text class="s-slaby" x="210" y="332" text-anchor="middle" font-size="11">dane</text>
+<rect class="s-pole" x="288" y="351" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="366" text-anchor="middle" font-size="12">recv()</text>
+<rect class="s-pole" x="288" y="381" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="396" text-anchor="middle" font-size="12">send()</text>
+<path class="s-strzalka" d="M288 388 L132 402" marker-end="url(#p11c-t-grot)"/>
+<text class="s-slaby" x="210" y="384" text-anchor="middle" font-size="11">odpowiedź</text>
+<rect class="s-pole" x="8" y="401" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="70" y="416" text-anchor="middle" font-size="12">recv()</text>
+<rect class="s-pole" x="8" y="435" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="70" y="450" text-anchor="middle" font-size="12">close()</text>
+<path class="s-strzalka" d="M132 442 L288 456" marker-end="url(#p11c-t-grot)"/>
+<text class="s-slaby" x="210" y="438" text-anchor="middle" font-size="11">FIN, ACK</text>
+<rect class="s-pole" x="288" y="459" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="474" text-anchor="middle" font-size="12">recv() = 0</text>
+<rect class="s-pole" x="288" y="489" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="504" text-anchor="middle" font-size="12">close()</text>
+<path class="s-strzalka" d="M288 496 L132 510" marker-end="url(#p11c-t-grot)"/>
+<text class="s-slaby" x="210" y="492" text-anchor="middle" font-size="11">FIN, ACK</text>
+<path class="s-strzalka" d="M132 530 L288 544" marker-end="url(#p11c-t-grot)"/>
+<text class="s-slaby" x="210" y="526" text-anchor="middle" font-size="11">ACK</text>
+</svg></div>
+        <div class="svg-przewijany"><svg viewBox="0 0 420 566" width="420" role="img" aria-label="UDP (SOCK_DGRAM)">
+<defs><marker id="p11c-u-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+<text class="s-tekst" x="210" y="18" text-anchor="middle" font-size="14" font-weight="700">UDP (SOCK_DGRAM)</text>
+<text class="s-tekst" x="70" y="42" text-anchor="middle" font-size="13" font-weight="600">Klient</text>
+<text class="s-tekst" x="350" y="42" text-anchor="middle" font-size="13" font-weight="600">Serwer</text>
+<path class="s-linia" d="M70 50 V 552 M350 50 V 552" stroke-dasharray="4 4" stroke-width="1.5"/>
+<rect class="s-pole" x="288" y="59" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="74" text-anchor="middle" font-size="12">socket()</text>
+<rect class="s-pole" x="288" y="89" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="104" text-anchor="middle" font-size="12">bind()</text>
+<rect class="s-akcent" x="288" y="119" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="134" text-anchor="middle" font-size="12">recvfrom()</text>
+<rect class="s-pole" x="8" y="119" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="70" y="134" text-anchor="middle" font-size="12">socket()</text>
+<rect class="s-akcent" x="8" y="179" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="70" y="194" text-anchor="middle" font-size="12">sendto()</text>
+<path class="s-strzalka" d="M132 190 L288 204" marker-end="url(#p11c-u-grot)"/>
+<text class="s-slaby" x="210" y="186" text-anchor="middle" font-size="11">datagram</text>
+<rect class="s-akcent" x="288" y="215" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="230" text-anchor="middle" font-size="12">recvfrom() wraca</text>
+<rect class="s-pole" x="288" y="279" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="294" text-anchor="middle" font-size="12">sendto()</text>
+<path class="s-strzalka" d="M288 286 L132 300" marker-end="url(#p11c-u-grot)"/>
+<text class="s-slaby" x="210" y="282" text-anchor="middle" font-size="11">datagram</text>
+<rect class="s-pole" x="8" y="301" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="70" y="316" text-anchor="middle" font-size="12">recvfrom()</text>
+<rect class="s-pole" x="8" y="489" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="70" y="504" text-anchor="middle" font-size="12">close()</text>
+<rect class="s-pole" x="288" y="489" width="124" height="22" rx="4"/><text class="s-tekst s-kod" x="350" y="504" text-anchor="middle" font-size="12">close()</text>
+<text class="s-slaby" x="210" y="430" text-anchor="middle" font-size="12">brak uzgadniania i zamykania połączenia:</text>
+<text class="s-slaby" x="210" y="448" text-anchor="middle" font-size="12">każdy datagram jest samodzielny</text>
+</svg></div>
+      </div>
+      <figcaption>Kolejność wywołań API gniazd dla TCP (po lewej) i UDP (po prawej). Czas płynie w dół, a strzałki to komunikaty w sieci
+        <a class="cyt" href="#zr-posix" data-str="socket(), bind(), listen(), accept(), connect()"></a>, <a class="cyt" href="#zr-rfc9293" data-str="rozdz. 3.5, 3.6"></a>.</figcaption>
+    </figure>
+
+    <h3>UDP</h3>
+    <p>W UDP serwer wykonuje <code>socket()</code> i <code>bind()</code>, a potem czeka w <code>recvfrom()</code>, które zwraca dane wraz z adresem nadawcy.
+      Odpowiedź wysyła <code>sendto()</code> na ten adres <a class="cyt" href="#zr-posix" data-str="recvfrom(), sendto()"></a>. Klient po <code>socket()</code> od razu wywołuje <code>sendto()</code>,
+      bez uzgadniania. Gniazdo UDP można opcjonalnie „połączyć” funkcją <code>connect()</code>. Nie powstaje wtedy żadne połączenie, tylko zapamiętany zostaje adres partnera,
+      do którego trafiają datagramy i z którego się je przyjmuje <a class="cyt" href="#zr-posix" data-str="connect()"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Kolejność wywołań API gniazd <a class="cyt" href="#zr-posix" data-str="socket(), bind(), listen(), accept(), connect(), send(), sendto(), recvfrom()"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Krok</th><th>Serwer TCP</th><th>Klient TCP</th><th>Serwer UDP</th><th>Klient UDP</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>socket()</code></td><td><code>socket()</code></td><td><code>socket()</code></td><td><code>socket()</code></td></tr>
+            <tr><td>2</td><td><code>bind()</code>: adres i port</td><td>port przydziela system</td><td><code>bind()</code></td><td>port przydziela system</td></tr>
+            <tr><td>3</td><td><code>listen()</code>: kolejka połączeń</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>4</td><td><code>accept()</code>: czeka, zwraca nowe gniazdo</td><td><code>connect()</code>: uzgadnianie</td><td><code>recvfrom()</code>: czeka na datagram</td><td><code>sendto()</code>: wysyła datagram</td></tr>
+            <tr><td>5</td><td><code>recv()</code> i <code>send()</code></td><td><code>send()</code> i <code>recv()</code></td><td><code>sendto()</code>: odpowiedź do nadawcy</td><td><code>recvfrom()</code></td></tr>
+            <tr><td>6</td><td><code>close()</code></td><td><code>close()</code></td><td><code>close()</code></td><td><code>close()</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Obsługa wielu klientów</h3>
+    <p>Pojedynczy <code>accept()</code> w pętli obsługuje klientów po kolei, a jeden wolny klient blokuje pozostałych. Dlatego stosuje się trzy rozwiązania.
+      Pierwsze to osobny proces albo wątek na każde połączenie: jest proste, ale kosztowne przy tysiącach połączeń. Drugie to multipleksowanie wejścia-wyjścia:
+      jeden wątek pyta system, które gniazda są gotowe, funkcjami <code>select()</code> lub <code>poll()</code> <a class="cyt" href="#zr-posix" data-str="poll()"></a> albo, w Linuksie, <code>epoll</code>.
+      Trzecie to gniazda nieblokujące: wywołanie zamiast czekać zwraca błąd, na przykład <code>EAGAIN</code> dla <code>accept()</code>, gdy kolejka jest pusta
+      <a class="cyt" href="#zr-posix" data-str="accept()"></a>, a program reaguje na zdarzenia.</p>
+
+    <h3>Gniazda pod protokołami aplikacyjnymi</h3>
+    <p>HTTP, DNS, SMTP i inne protokoły aplikacyjne są zbudowane na gniazdach. Biblioteki ukrywają wywołania, ale pod spodem są
+      <code>socket()</code>, <code>connect()</code> lub <code>accept()</code> oraz <code>send()</code> i <code>recv()</code>. Pełne omówienie API jest w podręczniku
+      Stevensa, Fennera i Rudoffa <a class="cyt" href="#zr-stevens"></a>.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-posix" data-rodzaj="norma">IEEE and The Open Group, „IEEE Std 1003.1-2017 (Revision of IEEE Std 1003.1-2008): The Open Group Base Specifications Issue 7, 2018 edition,” 2018,
+        opisy funkcji <i>socket</i>, <i>bind</i>, <i>listen</i>, <i>accept</i>, <i>connect</i>, <i>send</i>, <i>sendto</i>, <i>recvfrom</i>, <i>shutdown</i>, <i>poll</i> oraz nagłówka <i>&lt;sys/socket.h&gt;</i>.
+        [Online]. Available: <a href="https://pubs.opengroup.org/onlinepubs/9699919799/">https://pubs.opengroup.org/onlinepubs/9699919799/</a> (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-rfc9293" data-rodzaj="norma">W. Eddy, Ed., „Transmission Control Protocol (TCP),” IETF, RFC 9293 (STD 7), Aug. 2022.
+        [Online]. Available: <a href="https://www.rfc-editor.org/rfc/rfc9293">https://www.rfc-editor.org/rfc/rfc9293</a> (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-rfc768" data-rodzaj="norma">J. Postel, „User Datagram Protocol,” IETF, RFC 768 (STD 6), 28 Aug. 1980.
+        [Online]. Available: <a href="https://www.rfc-editor.org/rfc/rfc768">https://www.rfc-editor.org/rfc/rfc768</a> (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-rfc6335" data-rodzaj="norma">M. Cotton, L. Eggert, J. Touch, M. Westerlund, and S. Cheshire, „Internet Assigned Numbers Authority (IANA) Procedures for the Management of the Service Name
+        and Transport Protocol Port Number Registry,” IETF, RFC 6335 (BCP 165), Aug. 2011.
+        [Online]. Available: <a href="https://www.rfc-editor.org/rfc/rfc6335">https://www.rfc-editor.org/rfc/rfc6335</a> (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-stevens" data-rodzaj="podręcznik">W. R. Stevens, B. Fenner, and A. M. Rudoff, <i>UNIX Network Programming, Volume 1: The Sockets Networking API</i>, 3rd ed.
+        Addison-Wesley, 2004, ISBN 978-0-13-141155-5.</li>
     </ol>
   </section>
 </article>
@@ -68,7 +528,7 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Ta strona nie ma własnych skryptów: animację krokową obsługuje common.js (data-kroki). */
 </script>
 </body>
 </html>
