@@ -7,6 +7,17 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunku SVG tej strony (kolory z motywu). */
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-pusty { fill: var(--tlo-2); stroke: var(--tekst-3); stroke-dasharray: 4 3; }
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-grot { fill: var(--tekst-2); }
+  /* Na wąskim ekranie schemat przewija się w poziomie zamiast maleć do nieczytelnego rozmiaru. */
+  .svg-przewijany { overflow-x: auto; }
+  .svg-przewijany > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  @media (max-width: 40rem) { .svg-przewijany > svg { max-width: none; width: 40rem; } }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="3">
 <main class="uklad">
@@ -25,29 +36,344 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Model klient–serwer: przeglądarka wysyła żądanie HTTP, serwer odpowiada HTML-em, JSON-em albo plikiem. Dane z przeglądarki trzeba zawsze sprawdzać także na serwerze, bo kod klienta kontroluje użytkownik.</li>
+      <li>Przeglądarka wykonuje natywnie dwa języki: JavaScript (norma ECMA-262) i WebAssembly (binarny cel kompilacji, W3C 2019). HTML i CSS to znaczniki i style, a nie języki programowania.</li>
+      <li>TypeScript, Dart i Kotlin/JS kompiluje się do JavaScriptu (Dart także do WebAssembly). Aplety Javy i Flash to wtyczki, które odeszły: Flash w 2020 r., Applet API usunięto w JDK 26.</li>
+      <li>Serwer może być napisany w dowolnym języku obsługującym HTTP: Java i Kotlin, C#, Python, PHP, Ruby, JavaScript/TypeScript (Node.js), Go, Rust. Różnią się ekosystemem, typowaniem i modelem współbieżności (wątki albo pętla zdarzeń).</li>
+      <li>Frameworki: frontend to React, Angular, Vue; backend to Spring Boot, ASP.NET Core, Django, Laravel, Rails, Express; Next.js łączy oba światy. Dają routing, dostęp do bazy, szablony i zabezpieczenia.</li>
+      <li>Wspólny mianownik to MVC: kontroler przyjmuje żądanie, model zarządza danymi, widok buduje odpowiedź. Django nazywa to inaczej, a Spring MVC dodaje centralny serwlet (front controller).</li>
+      <li>HTML może powstać na serwerze (SSR), w przeglądarce (CSR) albo hybrydowo (SSR z hydracją, SSG). To kompromis między czasem pierwszego widoku, obciążeniem serwera i interaktywnością.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Jakie języki programowania obsługiwane są przez przeglądarki internetowe?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Języki w przeglądarce"><span class="litera">a.</span> Jakie języki programowania obsługiwane są przez przeglądarki internetowe?</h2>
+
+    <h3>Punkt wyjścia: żądanie i odpowiedź</h3>
+    <p>Aplikacja internetowa działa w modelu klient–serwer. Przeglądarka wysyła żądanie HTTP, a serwer odpowiada stroną HTML, danymi (najczęściej w formacie JSON) albo plikiem.
+      HTTP jest protokołem bezstanowym <a class="cyt" href="#zr-rfc9110"></a>: każde żądanie niesie wszystko, co potrzeba do jego zrozumienia <a class="cyt" href="#zr-fielding"></a>.
+      Fielding, opisując styl REST, wymienia trzy ograniczenia, które tu pasują: oddzielenie klienta od serwera, bezstanowość oraz opcjonalny „kod na żądanie”,
+      czyli możliwość pobrania przez klienta skryptów i ich wykonania <a class="cyt" href="#zr-fielding"></a>. Stąd podział pytania: co wykonuje przeglądarka, a co serwer.</p>
+    <p>Ma on konsekwencję dla bezpieczeństwa. Kod w przeglądarce kontroluje użytkownik, więc sprawdzanie danych w formularzu daje tylko szybką informację zwrotną.
+      Właściwa walidacja musi się odbyć na serwerze <a class="cyt" href="#zr-owasp"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+sequenceDiagram
+  participant P as Przeglądarka
+  participant S as Serwer
+  participant B as Baza danych
+  P->>S: żądanie HTTP
+  S->>B: zapytanie
+  B-->>S: wynik
+  S-->>P: odpowiedź (HTML, JSON)
+  P->>P: wyświetlenie strony
+      </div>
+      <figcaption>Obsługa jednego żądania: przeglądarka, serwer aplikacji i baza danych <a class="cyt" href="#zr-rfc9110"></a>.</figcaption>
+    </figure>
+
+    <h3>JavaScript</h3>
+    <p>Przeglądarka wykonuje natywnie dwa języki: JavaScript i WebAssembly. W standardzie HTML element <code>script</code> służy do osadzania skryptów w JavaScripcie <a class="cyt" href="#zr-html"></a>.
+      Sam język opisuje norma ECMA-262, której aktualne, siedemnaste wydanie pochodzi z czerwca 2026 <a class="cyt" href="#zr-ecma"></a>.
+      Norma definiuje język, a nie przeglądarkę. Obiekty takie jak <code>window</code> i <code>document</code>, czyli dostęp do drzewa DOM, pochodzą ze standardów platformy webowej <a class="cyt" href="#zr-html"></a>.
+      Wykonaniem skryptów steruje pętla zdarzeń: silnik bierze z kolejki kolejne zadania, na przykład kliknięcie albo odpowiedź sieciową, i wykonuje je po kolei <a class="cyt" href="#zr-html"></a>.
+      Długie obliczenie w jednym zadaniu wstrzymuje obsługę następnych, więc strona przestaje reagować.</p>
+
+    <h3>WebAssembly</h3>
+    <p>WebAssembly to binarny format kodu, opisany jako bezpieczny, przenośny i niskopoziomowy, zaprojektowany z myślą o wydajnym wykonaniu i zwartej reprezentacji
+      <a class="cyt" href="#zr-wasm"></a>. Wersja 1.0 jest rekomendacją W3C z grudnia 2019 <a class="cyt" href="#zr-wasm"></a>.
+      Powstał, bo JavaScript, jedyny wbudowany język sieci, słabo nadaje się jako cel kompilacji, a coraz więcej aplikacji, takich jak grafika 3D, audio, wideo czy gry, wymaga wydajności
+      <a class="cyt" href="#zr-haas"></a>. Format jest niezależny od języka źródłowego <a class="cyt" href="#zr-haas"></a>: kod pisze się w innym języku i kompiluje do WebAssembly.
+      Robi to na przykład kompilator Dartu <a class="cyt" href="#zr-dart"></a>, a w praktyce często także C, C++ i Rust.</p>
+    <p>Moduł WebAssembly nie ma bezpośredniego dostępu do przeglądarki. Specyfikacja nie opisuje interakcji ze środowiskiem, od tego są osobne dokumenty, JS API i Web API <a class="cyt" href="#zr-wasm"></a>.
+      W praktyce JavaScript ładuje moduł i przekazuje mu dane. WebAssembly ma więc sens tam, gdzie liczy się wydajność obliczeń albo ponowne użycie gotowej biblioteki,
+      a interfejs użytkownika nadal buduje się w JavaScripcie.</p>
+
+    <h3>Języki kompilowane do JavaScriptu</h3>
+    <p>Programista może pisać w innym języku, a przeglądarka i tak dostaje kod, który rozumie. TypeScript to JavaScript z dodaną składnią typów <a class="cyt" href="#zr-ts"></a>,
+      więc błędy typów wychodzą przy kompilacji, a nie u użytkownika. Dart ma kompilatory do JavaScriptu i do WebAssembly <a class="cyt" href="#zr-dart"></a>,
+      a Kotlin/JS transpiluje kod Kotlina do JavaScriptu <a class="cyt" href="#zr-kotlin"></a>.</p>
+
+    <h3>Czego nie liczymy i co odeszło</h3>
+    <p>HTML i CSS to języki znaczników i arkuszy stylów, a nie języki programowania: opisują strukturę i wygląd dokumentu, nie wykonują obliczeń <a class="cyt" href="#zr-html"></a>.
+      Dawniej przeglądarki uruchamiały też kod przez wtyczki. Applet API Javy oznaczono jako przestarzałe w JDK 9, a usunięto w JDK 26, bo przeglądarki przestały obsługiwać aplety
+      <a class="cyt" href="#zr-jep"></a>. Wsparcie dla Flasha Adobe zakończył 31 grudnia 2020 <a class="cyt" href="#zr-flash"></a>.
+      Dziś wykonywanie kodu w przeglądarce opiera się na standardach, które implementują wszystkie przeglądarki.</p>
+
+    <figure class="tabela">
+      <figcaption>Języki i technologie związane z przeglądarką
+        <a class="cyt" href="#zr-html"></a>, <a class="cyt" href="#zr-ecma"></a>, <a class="cyt" href="#zr-wasm"></a>, <a class="cyt" href="#zr-ts"></a>, <a class="cyt" href="#zr-dart"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Technologia</th><th>Rola</th><th>Uwagi</th></tr></thead>
+          <tbody>
+            <tr><td>JavaScript (ECMAScript)</td><td>język skryptowy wykonywany natywnie</td><td>norma ECMA-262, pętla zdarzeń, dostęp do DOM</td></tr>
+            <tr><td>WebAssembly</td><td>binarny format wykonywany natywnie</td><td>cel kompilacji innych języków, rekomendacja W3C 1.0 z 2019 r.</td></tr>
+            <tr><td>TypeScript, Dart, Kotlin/JS</td><td>języki kompilowane do JavaScriptu</td><td>Dart także do WebAssembly</td></tr>
+            <tr><td>HTML, CSS</td><td>znaczniki i style</td><td>nie są językami programowania</td></tr>
+            <tr><td>Aplety Javy, Flash</td><td>wtyczki</td><td>wycofane</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Za pomocą jakich języków programowania można napisać część serwerową aplikacji internetowej?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Języki po stronie serwera"><span class="litera">b.</span> Za pomocą jakich języków programowania można napisać część serwerową aplikacji internetowej?</h2>
+
+    <h3>Dowolny język, który obsłuży HTTP</h3>
+    <p>Po stronie serwera nie ma jednego obowiązkowego języka. Serwer musi przyjąć żądanie HTTP, wykonać logikę, zwykle sięgnąć do bazy danych i odesłać odpowiedź.
+      Potrafi to praktycznie każdy język ogólnego przeznaczenia. Go ma klienta i serwer HTTP już w bibliotece standardowej <a class="cyt" href="#zr-go"></a>,
+      a w pozostałych językach ten fragment zwykle zapewnia framework lub biblioteka. Tabela pokazuje typowe wybory.</p>
+
+    <figure class="tabela">
+      <figcaption>Języki serwerowe i typowe narzędzia, opisane według dokumentacji tych narzędzi</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Język</th><th>Typowe narzędzie</th><th>Co mówi dokumentacja</th></tr></thead>
+          <tbody>
+            <tr><td>Java, Kotlin</td><td>Spring Boot</td><td>tworzenie samodzielnych aplikacji opartych na Springu, z opisaną obsługą Kotlina <a class="cyt" href="#zr-springboot"></a></td></tr>
+            <tr><td>C#</td><td>ASP.NET Core</td><td>wieloplatformowy framework na platformie .NET; interfejs można budować w C# (Blazor) <a class="cyt" href="#zr-aspnet"></a></td></tr>
+            <tr><td>Python</td><td>Django</td><td>framework z własnym mapowaniem adresów URL na funkcje Pythona i z mapperem obiektowo-relacyjnym <a class="cyt" href="#zr-django"></a></td></tr>
+            <tr><td>PHP</td><td>Laravel</td><td>framework aplikacji webowych w PHP <a class="cyt" href="#zr-laravel"></a></td></tr>
+            <tr><td>Ruby</td><td>Ruby on Rails</td><td>framework stworzony dla języka Ruby <a class="cyt" href="#zr-rails"></a></td></tr>
+            <tr><td>JavaScript, TypeScript</td><td>Node.js, Express</td><td>Node.js to środowisko uruchomieniowe poza przeglądarką <a class="cyt" href="#zr-node"></a>; Express to framework dla Node.js <a class="cyt" href="#zr-express"></a></td></tr>
+            <tr><td>Go</td><td>biblioteka standardowa <code>net/http</code></td><td>klient i serwer HTTP w standardzie języka <a class="cyt" href="#zr-go"></a></td></tr>
+            <tr><td>Rust</td><td>axum</td><td>biblioteka do routingu i obsługi żądań <a class="cyt" href="#zr-axum"></a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Jak kod jest podłączony do serwera WWW</h3>
+    <p>Najstarszy mechanizm to CGI: serwer WWW uruchamia zewnętrzny program, przekazuje mu dane żądania, a wynik jego pracy odsyła jako odpowiedź <a class="cyt" href="#zr-cgi"></a>.
+      Specyfikacja ma status informacyjny, nie jest standardem internetowym <a class="cyt" href="#zr-cgi"></a>.
+      Nowsze interfejsy wprowadzają stały kontrakt między serwerem a aplikacją. W Pythonie to WSGI, opisany w PEP 3333 jako prosty, uniwersalny interfejs między serwerami WWW a aplikacjami i frameworkami
+      <a class="cyt" href="#zr-wsgi"></a>, oraz ASGI, jego następca przyjazny dla kodu asynchronicznego, który obsługuje także WebSocket <a class="cyt" href="#zr-asgi"></a>.
+      W Javie centralnym punktem jest API serwletów, na którym działa Spring Web MVC <a class="cyt" href="#zr-springmvc"></a>.</p>
+
+    <h3>Współbieżność: wątki albo pętla zdarzeń</h3>
+    <p>Serwer obsługuje wielu klientów naraz i języki robią to różnie. Node.js wykonuje JavaScript w jednym wątku, a współbieżność daje pętla zdarzeń:
+      gdy jedno żądanie czeka na dysk albo sieć, może działać kod obsługujący inne <a class="cyt" href="#zr-node"></a>.
+      Tilkov i Vinoski opisują Node.js jako sposób budowania wydajnych programów sieciowych w JavaScripcie <a class="cyt" href="#zr-tilkov"></a>.
+      Ceną jest to, że długa operacja synchroniczna wstrzymuje obsługę wszystkich żądań <a class="cyt" href="#zr-node"></a>.
+      Spring oferuje dwa stosy: klasyczny, serwletowy, oraz reaktywny <a class="cyt" href="#zr-springmvc"></a>.</p>
+
+    <h3>Kryteria wyboru</h3>
+    <p>O wyborze zwykle decyduje ekosystem bibliotek i narzędzi, doświadczenie zespołu, istniejący system i hosting. Znaczenie ma też typowanie:
+      statyczne wychwytuje część błędów przed uruchomieniem, dynamiczne przyspiesza prototypowanie. Nie ma języka najlepszego do wszystkiego.
+      Wspólna jest komunikacja z bazą danych przez sterownik albo ORM, na przykład mapper obiektowo-relacyjny w Django <a class="cyt" href="#zr-django"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Z jakich frameworków można skorzystać do zaprogramowania aplikacji internetowej?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Frameworki"><span class="litera">c.</span> Z jakich frameworków można skorzystać do zaprogramowania aplikacji internetowej?</h2>
+
+    <h3>Frameworki w przeglądarce i na serwerze</h3>
+    <p>Framework to gotowy szkielet aplikacji: dostarcza routing, dostęp do danych, szablony i mechanizmy bezpieczeństwa, a programista uzupełnia go logiką.
+      Po stronie przeglądarki działają React, Angular i Vue. React sam określa się jako bibliotekę do interfejsów webowych i natywnych
+      <a class="cyt" href="#zr-react"></a>. Angular to framework rozwijany przez zespół Google’a <a class="cyt" href="#zr-angular"></a>, a Vue to framework JavaScript do budowy interfejsów
+      <a class="cyt" href="#zr-vue"></a>. Wspólna idea to komponenty, czyli wydzielone fragmenty interfejsu. Po stronie serwera pracują frameworki z tabeli z punktu b.</p>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+flowchart TB
+  subgraph PRZ["Przeglądarka (klient)"]
+    K1["&lt;b&gt;Języki:&lt;/b&gt; JavaScript, TypeScript, WebAssembly&lt;br&gt;&lt;b&gt;Frameworki:&lt;/b&gt; React, Angular, Vue"]
+  end
+  subgraph SRV["Serwer aplikacji"]
+    S1["&lt;b&gt;Języki:&lt;/b&gt; Java, Kotlin, C#, Python, PHP,&lt;br&gt;Ruby, Go, Rust, JavaScript (Node.js)&lt;br&gt;&lt;b&gt;Frameworki:&lt;/b&gt; Spring Boot, ASP.NET Core, Django,&lt;br&gt;Laravel, Rails, Express"]
+  end
+  subgraph DBS["Warstwa danych"]
+    DB[("Baza danych")]
+  end
+  PRZ -- "HTTP: HTML, JSON" --> SRV
+  SRV -- "zapytania" --> DBS
+      </div>
+      <figcaption>Mapa: gdzie działają które języki i frameworki
+        <a class="cyt" href="#zr-react"></a>, <a class="cyt" href="#zr-springboot"></a>, <a class="cyt" href="#zr-django"></a>.</figcaption>
+    </figure>
+
+    <h3>Wspólny mianownik: MVC</h3>
+    <p>Frameworki serwerowe łączy wzorzec MVC. Opisali go Krasner i Pope dla Smalltalka-80: aplikację dzielimy na model, czyli dziedzinę aplikacji, widok, czyli sposób wyświetlenia jej stanu,
+      i kontroler, czyli sposób interakcji z użytkownikiem <a class="cyt" href="#zr-krasner"></a>. W aplikacji webowej kontroler przyjmuje żądanie HTTP, korzysta z modelu i wybiera widok,
+      który buduje odpowiedź <a class="cyt" href="#zr-fowler"></a>. Frameworki stosują to z różnicami. Rails opiera się na MVC wprost <a class="cyt" href="#zr-rails"></a>.
+      Spring MVC jest zaprojektowany wokół wzorca front controller: jeden centralny serwlet, <code>DispatcherServlet</code>, realizuje wspólny algorytm obsługi żądań,
+      a pracę wykonują konfigurowalne komponenty <a class="cyt" href="#zr-springmvc"></a>. Django nazywa rzeczy inaczej: to, co w MVC jest kontrolerem, nazywa widokiem,
+      a klasycznemu widokowi odpowiada szablon <a class="cyt" href="#zr-django-faq"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+flowchart TB
+  P["Przeglądarka"] -- "1. żądanie HTTP" --> K["Kontroler"]
+  K -- "2. odczyt i zapis danych" --> M["Model&lt;br&gt;(dane i logika, baza)"]
+  K -- "3. wybór widoku" --> W["Widok (szablon)"]
+  M -. "dane do wyświetlenia" .-> W
+  W -- "4. odpowiedź HTML lub JSON" --> P
+      </div>
+      <figcaption>Wzorzec MVC w aplikacji internetowej: droga jednego żądania
+        <a class="cyt" href="#zr-krasner"></a>, <a class="cyt" href="#zr-fowler"></a>.</figcaption>
+    </figure>
+
+    <p>Tabela pokazuje tę samą obsługę żądania, opisaną słowami, w dwóch technologiach.</p>
+    <figure class="tabela">
+      <figcaption>Obsługa żądania o listę artykułów z danego roku w Django i w Spring MVC
+        <a class="cyt" href="#zr-django"></a>, <a class="cyt" href="#zr-springmvc"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Krok</th><th>Django (Python)</th><th>Spring MVC (Java)</th></tr></thead>
+          <tbody>
+            <tr><td>1. Routing</td><td>plik z adresami (URLconf) mapuje wzorzec adresu na funkcję Pythona</td><td><code>DispatcherServlet</code> przyjmuje żądanie i znajduje obsługującą je metodę</td></tr>
+            <tr><td>2. Kod obsługi</td><td>funkcja widoku dostaje żądanie i parametry z adresu</td><td>metoda kontrolera dostaje parametry żądania</td></tr>
+            <tr><td>3. Dane</td><td>widok pyta bazę przez ORM o artykuły z danego roku</td><td>kontroler wywołuje warstwę danych napisaną w aplikacji</td></tr>
+            <tr><td>4. Widok</td><td>funkcja ładuje szablon i renderuje go z pobranymi danymi</td><td>zwrócona nazwa widoku jest zamieniana na konkretny szablon</td></tr>
+            <tr><td>5. Odpowiedź</td><td>do przeglądarki wraca gotowy HTML</td><td>do przeglądarki wraca gotowy HTML</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Gdzie powstaje HTML: SSR, CSR i podejścia hybrydowe</h3>
+    <p>Frameworki różnią się też tym, gdzie składa się stronę. W renderowaniu po stronie serwera (SSR) serwer pobiera dane i wysyła gotowy HTML.
+      W renderowaniu po stronie klienta (CSR), typowym dla aplikacji jednostronicowych (SPA), serwer wysyła niemal pusty dokument i skrypt,
+      a skrypt pobiera dane przez API i buduje DOM. SSR pokazuje treść wcześniej, ale wymaga pracy serwera przy każdym wejściu.
+      CSR przerzuca pracę na przeglądarkę i sprzyja bardzo interaktywnym aplikacjom, lecz początkowo pokazuje pusty ekran.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2600">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 250" width="640" role="img" aria-label="Animacja: oś czasu pięciu kroków dla renderowania po stronie serwera (SSR) i po stronie klienta (CSR), z momentem, w którym użytkownik widzi treść">
+        <defs><marker id="p3-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+        <text class="s-slaby" x="6" y="22" font-size="12">czas</text>
+        <path class="s-strzalka" d="M40 18 H 626" marker-end="url(#p3-grot)"/>
+        <text class="s-tekst" x="6" y="98" font-size="15" font-weight="600">SSR</text>
+        <text class="s-tekst" x="6" y="188" font-size="15" font-weight="600">CSR</text>
+        <g font-size="12" text-anchor="middle">
+          <!-- krok 1 -->
+          <g data-od="1" data-podswietl="1">
+            <rect class="s-pole" x="56" y="50" width="110" height="72" rx="4"/>
+            <text class="s-tekst" x="111" y="82">żądanie GET</text><text class="s-slaby" x="111" y="102">do serwera</text>
+            <rect class="s-pole" x="56" y="140" width="110" height="72" rx="4"/>
+            <text class="s-tekst" x="111" y="172">żądanie GET</text><text class="s-slaby" x="111" y="192">do serwera</text>
+          </g>
+          <!-- krok 2 -->
+          <g data-od="2" data-podswietl="2">
+            <rect class="s-pole" x="170" y="50" width="110" height="72" rx="4"/>
+            <text class="s-tekst" x="225" y="82">serwer składa</text><text class="s-slaby" x="225" y="102">HTML z danymi</text>
+            <rect class="s-pole" x="170" y="140" width="110" height="72" rx="4"/>
+            <text class="s-tekst" x="225" y="172">pusty HTML</text><text class="s-slaby" x="225" y="192">i plik JS</text>
+          </g>
+          <!-- krok 3 -->
+          <g data-od="3" data-podswietl="3">
+            <rect class="s-akcent" x="284" y="50" width="110" height="72" rx="4"/>
+            <text class="s-tekst" x="339" y="82" font-weight="600">treść widoczna</text><text class="s-slaby" x="339" y="102">bez klikania</text>
+            <rect class="s-pusty" x="284" y="140" width="110" height="72" rx="4"/>
+            <text class="s-tekst" x="339" y="172">start JS</text><text class="s-slaby" x="339" y="192">ekran pusty</text>
+          </g>
+          <!-- krok 4 -->
+          <g data-od="4" data-podswietl="4">
+            <rect class="s-pole" x="398" y="50" width="110" height="72" rx="4"/>
+            <text class="s-tekst" x="453" y="82">pobranie JS</text><text class="s-slaby" x="453" y="102">i hydracja</text>
+            <rect class="s-pole" x="398" y="140" width="110" height="72" rx="4"/>
+            <text class="s-tekst" x="453" y="172">JS pyta API</text><text class="s-slaby" x="453" y="192">o dane (JSON)</text>
+          </g>
+          <!-- krok 5 -->
+          <g data-od="5" data-podswietl="5">
+            <rect class="s-akcent" x="512" y="50" width="114" height="72" rx="4"/>
+            <text class="s-tekst" x="569" y="82" font-weight="600">interaktywna</text><text class="s-slaby" x="569" y="102">strona działa</text>
+            <rect class="s-akcent" x="512" y="140" width="114" height="72" rx="4"/>
+            <text class="s-tekst" x="569" y="172" font-weight="600">treść widoczna</text><text class="s-slaby" x="569" y="192">i interaktywna</text>
+          </g>
+        </g>
+        <text class="s-slaby" x="6" y="240" font-size="12">wyróżnione pole: użytkownik widzi treść lub strona zaczyna reagować; schemat poglądowy, bez pomiarów czasu</text>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Przeglądarka wysyła żądanie GET. W obu podejściach wygląda ono tak samo.</p>
+      <p class="krok-opis" data-krok="2">SSR: serwer wykonuje kod aplikacji, pobiera dane z bazy i składa gotowy HTML. CSR: serwer zwraca niemal pusty HTML i odnośnik do pliku JavaScript.</p>
+      <p class="krok-opis" data-krok="3">SSR: przeglądarka dostaje gotowy HTML, więc użytkownik już widzi treść, choć strona jeszcze nie reaguje na kliknięcia. CSR: przeglądarka pobiera i uruchamia skrypt, a ekran jest nadal pusty.</p>
+      <p class="krok-opis" data-krok="4">SSR: przeglądarka pobiera JavaScript i przeprowadza hydrację, czyli podpina obsługę zdarzeń do istniejącego HTML-a. CSR: skrypt wysyła osobne żądanie do API po dane w formacie JSON.</p>
+      <p class="krok-opis" data-krok="5">SSR: strona jest interaktywna. CSR: skrypt buduje DOM z danych, więc treść pojawia się od razu razem z interakcją. Rzeczywiste czasy zależą od sieci i rozmiaru aplikacji, więc schemat jest tylko poglądowy.</p>
+      <figcaption>Porównanie SSR i CSR: co dzieje się w kolejnych krokach i kiedy użytkownik widzi treść
+        <a class="cyt" href="#zr-nextsc"></a>.</figcaption>
+    </figure>
+
+    <p>Rozwiązania hybrydowe łączą oba podejścia. Next.js, framework do pełnych aplikacji nad Reactem <a class="cyt" href="#zr-next"></a>, domyślnie renderuje układy i strony jako komponenty serwerowe,
+      a komponentów klienckich używa tam, gdzie potrzebna jest interaktywność <a class="cyt" href="#zr-nextsc"></a>.
+      Hydracja to proces, w którym React podpina obsługę zdarzeń do HTML-a przysłanego z serwera, aby uczynić go interaktywnym <a class="cyt" href="#zr-nextsc"></a>.
+      Wariant SSG generuje HTML raz, podczas budowania, i serwuje go jako pliki statyczne: Next.js potrafi przy budowaniu wygenerować po jednym pliku HTML na każdą trasę
+      <a class="cyt" href="#zr-nextstat"></a>. Renderowanie po stronie serwera ma też Angular <a class="cyt" href="#zr-angular"></a> i Vue <a class="cyt" href="#zr-vue"></a>.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-rfc9110" data-rodzaj="norma">R. Fielding, M. Nottingham, and J. Reschke, Eds., “HTTP semantics,” IETF, RFC 9110 (STD 97), June 2022.
+        [Online]. Available: <a href="https://www.rfc-editor.org/rfc/rfc9110.html">https://www.rfc-editor.org/rfc/rfc9110.html</a></li>
+      <li id="zr-fielding" data-rodzaj="podręcznik">R. T. Fielding, “Architectural styles and the design of network-based software architectures,” Ph.D. dissertation, Dept. Inf. Comput. Sci., Univ. California, Irvine, CA, USA, 2000.
+        [Online]. Available: <a href="https://ics.uci.edu/~fielding/pubs/dissertation/top.htm">https://ics.uci.edu/~fielding/pubs/dissertation/top.htm</a></li>
+      <li id="zr-owasp" data-rodzaj="dokumentacja">OWASP Cheat Sheet Series, “Input validation cheat sheet.”
+        [Online]. Available: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-html" data-rodzaj="norma">WHATWG, “HTML living standard.”
+        [Online]. Available: <a href="https://html.spec.whatwg.org/multipage/">https://html.spec.whatwg.org/multipage/</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-ecma" data-rodzaj="norma">Ecma International, “ECMA-262: ECMAScript 2026 language specification,” 17th ed., June 2026.
+        [Online]. Available: <a href="https://ecma-international.org/publications-and-standards/standards/ecma-262/">https://ecma-international.org/publications-and-standards/standards/ecma-262/</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-wasm" data-rodzaj="norma">A. Rossberg, Ed., “WebAssembly core specification,” W3C Recommendation, Dec. 5, 2019.
+        [Online]. Available: <a href="https://www.w3.org/TR/2019/REC-wasm-core-1-20191205/">https://www.w3.org/TR/2019/REC-wasm-core-1-20191205/</a></li>
+      <li id="zr-haas" data-rodzaj="artykuł">A. Haas <i>et al.</i>, “Bringing the web up to speed with WebAssembly,” in <i>Proc. 38th ACM SIGPLAN Conf. Program. Lang. Design Implement. (PLDI)</i>, 2017, pp. 185–200,
+        doi: <a href="https://doi.org/10.1145/3062341.3062363">10.1145/3062341.3062363</a>.</li>
+      <li id="zr-dart" data-rodzaj="dokumentacja">Dart, “Dart overview.”
+        [Online]. Available: <a href="https://dart.dev/overview">https://dart.dev/overview</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-ts" data-rodzaj="dokumentacja">TypeScript, “TypeScript: JavaScript with syntax for types.”
+        [Online]. Available: <a href="https://www.typescriptlang.org/">https://www.typescriptlang.org/</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-kotlin" data-rodzaj="dokumentacja">Kotlin Documentation, “Kotlin/JavaScript.”
+        [Online]. Available: <a href="https://kotlinlang.org/docs/js-overview.html">https://kotlinlang.org/docs/js-overview.html</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-jep" data-rodzaj="dokumentacja">OpenJDK, “JEP 504: Remove the Applet API.”
+        [Online]. Available: <a href="https://openjdk.org/jeps/504">https://openjdk.org/jeps/504</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-flash" data-rodzaj="dokumentacja">Adobe, “Adobe Flash Player end of life.”
+        [Online]. Available: <a href="https://www.adobe.com/products/flashplayer/end-of-life-alternative.html">https://www.adobe.com/products/flashplayer/end-of-life-alternative.html</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-go" data-rodzaj="dokumentacja">Go, “Package http,” Go Packages.
+        [Online]. Available: <a href="https://pkg.go.dev/net/http">https://pkg.go.dev/net/http</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-springboot" data-rodzaj="dokumentacja">Spring, “Spring Boot.”
+        [Online]. Available: <a href="https://spring.io/projects/spring-boot">https://spring.io/projects/spring-boot</a>; reference documentation: <a href="https://docs.spring.io/spring-boot/index.html">https://docs.spring.io/spring-boot/index.html</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-aspnet" data-rodzaj="dokumentacja">Microsoft Learn, “Overview of ASP.NET Core.”
+        [Online]. Available: <a href="https://learn.microsoft.com/en-us/aspnet/core/introduction-to-aspnet-core">https://learn.microsoft.com/en-us/aspnet/core/introduction-to-aspnet-core</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-django" data-rodzaj="dokumentacja">Django documentation, “Django at a glance.”
+        [Online]. Available: <a href="https://docs.djangoproject.com/en/stable/intro/overview/">https://docs.djangoproject.com/en/stable/intro/overview/</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-laravel" data-rodzaj="dokumentacja">Laravel documentation, “Installation,” version 13.x.
+        [Online]. Available: <a href="https://laravel.com/docs/installation">https://laravel.com/docs/installation</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-rails" data-rodzaj="dokumentacja">Ruby on Rails Guides, “Getting started with Rails.”
+        [Online]. Available: <a href="https://guides.rubyonrails.org/getting_started.html">https://guides.rubyonrails.org/getting_started.html</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-node" data-rodzaj="dokumentacja">Node.js, “Overview of blocking vs non-blocking.”
+        [Online]. Available: <a href="https://nodejs.org/en/learn/asynchronous-work/overview-of-blocking-vs-non-blocking">https://nodejs.org/en/learn/asynchronous-work/overview-of-blocking-vs-non-blocking</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-express" data-rodzaj="dokumentacja">Express, “Express: Fast, unopinionated, minimalist web framework for Node.js.”
+        [Online]. Available: <a href="https://expressjs.com/">https://expressjs.com/</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-axum" data-rodzaj="dokumentacja">axum, “Crate axum,” docs.rs.
+        [Online]. Available: <a href="https://docs.rs/axum/latest/axum/">https://docs.rs/axum/latest/axum/</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-cgi" data-rodzaj="norma">D. Robinson and K. Coar, “The Common Gateway Interface (CGI) version 1.1,” IETF, RFC 3875, Oct. 2004 (Informational).
+        [Online]. Available: <a href="https://www.rfc-editor.org/rfc/rfc3875.html">https://www.rfc-editor.org/rfc/rfc3875.html</a></li>
+      <li id="zr-wsgi" data-rodzaj="norma">P. J. Eby, “Python web server gateway interface v1.0.1,” Python Enhancement Proposal PEP 3333, Sept. 2010.
+        [Online]. Available: <a href="https://peps.python.org/pep-3333/">https://peps.python.org/pep-3333/</a></li>
+      <li id="zr-asgi" data-rodzaj="dokumentacja">ASGI documentation, “ASGI (Asynchronous Server Gateway Interface) specification,” ASGI 3.0.
+        [Online]. Available: <a href="https://asgi.readthedocs.io/en/latest/specs/main.html">https://asgi.readthedocs.io/en/latest/specs/main.html</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-springmvc" data-rodzaj="dokumentacja">Spring Framework Reference, “Spring Web MVC: DispatcherServlet.”
+        [Online]. Available: <a href="https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet.html">https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet.html</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-tilkov" data-rodzaj="artykuł">S. Tilkov and S. Vinoski, “Node.js: Using JavaScript to build high-performance network programs,” <i>IEEE Internet Comput.</i>, vol. 14, no. 6, pp. 80–83, 2010,
+        doi: <a href="https://doi.org/10.1109/MIC.2010.145">10.1109/MIC.2010.145</a>.</li>
+      <li id="zr-react" data-rodzaj="dokumentacja">React, “React: The library for web and native user interfaces.”
+        [Online]. Available: <a href="https://react.dev/">https://react.dev/</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-angular" data-rodzaj="dokumentacja">Angular documentation, “What is Angular?”
+        [Online]. Available: <a href="https://angular.dev/overview">https://angular.dev/overview</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-vue" data-rodzaj="dokumentacja">Vue.js, “Introduction,” Vue.js Guide.
+        [Online]. Available: <a href="https://vuejs.org/guide/introduction.html">https://vuejs.org/guide/introduction.html</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-krasner" data-rodzaj="artykuł">G. E. Krasner and S. T. Pope, “A cookbook for using the model-view controller user interface paradigm in Smalltalk-80,” <i>J. Object-Oriented Program.</i>, vol. 1, no. 3, pp. 26–49, Aug./Sep. 1988.</li>
+      <li id="zr-fowler" data-rodzaj="podręcznik">M. Fowler, <i>Patterns of Enterprise Application Architecture</i>. Boston, MA, USA: Addison-Wesley, 2003, ISBN 978-0-321-12742-6.</li>
+      <li id="zr-django-faq" data-rodzaj="dokumentacja">Django documentation, “FAQ: General.”
+        [Online]. Available: <a href="https://docs.djangoproject.com/en/stable/faq/general/">https://docs.djangoproject.com/en/stable/faq/general/</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-nextsc" data-rodzaj="dokumentacja">Next.js Docs, “Server and Client Components.”
+        [Online]. Available: <a href="https://nextjs.org/docs/app/getting-started/server-and-client-components">https://nextjs.org/docs/app/getting-started/server-and-client-components</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-next" data-rodzaj="dokumentacja">Next.js Docs, “What is Next.js?”
+        [Online]. Available: <a href="https://nextjs.org/docs">https://nextjs.org/docs</a> (accessed Dec. 17, 2026).</li>
+      <li id="zr-nextstat" data-rodzaj="dokumentacja">Next.js Docs, “How to create a static export of your Next.js application.”
+        [Online]. Available: <a href="https://nextjs.org/docs/app/guides/static-exports">https://nextjs.org/docs/app/guides/static-exports</a> (accessed Dec. 17, 2026).</li>
     </ol>
   </section>
 </article>
@@ -62,7 +388,7 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Ta strona nie ma własnych skryptów: animację krokową obsługuje common.js (data-kroki). */
 </script>
 </body>
 </html>
