@@ -66,7 +66,7 @@ window.PYTANIA = [
   },
   {
     n: 6,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "światłowody",
     krotki: "Porównanie światłowodów jednomodowych – parametry geometryczne i transmisyjne",
     tytul: "Porównanie światłowodów jednomodowych pod kątem parametrów geometrycznych i transmisyjnych.",
@@ -78,7 +78,7 @@ window.PYTANIA = [
   },
   {
     n: 7,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "światłowody",
     krotki: "Reflektometr optyczny (OTDR) i rozpraszanie Rayleigha",
     tytul: "Monitorowanie linii światłowodowej za pomocą reflektometru optycznego. Zjawisko rozpraszania Rayleigha.",
@@ -90,7 +90,7 @@ window.PYTANIA = [
   },
   {
     n: 8,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "światłowody",
     krotki: "Bilans mocy w sieciach światłowodowych",
     tytul: "Bilans mocy w sieciach światłowodowych.",
