@@ -7,6 +7,35 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki tej strony: kolory z motywu. */
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-okno { fill: none; stroke: var(--akcent); stroke-width: 3; }
+  svg .s-nowy { fill: var(--wykres-2); stroke: var(--wykres-2); fill-opacity: .75; }
+  svg .s-wynik { fill: var(--akcent); stroke: var(--akcent-2); fill-opacity: .8; }
+  svg .s-slabeA { fill: var(--akcent-tlo); stroke: var(--linia); }
+  svg .s-puste { fill: var(--tlo-2); stroke: var(--linia); }
+  svg .s-znikniete { fill: none; stroke: var(--wykres-4); stroke-width: 1.5; stroke-dasharray: 3 2; }
+  svg text.s-bialy { fill: var(--powierzchnia); font-family: var(--font-ui); }
+  .nastawy { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; justify-content: center; align-items: center; margin-top: .8rem; font-family: var(--font-ui); font-size: .88rem; color: var(--tekst-2); }
+  .nastawy label { display: inline-flex; align-items: center; gap: .4rem; }
+  .nastawy input[type="range"] { width: 9rem; max-width: 40vw; }
+  .nastawy select { font: inherit; padding: .2rem .4rem; color: var(--tekst); background: var(--powierzchnia); border: 1px solid var(--linia); border-radius: 6px; }
+  .nastawy [hidden] { display: none !important; }
+  .nastawy b { color: var(--tekst); font-variant-numeric: tabular-nums; min-width: 2ch; display: inline-block; text-align: right; }
+  .obliczenie { font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); margin: .6rem 0 0; min-height: 3em; }
+  .obliczenie strong { color: var(--tekst); }
+  .plotna { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; margin-top: .8rem; }
+  .plotna div { text-align: center; font-family: var(--font-ui); font-size: .8rem; color: var(--tekst-2); }
+  .plotna canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--linia); border-radius: 4px; margin-bottom: .25rem; background: #000; }
+  .podglad-progu { display: grid; grid-template-columns: minmax(0, 2fr) minmax(10rem, 1fr); gap: .8rem; align-items: center; }
+  .podglad-progu > * { min-width: 0; }
+  @media (max-width: 40rem) { .podglad-progu { grid-template-columns: minmax(0, 1fr); } }
+  .demo-przyciski { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; font-family: var(--font-ui); }
+  .demo-info { font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); margin: .6rem 0 0; min-height: 2.6em; }
+  .mini-wykres { position: relative; width: 100%; height: 9.5rem; min-height: 0; }
+  @media print { .nastawy { display: none; } }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="14">
 <main class="uklad">
@@ -26,34 +55,282 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Krawędź to gwałtowna zmiana jasności (skok, rampa, linia). W widmie są to wysokie częstotliwości przestrzenne, więc wykrywanie krawędzi jest filtracją górnoprzepustową:
+        pochodna mnoży widmo przez \(j\omega\).</li>
+      <li>Wada: szum też jest wysokoczęstotliwościowy, a druga pochodna wzmacnia go najbardziej. Stąd wygładzanie przed różniczkowaniem (LoG Marra–Hildreth, Canny).</li>
+      <li>Splot 2D z maską 3×3; maska o sumie 0 jest górnoprzepustowa. Gradient: \(G_x\), \(G_y\), moduł \(\sqrt{G_x^2+G_y^2}\), kierunek \(\operatorname{atan2}(G_y,G_x)\).
+        Prewitt = różnica \([-1\ 0\ 1]\) × uśrednianie \([1\ 1\ 1]\); Sobel = różnica × wygładzanie \([1\ 2\ 1]\).</li>
+      <li>Laplace: druga pochodna, jedna maska (środek −4 albo −8), bez kierunku, krawędź to przejście przez zero. LoG = Gauss + Laplace.
+        Canny: Gauss, gradient, tłumienie niemaksymalne, histereza dwóch progów.</li>
+      <li>Binaryzacja globalna: jeden próg \(T\). Otsu maksymalizuje wariancję międzyklasową \(\omega_0\omega_1(\mu_0-\mu_1)^2\). Działa przy dwuszczytowym histogramie i równym oświetleniu,
+        zawodzi przy gradiencie oświetlenia.</li>
+      <li>Binaryzacja adaptacyjna: próg z okna wokół piksela. Niblack \(m+ks\), Sauvola \(m\,[1+k(s/R-1)]\), Bernsen \((\min+\max)/2\). Dokumenty, cienie.
+        Okno za małe: puste wnętrza dużych obiektów; za duże: tracimy adaptację.</li>
+      <li>Morfologia: erozja i dylatacja elementem strukturalnym \(B\). Krawędź wewnętrzna \(A-(A\ominus B)\), zewnętrzna \((A\oplus B)-A\), gradient \((A\oplus B)-(A\ominus B)\).
+        Rozmiar \(B\) wyznacza grubość konturu, kształt (kwadrat, krzyż) jego łączność.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Interpretacja krawędzi jako informacji wysokoczęstotliwościowej.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Krawędź i wysokie częstotliwości"><span class="litera">a.</span> Interpretacja krawędzi jako informacji wysokoczęstotliwościowej.</h2>
+
+    <h3>Krawędź jako zmiana jasności</h3>
+    <p>Krawędź to miejsce, w którym jasność obrazu zmienia się gwałtownie na krótkim dystansie: granica obiektu i tła, cień, brzeg pisma.
+      Temat omawiają m.in. Gonzalez i Woods <a class="cyt" href="#zr-gonzalez"></a> oraz, po polsku, Tadeusiewicz i Korohoda <a class="cyt" href="#zr-tadeusiewicz"></a>.
+      Najłatwiej opisać krawędź w jednym wymiarze, jako profil jasności wzdłuż prostej, która ją przecina. Wyróżnia się kilka modeli takiego profilu:
+      idealny skok, rampę, czyli skok rozmyty przez optykę i próbkowanie (tak wyglądają krawędzie w prawdziwych obrazach), oraz cienką linię albo grzbiet.</p>
+    <p>Z tego wynika prosty sposób wykrywania. W miejscu krawędzi pierwsza pochodna jasności ma maksimum modułu, a druga pochodna zmienia znak i przechodzi przez zero.
+      Pokazuje to rysunek poniżej.</p>
+
+    <figure class="rysunek">
+      <div class="wykres mini-wykres"><canvas id="w14-f" role="img" aria-label="Profil jasności rozmytego skoku"></canvas></div>
+      <div class="wykres mini-wykres"><canvas id="w14-f1" role="img" aria-label="Pierwsza pochodna profilu jasności: maksimum w miejscu krawędzi"></canvas></div>
+      <div class="wykres mini-wykres"><canvas id="w14-f2" role="img" aria-label="Druga pochodna profilu jasności: przejście przez zero w miejscu krawędzi"></canvas></div>
+      <div class="nastawy nie-drukuj" data-nie-licz>
+        <label>Szum, odch. std. <input type="range" id="w14-szum" min="0" max="12" step="1" value="0"> <b id="w14-szum-w">0</b></label>
+        <label>Wygładzanie gaussowskie σ <input type="range" id="w14-sig" min="0" max="3" step="0.5" value="0"> <b id="w14-sig-w">0</b></label>
+      </div>
+      <figcaption>Profil jasności rozmytego skoku oraz jego pierwsza i druga pochodna (różnice skończone, wartości poglądowe, jednakowa skala pionowa obu pochodnych).
+        Suwaki dodają szum i wygładzanie: szum prawie niewidoczny w profilu zdominowuje drugą pochodną, a wygładzanie go usuwa.</figcaption>
+    </figure>
+
+    <h3>Widmo i filtracja górnoprzepustowa</h3>
+    <p>Obraz jest sygnałem dwuwymiarowym, więc ma widmo częstotliwości przestrzennych. Wolno zmieniające się obszary, na przykład gładkie tło, leżą w niskich częstotliwościach.
+      Ostre przejścia i drobne detale wymagają wysokich, bo skok jasności ma widmo opadające powoli, mniej więcej jak odwrotność częstotliwości.
+      Różniczkowanie w dziedzinie przestrzennej odpowiada w dziedzinie częstotliwości mnożeniu widma przez \(j\omega\), a laplasjan mnożeniu przez \(-(\omega_x^2+\omega_y^2)\):</p>
+    <div class="wzor" data-nie-licz>$$ \mathcal{F}\!\left\{\frac{\partial f}{\partial x}\right\} = j\omega_x F(\omega_x,\omega_y), \qquad \mathcal{F}\{\nabla^2 f\} = -(\omega_x^2+\omega_y^2)\,F(\omega_x,\omega_y). $$</div>
+    <p>Mnożnik rośnie wraz z częstotliwością i zeruje składową stałą. Wykrywanie krawędzi jest więc filtracją górnoprzepustową: gładkie tło znika, zostają zmiany jasności <a class="cyt" href="#zr-gonzalez"></a>.</p>
+    <p>Ta sama własność jest słabością metody. Szum także leży w wysokich częstotliwościach, więc pochodna wzmacnia go tak samo jak krawędź, a druga pochodna jeszcze silniej.
+      Na rysunku szum o odchyleniu zaledwie kilku poziomów szarości jest prawie niewidoczny w profilu jasności, a w drugiej pochodnej staje się porównywalny z samą krawędzią.
+      Dlatego praktyczne detektory łączą różniczkowanie z wygładzaniem, jak Marr i Hildreth <a class="cyt" href="#zr-marr"></a> albo Canny <a class="cyt" href="#zr-canny"></a>.
+      Wybór skali wygładzania jest kompromisem między odpornością na szum a dokładnym położeniem krawędzi.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Zasada splotowej filtracji górnoprzepustowej, filtry Sobela, Prewitt, Laplace&#x27;a.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Splot, Sobel, Prewitt, Laplace"><span class="litera">b.</span> Zasada splotowej filtracji górnoprzepustowej, filtry Sobela, Prewitt, Laplace&#x27;a.</h2>
+
+    <h3>Splot z maską</h3>
+    <p>Filtracja splotowa polega na przesuwaniu po obrazie małej maski \(h\), zwykle o rozmiarze 3×3, i obliczaniu w każdym punkcie sumy ważonej jego sąsiedztwa:</p>
+    <div class="wzor" data-nie-licz>$$ g(x,y)=\sum_{i=-1}^{1}\sum_{j=-1}^{1} h(i,j)\,f(x+i,\,y+j). $$</div>
+    <p>Ściśle jest to korelacja. Prawdziwy splot odwraca maskę, co dla masek symetrycznych lub antysymetrycznych zmienia co najwyżej znak wyniku <a class="cyt" href="#zr-gonzalez"></a>.
+      O charakterze filtru decyduje suma współczynników. Maska o sumie 1, na przykład uśrednianie, przepuszcza składową stałą i wygładza.
+      Maska o sumie 0 ją wycina: jednolite obszary dają zero, a zmiany jasności zostają. To jest filtr górnoprzepustowy.
+      Animacja pokazuje liczenie krok po kroku.</p>
+
+    <figure class="rysunek" data-kroki="12" data-interwal="1400" id="splot14">
+      <div class="svg-przewijany"><svg viewBox="0 0 630 212" width="630" role="img" aria-label="Maska 3×3 przesuwana po macierzy pikseli 6×5; po prawej wynik splotu">
+        <g id="splot-svg"></g>
+      </svg></div>
+      <p class="obliczenie" id="splot-obl" aria-live="polite"></p>
+      <div class="nastawy nie-drukuj" data-nie-licz>
+        <label>Maska
+          <select id="splot-maska">
+            <option value="sobelX">Sobel Gx</option>
+            <option value="prewittX">Prewitt Gx</option>
+            <option value="laplace8">Laplace (8-sąsiedztwo)</option>
+          </select>
+        </label>
+      </div>
+      <figcaption>Splot maski 3×3 z małym fragmentem obrazu (jasne prawe kolumny to krawędź pionowa). Brzegowe piksele pominięto. Wartości poglądowe.</figcaption>
+    </figure>
+
+    <h3>Gradient: maski Prewitta i Sobela</h3>
+    <p>Pierwszą pochodną obrazu opisuje gradient \(\nabla f=(G_x,G_y)\). Wskazuje on kierunek najszybszego wzrostu jasności.
+      Jego moduł mówi, jak silna jest krawędź, a kierunek jest do niej prostopadły:</p>
+    <div class="wzor" data-nie-licz>$$ |\nabla f|=\sqrt{G_x^2+G_y^2}\;\approx\;|G_x|+|G_y|, \qquad \theta=\operatorname{atan2}(G_y,\,G_x). $$</div>
+    <p>Składowe \(G_x\) i \(G_y\) to wyniki splotu z dwiema maskami, obróconymi względem siebie o 90°. Maska Prewitta liczy różnicę kolumn po obu stronach piksela, uśrednioną równo po trzech wierszach.
+      Maska Sobela robi to samo, ale środkowemu wierszowi daje wagę 2. Obie są iloczynem wektora różniczkującego \([-1\ 0\ 1]\) i wektora wygładzającego: \([1\ 1\ 1]\) u Prewitta, \([1\ 2\ 1]\) u Sobela.
+      Są więc różniczkowaniem połączonym z wygładzaniem w poprzek krawędzi, a wygładzanie waży środek mocniej niż brzegi, co przybliża Gaussa.
+      W praktyce różnice między nimi są niewielkie <a class="cyt" href="#zr-gonzalez"></a>.</p>
+
+    <h3>Laplasjan i LoG</h3>
+    <p>Druga pochodna to laplasjan \(\nabla^2 f=\partial^2 f/\partial x^2+\partial^2 f/\partial y^2\). Potrzebuje jednej maski i nie ma kierunku, bo jest izotropowy.
+      Krawędzią jest miejsce, w którym wynik zmienia znak, czyli przejście przez zero. Cena jest taka, że druga pochodna wzmacnia szum jeszcze bardziej niż gradient, co było widać na wykresie.
+      Marr i Hildreth zaproponowali więc najpierw rozmyć obraz filtrem gaussowskim, a potem szukać zer laplasjanu: to detektor LoG (Laplacian of Gaussian) w wybranej skali \(\sigma\) <a class="cyt" href="#zr-marr"></a>.
+      Metodą wieloetapową jest też detektor Canny'ego <a class="cyt" href="#zr-canny"></a>: wygładzanie gaussowskie, gradient, tłumienie niemaksymalne, które zostawia krawędzie o grubości jednego piksela,
+      i histereza dwóch progów, która dołącza słabe fragmenty do silnych.</p>
+
+    <figure class="tabela">
+      <figcaption>Maski filtrów górnoprzepustowych 3×3 (suma współczynników każdej maski wynosi 0) <a class="cyt" href="#zr-gonzalez"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Filtr</th><th>Maska</th><th>Uwagi</th></tr></thead>
+          <tbody>
+            <tr><td>Prewitt</td>
+              <td>\(G_x=\begin{bmatrix}-1&0&1\\-1&0&1\\-1&0&1\end{bmatrix}\)<br>\(G_y=\begin{bmatrix}-1&-1&-1\\0&0&0\\1&1&1\end{bmatrix}\)</td>
+              <td>pierwsza pochodna; równomierne uśrednianie \([1\ 1\ 1]\)</td></tr>
+            <tr><td>Sobel</td>
+              <td>\(G_x=\begin{bmatrix}-1&0&1\\-2&0&2\\-1&0&1\end{bmatrix}\)<br>\(G_y=\begin{bmatrix}-1&-2&-1\\0&0&0\\1&2&1\end{bmatrix}\)</td>
+              <td>pierwsza pochodna; wygładzanie \([1\ 2\ 1]\), najczęściej używany</td></tr>
+            <tr><td>Laplace</td>
+              <td>4-sąsiedztwo: \(\begin{bmatrix}0&1&0\\1&-4&1\\0&1&0\end{bmatrix}\)<br>8-sąsiedztwo: \(\begin{bmatrix}1&1&1\\1&-8&1\\1&1&1\end{bmatrix}\)</td>
+              <td>druga pochodna; bez kierunku; krawędź = przejście przez zero; bardzo czuły na szum</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Metody binaryzacji globalnej i adaptacyjnej obrazu.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Binaryzacja globalna i adaptacyjna"><span class="litera">c.</span> Metody binaryzacji globalnej i adaptacyjnej obrazu.</h2>
+
+    <h3>Próg globalny i metoda Otsu</h3>
+    <p>Binaryzacja zamienia obraz w odcieniach szarości na dwupoziomowy. Piksele jaśniejsze od progu \(T\) dostają jedną wartość, pozostałe drugą, i tak rozdziela się obiekt od tła.
+      Przy progu globalnym ta sama wartość \(T\) obowiązuje w całym obrazie. Działa to dobrze, gdy histogram ma dwa wyraźne szczyty, a oświetlenie jest równomierne.
+      Próg można wtedy ustawić w dolinie między szczytami.</p>
+    <p>Metoda Otsu wybiera go automatycznie. Dzieli histogram na dwie klasy i szuka progu, który maksymalizuje wariancję międzyklasową <a class="cyt" href="#zr-otsu"></a>:</p>
+    <div class="wzor" data-nie-licz>$$ \sigma_B^2(T)=\omega_0(T)\,\omega_1(T)\,\bigl[\mu_0(T)-\mu_1(T)\bigr]^2, \qquad T^*=\arg\max_T \sigma_B^2(T), $$</div>
+    <p>gdzie \(\omega_0,\omega_1\) to udziały pikseli w obu klasach, a \(\mu_0,\mu_1\) ich średnie jasności. Suma wariancji wewnątrz- i międzyklasowej jest stała,
+      więc to samo daje minimalizacja wariancji wewnątrz klas. Wystarczy jeden przebieg po histogramie ze skumulowanymi sumami, czyli 256 kroków dla obrazu 8-bitowego.
+      Inne metody globalne to iteracyjne uśrednianie średnich obu klas oraz metody entropijne. Sezgin i Sankur uporządkowali je w sześć grup według wykorzystywanej informacji,
+      od kształtu histogramu po lokalną powierzchnię jasności <a class="cyt" href="#zr-sezgin"></a>.</p>
+    <p>Ograniczenie jest oczywiste: jeden próg na cały obraz. Gdy oświetlenie narasta w poprzek sceny, tło po ciemnej stronie jest ciemniejsze niż obiekty po jasnej
+      i żaden próg ich nie rozdzieli. Rysunek pozwala to sprawdzić.</p>
+
+    <figure class="rysunek">
+      <div class="podglad-progu">
+        <div class="wykres" style="min-height:15rem;height:15rem"><canvas id="w14-hist" role="img" aria-label="Histogram obrazu testowego z progiem i wariancją międzyklasową Otsu"></canvas></div>
+        <div class="plotna" style="grid-template-columns:1fr;margin-top:0"><div><canvas id="w14-prog-obraz" width="256" height="192" role="img" aria-label="Obraz po binaryzacji progiem T"></canvas><span id="w14-prog-opis"></span></div></div>
+      </div>
+      <div class="nastawy nie-drukuj" data-nie-licz>
+        <label>Oświetlenie
+          <select id="w14-osw"><option value="rownomierne">równomierne</option><option value="gradient">gradient (prawa strona ciemniejsza)</option></select></label>
+        <label>Próg T <input type="range" id="w14-t" min="0" max="255" step="1" value="120"> <b id="w14-t-w">120</b></label>
+        <button type="button" class="przycisk" id="w14-ustaw-otsu">Ustaw próg Otsu</button>
+      </div>
+      <p class="obliczenie" id="w14-hist-info" aria-live="polite"></p>
+      <figcaption>Histogram obrazu testowego (generowany w przeglądarce, szum o odch. std. 8). Słupki: liczba pikseli; linia: wariancja międzyklasowa \(\sigma_B^2(T)\) (skala względna).
+        Przy równomiernym oświetleniu jej maksimum rozdziela obiekty i tło, przy gradiencie nie rozdziela żaden próg.</figcaption>
+    </figure>
+
+    <h3>Binaryzacja adaptacyjna</h3>
+    <p>Metody adaptacyjne liczą próg osobno dla każdego piksela z okna wokół niego. Okno powinno być większe od grubości detali, na przykład kilkanaście do kilkudziesięciu pikseli.
+      Z lokalnej średniej \(m\) i odchylenia standardowego \(s\) Niblack wyznacza próg \(T=m+ks\). Na jednolitym tle \(s\approx 0\), więc próg leży tuż przy średniej, a szum zaczyna dawać fałszywe obiekty.
+      Sauvola i Pietikäinen poprawili to dla dokumentów <a class="cyt" href="#zr-sauvola"></a>:</p>
+    <div class="wzor" data-nie-licz>$$ T(x,y)=m(x,y)\left[1+k\left(\frac{s(x,y)}{R}-1\right)\right], $$</div>
+    <p>gdzie \(R\) jest maksymalnym możliwym odchyleniem standardowym. Dla obrazów 8-bitowych przyjmuje się zwykle \(R=128\) i \(k\) rzędu 0,2–0,5.
+      Na jednolitym tle próg wynosi \(m(1-k)\), czyli leży wyraźnie poniżej średniej i szum tła nie przechodzi. Metoda Bernsena bierze środek między minimum a maksimum w oknie, pod warunkiem dostatecznego kontrastu.
+      Średnią i odchylenie liczy się w stałym czasie na piksel dzięki obrazom całkowym.</p>
+    <p>Okno trzeba dobrać do obrazu. Gdy jest mniejsze niż obiekt, wnętrze dużej jednolitej plamy ma \(s\approx 0\), próg leży poniżej jej jasności i środek wychodzi „pusty”.
+      Gdy jest bardzo duże, metoda zbliża się do progu globalnego i traci przewagę.</p>
+
+    <figure class="tabela">
+      <figcaption>Porównanie metod binaryzacji</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Metoda</th><th>Próg</th><th>Zalety</th><th>Ograniczenia</th></tr></thead>
+          <tbody>
+            <tr><td>Stały próg</td><td>ręczny lub z doliny histogramu</td><td>najprostsza i najszybsza</td><td>wymaga dwuszczytowego histogramu i równego oświetlenia</td></tr>
+            <tr><td>Otsu <a class="cyt" href="#zr-otsu"></a></td><td>\(\arg\max\sigma_B^2(T)\)</td><td>automatyczna, bez parametrów</td><td>globalna: zawodzi przy gradiencie oświetlenia</td></tr>
+            <tr><td>Niblack</td><td>\(m+ks\)</td><td>adaptacyjna</td><td>szum na jednolitym tle</td></tr>
+            <tr><td>Sauvola <a class="cyt" href="#zr-sauvola"></a></td><td>\(m\,[1+k(s/R-1)]\)</td><td>stabilna na tle, zaprojektowana dla dokumentów</td><td>dobór okna i \(k\); puste wnętrza obiektów większych od okna</td></tr>
+            <tr><td>Bernsen</td><td>\((\min+\max)/2\) w oknie</td><td>prosta</td><td>potrzebny próg kontrastu, wrażliwa na szum</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Morfologiczna detekcja krawędzi w obrazach binarnych.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Morfologiczna detekcja krawędzi"><span class="litera">d.</span> Morfologiczna detekcja krawędzi w obrazach binarnych.</h2>
+
+    <h3>Erozja, dylatacja, element strukturalny</h3>
+    <p>Morfologia matematyczna, której podstawy dał Serra <a class="cyt" href="#zr-serra"></a>, traktuje obraz binarny jako zbiór pikseli obiektu \(A\) i bada go sondą, czyli elementem strukturalnym \(B\).
+      Jest to mały zbiór, na przykład kwadrat 3×3, krzyż albo dysk. Dylatacja dodaje do obiektu wszystko, co sięga \(B\) z jego pikseli.
+      Erozja zostawia tylko te punkty, dla których \(B\) mieści się w całości w obiekcie <a class="cyt" href="#zr-gonzalez"></a>:</p>
+    <div class="wzor" data-nie-licz>$$ A\ominus B=\{z:\ B_z\subseteq A\}, \qquad A\oplus B=\{z:\ (\hat B)_z\cap A\neq\emptyset\}. $$</div>
+    <p>Dla symetrycznego kwadratu 3×3 oznacza to, że erozja zdejmuje z obiektu warstwę pikseli brzegowych, a dylatacja dokłada jedną warstwę.</p>
+
+    <h3>Krawędzie jako różnica zbiorów</h3>
+    <p>Skoro erozja zmniejsza obiekt, a dylatacja go powiększa, krawędź powstaje jako różnica obrazu przed i po operacji:</p>
+    <div class="wzor" data-nie-licz>$$ \beta^-(A)=A\setminus(A\ominus B),\qquad \beta^+(A)=(A\oplus B)\setminus A,\qquad g(A)=(A\oplus B)\setminus(A\ominus B). $$</div>
+    <p>Krawędź wewnętrzna \(\beta^-\) leży w obiekcie, zewnętrzna \(\beta^+\) tuż poza nim, a gradient morfologiczny \(g\) obejmuje oba pasy.
+      Dla obrazów w odcieniach szarości dylatacja jest maksimum, a erozja minimum w oknie, więc gradient to różnica max − min i daje krawędzie także bez binaryzacji <a class="cyt" href="#zr-gonzalez"></a>.
+      Animacja pokazuje wszystkie trzy konstrukcje na małym obrazie.</p>
+
+    <figure class="rysunek" data-kroki="6" data-interwal="2200" id="morf14">
+      <svg viewBox="0 0 360 272" width="360" role="img" aria-label="Siatka 12×9 pikseli obrazu binarnego z obiektem A i wynikiem kolejnych operacji morfologicznych" style="max-width:100%;height:auto">
+        <g id="morf-svg"></g>
+      </svg>
+      <p class="krok-opis" data-krok="1">Obraz binarny: obiekt \(A\) (niebieskie pola) i pojedynczy piksel szumu w prawym górnym rogu.</p>
+      <p class="krok-opis" data-krok="2">Erozja \(A\ominus B\): zostają piksele, dla których cały element \(B\) mieści się w \(A\). Przerywane obramowanie to piksele, które znikły; szum zniknął całkowicie.</p>
+      <p class="krok-opis" data-krok="3">Dylatacja \(A\oplus B\): obiekt rośnie o jedną warstwę (pomarańczowe pola), szum też się powiększył.</p>
+      <p class="krok-opis" data-krok="4">Krawędź wewnętrzna \(A\setminus(A\ominus B)\): piksele obiektu, które erozja usunęła.</p>
+      <p class="krok-opis" data-krok="5">Krawędź zewnętrzna \((A\oplus B)\setminus A\): piksele dodane przez dylatację.</p>
+      <p class="krok-opis" data-krok="6">Gradient morfologiczny \((A\oplus B)\setminus(A\ominus B)\): oba pasy razem, kontur o grubości około dwóch pikseli.</p>
+      <div class="nastawy nie-drukuj" data-nie-licz>
+        <span>Element strukturalny:</span>
+        <button type="button" class="przycisk" id="morf-kw" aria-pressed="true">kwadrat 3×3</button>
+        <button type="button" class="przycisk" id="morf-kr" aria-pressed="false">krzyż 3×3</button>
+      </div>
+      <figcaption>Operacje morfologiczne na obrazie binarnym 12×9 (poglądowo). Po zmianie elementu strukturalnego widać różnicę w grubości i kształcie konturu.</figcaption>
+    </figure>
+
+    <h3>Wpływ elementu strukturalnego</h3>
+    <p>Rozmiar elementu wyznacza grubość konturu: dla kwadratu o boku \(2r+1\) każdy z pasów ma grubość \(r\) pikseli. Kształt wpływa na łączność. Kwadrat 3×3 uwzględnia przekątne,
+      więc daje kontur grubszy, spójny w sensie 4-sąsiedztwa. Krzyż 3×3 patrzy tylko na cztery bezpośrednie sąsiednie piksele i daje kontur cieńszy, spójny w sensie 8-sąsiedztwa.
+      Kształt elementu wprowadza też anizotropię: kwadrat inaczej traktuje krawędzie pionowe i ukośne niż dysk.</p>
+    <p>Operacje morfologiczne są nieliniowe i proste: dla obrazu binarnego to tylko sprawdzanie sąsiadów, a kontur wychodzi domknięty bez progowania gradientu.
+      Wadą jest wrażliwość na jakość binaryzacji. Pojedynczy piksel szumu daje własny kontur, a dziura w obiekcie dodatkowy.
+      Dlatego przed wyznaczaniem krawędzi stosuje się filtr medianowy albo otwarcie i zamknięcie, czyli erozję z dylatacją w dowolnej kolejności.</p>
+
+    <h3>Porównanie metod na jednym obrazie</h3>
+    <p>Poniższe demo stosuje wszystkie omówione metody do jednego obrazu testowego. Obraz jest generowany w przeglądarce: figury, cienkie pismo, szum i opcjonalny gradient oświetlenia.
+      Przy gradiencie oświetlenia Otsu gubi obiekty po ciemnej stronie. Sauvola je zachowuje, dopóki okno jest większe od figur. Gdy zmniejszymy okno do około 25 pikseli, wnętrza dużych figur robią się puste.
+      Operatorom gradientowym nie przeszkadza gładki gradient tła, lecz bez wygładzania zalewa je szum, a laplasjan najbardziej.
+      Gradient morfologiczny działa na wyniku binaryzacji Otsu, więc dziedziczy jej błędy.</p>
+
+    <figure class="rysunek" id="demo14">
+      <div class="demo-przyciski nie-drukuj" role="group" aria-label="Metoda przetwarzania" data-nie-licz>
+        <button type="button" class="przycisk" data-metoda="sobel" aria-pressed="true">Sobel</button>
+        <button type="button" class="przycisk" data-metoda="prewitt" aria-pressed="false">Prewitt</button>
+        <button type="button" class="przycisk" data-metoda="laplace" aria-pressed="false">Laplace</button>
+        <button type="button" class="przycisk" data-metoda="otsu" aria-pressed="false">Otsu</button>
+        <button type="button" class="przycisk" data-metoda="sauvola" aria-pressed="false">Adaptacyjna (Sauvola)</button>
+        <button type="button" class="przycisk" data-metoda="morf" aria-pressed="false">Gradient morfologiczny</button>
+      </div>
+      <div class="plotna">
+        <div><canvas id="demo-wej" width="256" height="192" role="img" aria-label="Obraz testowy"></canvas>Obraz testowy (z szumem)</div>
+        <div><canvas id="demo-wyj" width="256" height="192" role="img" aria-label="Wynik wybranej metody"></canvas><span id="demo-podpis">Wynik</span></div>
+      </div>
+      <div class="nastawy nie-drukuj" data-nie-licz>
+        <label>Oświetlenie
+          <select id="demo-osw"><option value="rownomierne">równomierne</option><option value="gradient">gradient (prawa strona ciemniejsza)</option></select></label>
+        <label>Szum σ <input type="range" id="demo-szum" min="0" max="40" step="1" value="8"> <b id="demo-szum-w">8</b></label>
+        <label>Wygładzanie wstępne σ <input type="range" id="demo-sig" min="0" max="3" step="0.5" value="1"> <b id="demo-sig-w">1</b></label>
+        <label data-grupa="krawedz">Próg krawędzi (% maks.) <input type="range" id="demo-prog" min="0" max="80" step="5" value="0"> <b id="demo-prog-w">0</b></label>
+        <label data-grupa="sauvola">Okno (px) <input type="range" id="demo-okno" min="5" max="101" step="2" value="61"> <b id="demo-okno-w">61</b></label>
+        <label data-grupa="sauvola">k <input type="range" id="demo-k" min="0.1" max="0.6" step="0.05" value="0.5"> <b id="demo-k-w">0,50</b></label>
+        <label data-grupa="morf">Element
+          <select id="demo-el"><option value="kw3">kwadrat 3×3</option><option value="kr3">krzyż 3×3</option><option value="kw5">kwadrat 5×5</option></select></label>
+      </div>
+      <p class="demo-info" id="demo-info" aria-live="polite"></p>
+      <figcaption>Interaktywne porównanie metod na syntetycznym obrazie testowym 256×192 (wygenerowanym w przeglądarce). Krawędzie: jasność wyniku proporcjonalna do modułu (Laplace: wartość bezwzględna), skalowana do 99,5. percentyla.
+        Otsu i Sauvola: biel = jasność powyżej progu. Gradient morfologiczny liczony z binaryzacji Otsu (obiekt = ciemne piksele).</figcaption>
+    </figure>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-gonzalez" data-rodzaj="podręcznik">R. C. Gonzalez and R. E. Woods, <i>Digital Image Processing</i>, 4th ed. New York, NY, USA: Pearson, 2018,
+        ISBN 978-0-13-335672-4.</li>
+      <li id="zr-tadeusiewicz" data-rodzaj="podręcznik">R. Tadeusiewicz i P. Korohoda, <i>Komputerowa analiza i przetwarzanie obrazów</i>. Kraków: Wyd. FPT, 1997.</li>
+      <li id="zr-marr" data-rodzaj="artykuł">D. Marr and E. Hildreth, „Theory of edge detection,” <i>Proc. R. Soc. Lond. B</i>, vol. 207, no. 1167, pp. 187–217, Feb. 1980,
+        doi: <a href="https://doi.org/10.1098/rspb.1980.0020">10.1098/rspb.1980.0020</a>.</li>
+      <li id="zr-canny" data-rodzaj="artykuł">J. Canny, „A computational approach to edge detection,” <i>IEEE Trans. Pattern Anal. Mach. Intell.</i>, vol. PAMI-8, no. 6, pp. 679–698, Nov. 1986,
+        doi: <a href="https://doi.org/10.1109/TPAMI.1986.4767851">10.1109/TPAMI.1986.4767851</a>.</li>
+      <li id="zr-otsu" data-rodzaj="artykuł">N. Otsu, „A threshold selection method from gray-level histograms,” <i>IEEE Trans. Syst., Man, Cybern.</i>, vol. 9, no. 1, pp. 62–66, Jan. 1979,
+        doi: <a href="https://doi.org/10.1109/TSMC.1979.4310076">10.1109/TSMC.1979.4310076</a>.</li>
+      <li id="zr-sezgin" data-rodzaj="artykuł">M. Sezgin and B. Sankur, „Survey over image thresholding techniques and quantitative performance evaluation,” <i>J. Electron. Imaging</i>,
+        vol. 13, no. 1, pp. 146–165, Jan. 2004, doi: <a href="https://doi.org/10.1117/1.1631315">10.1117/1.1631315</a>.</li>
+      <li id="zr-sauvola" data-rodzaj="artykuł">J. Sauvola and M. Pietikäinen, „Adaptive document image binarization,” <i>Pattern Recognit.</i>, vol. 33, no. 2, pp. 225–236, Feb. 2000,
+        doi: <a href="https://doi.org/10.1016/S0031-3203(99)00055-2">10.1016/S0031-3203(99)00055-2</a>.</li>
+      <li id="zr-serra" data-rodzaj="podręcznik">J. Serra, <i>Image Analysis and Mathematical Morphology</i>. London, U.K.: Academic Press, 1982, ISBN 0-12-637240-3.</li>
     </ol>
   </section>
 </article>
@@ -68,7 +345,418 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+/*ALG-START*/
+var Alg = (function () {
+  "use strict";
+  function ogr(v, n) { return v < 0 ? 0 : v >= n ? n - 1 : v; }
+
+  /* Splot (korelacja) z maską 3x3, brzeg: powielenie skrajnych pikseli. */
+  function splot3(f, W, H, h) {
+    var g = new Float32Array(W * H);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var s = 0, k = 0;
+      for (var j = -1; j <= 1; j++) {
+        var yy = ogr(y + j, H) * W;
+        for (var i = -1; i <= 1; i++) s += h[k++] * f[yy + ogr(x + i, W)];
+      }
+      g[y * W + x] = s;
+    }
+    return g;
+  }
+  var SOBEL_X = [-1, 0, 1, -2, 0, 2, -1, 0, 1], SOBEL_Y = [-1, -2, -1, 0, 0, 0, 1, 2, 1];
+  var PREWITT_X = [-1, 0, 1, -1, 0, 1, -1, 0, 1], PREWITT_Y = [-1, -1, -1, 0, 0, 0, 1, 1, 1];
+  var LAPLACE4 = [0, 1, 0, 1, -4, 1, 0, 1, 0], LAPLACE8 = [1, 1, 1, 1, -8, 1, 1, 1, 1];
+
+  /* Moduł gradientu; maski: "sobel" albo "prewitt". */
+  function gradient(f, W, H, typ) {
+    var hx = typ === "sobel" ? SOBEL_X : PREWITT_X, hy = typ === "sobel" ? SOBEL_Y : PREWITT_Y;
+    var gx = splot3(f, W, H, hx), gy = splot3(f, W, H, hy), m = new Float32Array(W * H);
+    for (var i = 0; i < m.length; i++) m[i] = Math.sqrt(gx[i] * gx[i] + gy[i] * gy[i]);
+    return { gx: gx, gy: gy, mod: m };
+  }
+
+  /* Rozmycie gaussowskie (rozdzielne), sigma w pikselach. */
+  function gauss(f, W, H, sigma) {
+    if (!(sigma > 0)) return f;
+    var r = Math.max(1, Math.ceil(3 * sigma)), k = new Float32Array(2 * r + 1), s = 0, i, x, y;
+    for (i = -r; i <= r; i++) { k[i + r] = Math.exp(-i * i / (2 * sigma * sigma)); s += k[i + r]; }
+    for (i = 0; i < k.length; i++) k[i] /= s;
+    var t = new Float32Array(W * H), g = new Float32Array(W * H);
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var a = 0; for (i = -r; i <= r; i++) a += k[i + r] * f[y * W + ogr(x + i, W)];
+      t[y * W + x] = a;
+    }
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var b = 0; for (i = -r; i <= r; i++) b += k[i + r] * t[ogr(y + i, H) * W + x];
+      g[y * W + x] = b;
+    }
+    return g;
+  }
+
+  function histogram(f) {
+    var h = new Float64Array(256);
+    for (var i = 0; i < f.length; i++) { var v = Math.round(f[i]); h[v < 0 ? 0 : v > 255 ? 255 : v]++; }
+    return h;
+  }
+
+  /* Otsu: zwraca próg T (piksel obiektu: wartość > T) i przebieg wariancji międzyklasowej. */
+  function otsu(h) {
+    var n = 0, mi = 0, i;
+    for (i = 0; i < 256; i++) { n += h[i]; mi += i * h[i]; }
+    var w0 = 0, s0 = 0, sigma = new Float64Array(256), best = -1;
+    for (i = 0; i < 256; i++) {
+      w0 += h[i]; s0 += i * h[i];
+      var w1 = n - w0;
+      if (w0 === 0 || w1 === 0) { sigma[i] = 0; continue; }
+      var m0 = s0 / w0, m1 = (mi - s0) / w1;
+      sigma[i] = (w0 / n) * (w1 / n) * (m0 - m1) * (m0 - m1);
+      if (sigma[i] > best) best = sigma[i];
+    }
+    var a = -1, b = -1;                     /* plateau maksimum: bierzemy jego środek */
+    for (i = 0; i < 256; i++) if (sigma[i] >= best - 1e-9 * best) { if (a < 0) a = i; b = i; }
+    return { T: Math.round((a + b) / 2), sigma: sigma };
+  }
+
+  function progujGlobalnie(f, T) {         /* 1 (=255) gdy jasność > T */
+    var b = new Uint8Array(f.length);
+    for (var i = 0; i < f.length; i++) b[i] = f[i] > T ? 1 : 0;
+    return b;
+  }
+
+  /* Sauvola: T = m (1 + k (s/R - 1)); średnia i odchylenie z okna (obrazy całkowe), okno przycięte na brzegu. */
+  function sauvola(f, W, H, okno, k, R) {
+    var r = okno >> 1, W1 = W + 1, S = new Float64Array(W1 * (H + 1)), Q = new Float64Array(W1 * (H + 1)), x, y;
+    for (y = 0; y < H; y++) {
+      var rs = 0, rq = 0;
+      for (x = 0; x < W; x++) {
+        var v = f[y * W + x]; rs += v; rq += v * v;
+        S[(y + 1) * W1 + x + 1] = S[y * W1 + x + 1] + rs; Q[(y + 1) * W1 + x + 1] = Q[y * W1 + x + 1] + rq;
+      }
+    }
+    var b = new Uint8Array(W * H), T = new Float32Array(W * H);
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var x0 = Math.max(0, x - r), x1 = Math.min(W - 1, x + r), y0 = Math.max(0, y - r), y1 = Math.min(H - 1, y + r);
+      var n = (x1 - x0 + 1) * (y1 - y0 + 1);
+      var s = S[(y1 + 1) * W1 + x1 + 1] - S[y0 * W1 + x1 + 1] - S[(y1 + 1) * W1 + x0] + S[y0 * W1 + x0];
+      var q = Q[(y1 + 1) * W1 + x1 + 1] - Q[y0 * W1 + x1 + 1] - Q[(y1 + 1) * W1 + x0] + Q[y0 * W1 + x0];
+      var m = s / n, sd = Math.sqrt(Math.max(0, q / n - m * m));
+      var t = m * (1 + k * (sd / R - 1));
+      T[y * W + x] = t; b[y * W + x] = f[y * W + x] > t ? 1 : 0;
+    }
+    return { b: b, T: T };
+  }
+
+  /* Morfologia na obrazie binarnym (1 = obiekt). Poza obrazem: element pomijany (erozja widzi 1, dylatacja 0). */
+  function elementStrukt(typ) {            /* "kw3", "kr3", "kw5" -> lista przesunięć [dx, dy] */
+    var o = [], i, j;
+    if (typ === "kr3") return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+    var r = typ === "kw5" ? 2 : 1;
+    for (j = -r; j <= r; j++) for (i = -r; i <= r; i++) o.push([i, j]);
+    return o;
+  }
+  function morf(b, W, H, el, dyl) {
+    var g = new Uint8Array(W * H);
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var wynik = dyl ? 0 : 1;
+      for (var k = 0; k < el.length; k++) {
+        var xx = x + el[k][0], yy = y + el[k][1];
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        var v = b[yy * W + xx];
+        if (dyl) { if (v) { wynik = 1; break; } } else if (!v) { wynik = 0; break; }
+      }
+      g[y * W + x] = wynik;
+    }
+    return g;
+  }
+  function roznica(a, b) { var r = new Uint8Array(a.length); for (var i = 0; i < a.length; i++) r[i] = a[i] && !b[i] ? 1 : 0; return r; }
+  function krawedzieMorf(b, W, H, el) {
+    var d = morf(b, W, H, el, true), e = morf(b, W, H, el, false);
+    return { dylatacja: d, erozja: e, wewnetrzna: roznica(b, e), zewnetrzna: roznica(d, b), gradient: roznica(d, e) };
+  }
+  return { splot3: splot3, gradient: gradient, gauss: gauss, histogram: histogram, otsu: otsu, progujGlobalnie: progujGlobalnie,
+    sauvola: sauvola, elementStrukt: elementStrukt, morf: morf, krawedzieMorf: krawedzieMorf,
+    maski: { sobelX: SOBEL_X, sobelY: SOBEL_Y, prewittX: PREWITT_X, prewittY: PREWITT_Y, laplace4: LAPLACE4, laplace8: LAPLACE8 } };
+})();
+/*ALG-END*/
+
+/* ===== Obraz testowy generowany w przeglądarce (bez zewnętrznych obrazów) ===== */
+var Scena = (function () {
+  var W = 256, H = 192, baza = {}, szum = null;
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function narysuj() {
+    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var g = c.getContext("2d");
+    g.fillStyle = "rgb(210,210,210)"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "rgb(50,50,50)"; g.strokeStyle = "rgb(50,50,50)";
+    g.fillRect(16, 16, 64, 44);                                              /* prostokąt */
+    g.beginPath(); g.arc(128, 40, 26, 0, 2 * Math.PI); g.fill();             /* koło */
+    g.lineWidth = 12; g.beginPath(); g.arc(206, 44, 24, 0, 2 * Math.PI); g.stroke(); /* pierścień */
+    g.beginPath(); g.moveTo(22, 178); g.lineTo(86, 178); g.lineTo(54, 106); g.closePath(); g.fill(); /* trójkąt */
+    g.font = "bold 30px 'Segoe UI', Arial, Helvetica, sans-serif"; g.textBaseline = "alphabetic";
+    g.fillText("Obrona", 104, 134);                                          /* gruby napis */
+    g.font = "15px 'Segoe UI', Arial, Helvetica, sans-serif"; g.fillText("krawędź 14", 108, 168); /* cienkie pismo */
+    g.lineWidth = 2; g.beginPath(); g.moveTo(206, 104); g.lineTo(244, 178); g.stroke(); /* cienka linia ukośna */
+    var d = g.getImageData(0, 0, W, H).data, b = new Float32Array(W * H), i;
+    for (i = 0; i < b.length; i++) b[i] = d[4 * i];
+    return b;
+  }
+  function budujBaze() {
+    var b = narysuj(), grad = new Float32Array(b.length), x, y;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) grad[y * W + x] = b[y * W + x] * (1 - 0.6 * x / W);
+    baza.rownomierne = b; baza.gradient = grad;
+    var r = mulberry32(14); szum = new Float32Array(W * H);
+    for (var i = 0; i < szum.length; i++) szum[i] = Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+  }
+  function obraz(osw, sigma) {
+    if (!szum) budujBaze();
+    var b = baza[osw] || baza.rownomierne, o = new Float32Array(W * H);
+    for (var i = 0; i < o.length; i++) { var v = b[i] + sigma * szum[i]; o[i] = v < 0 ? 0 : v > 255 ? 255 : v; }
+    return o;
+  }
+  return { W: W, H: H, obraz: obraz };
+})();
+
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var W = Scena.W, H = Scena.H;
+  function pl(x, c) { return x.toLocaleString("pl-PL", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); }
+  function svgEl(tag, atr, tekst) {
+    var e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in atr) e.setAttribute(k, atr[k]);
+    if (tekst !== undefined) e.textContent = tekst;
+    return e;
+  }
+  function rysujSzary(canvas, dane) {
+    var ctx = canvas.getContext("2d"), id = ctx.createImageData(W, H);
+    for (var i = 0; i < dane.length; i++) { var v = dane[i]; id.data[4 * i] = v; id.data[4 * i + 1] = v; id.data[4 * i + 2] = v; id.data[4 * i + 3] = 255; }
+    ctx.putImageData(id, 0, 0);
+  }
+  function pasuje() { return !!(window.Obrona && Obrona.wykres && window.Chart); }
+
+  /* ===== Rys. 1: profil krawędzi i jego pochodne ===== */
+  (function () {
+    if (!$("w14-f")) return;
+    var N = 64, szumJ = [], s = 7;
+    for (var i = 0; i < N; i++) { var u1 = (s = (s * 16807) % 2147483647) / 2147483647, u2 = (s = (s * 16807) % 2147483647) / 2147483647; szumJ.push(Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2)); }
+    function erf(x) { var t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
+    function g1d(f, sig) {
+      if (!(sig > 0)) return f.slice();
+      var r = Math.ceil(3 * sig), k = [], sum = 0, j;
+      for (j = -r; j <= r; j++) { var w = Math.exp(-j * j / (2 * sig * sig)); k.push(w); sum += w; }
+      return f.map(function (_, x) { var a = 0; for (var j2 = -r; j2 <= r; j2++) a += k[j2 + r] / sum * f[Math.min(N - 1, Math.max(0, x + j2))]; return a; });
+    }
+    function dane() {
+      var amp = +$("w14-szum").value, sig = +$("w14-sig").value, f = [];
+      for (var x = 0; x < N; x++) f.push(50 + 150 * 0.5 * (1 + erf((x - 32) / (1.5 * Math.SQRT2))) + amp * szumJ[x]);
+      f = g1d(f, sig);
+      var d1 = [], d2 = [], et = [];
+      for (x = 4; x < N - 4; x++) { et.push(x); d1.push((f[x + 1] - f[x - 1]) / 2); d2.push(f[x + 1] - 2 * f[x] + f[x - 1]); }
+      return { et: et, f: f.slice(4, N - 4), d1: d1, d2: d2 };
+    }
+    function konf(klucz, tytulY, kolor, min, max, podpis) {
+      return function (k) {
+        var d = dane();
+        return { type: "line",
+          data: { labels: d.et, datasets: [{ label: tytulY, data: d[klucz], borderColor: k.seria[kolor], borderWidth: 2, pointRadius: 0, tension: 0 }] },
+          options: { animation: false, plugins: { legend: { display: false } },
+            scales: { x: { title: { display: !!podpis, text: podpis || "" }, ticks: { maxTicksLimit: 9, display: !!podpis }, grid: { display: false } },
+              y: { min: min, max: max, ticks: { stepSize: max > 100 ? 50 : 25 }, title: { display: true, text: tytulY } } } } };
+      };
+    }
+    Obrona.wykres("w14-f", konf("f", "f(x)", 0, 0, 255, ""));
+    Obrona.wykres("w14-f1", konf("d1", "f′(x)", 1, -50, 50, ""));
+    Obrona.wykres("w14-f2", konf("d2", "f″(x)", 2, -50, 50, "położenie wzdłuż profilu [piksele]"));
+    function odswiez() {
+      $("w14-szum-w").textContent = $("w14-szum").value; $("w14-sig-w").textContent = pl(+$("w14-sig").value, 1);
+      var d = dane();
+      [["w14-f", "f"], ["w14-f1", "d1"], ["w14-f2", "d2"]].forEach(function (p) {
+        var c = Chart.getChart(p[0]); if (!c) return; c.data.datasets[0].data = d[p[1]]; c.update("none");
+      });
+    }
+    $("w14-szum").addEventListener("input", odswiez); $("w14-sig").addEventListener("input", odswiez);
+    odswiez();
+  })();
+
+  /* ===== Rys. 2: animacja splotu maski 3×3 ===== */
+  (function () {
+    var fig = $("splot14"); if (!fig) return;
+    var F = [[10, 12, 11, 78, 90, 92], [9, 10, 14, 82, 88, 91], [11, 9, 12, 85, 91, 90], [10, 13, 10, 80, 92, 89], [12, 10, 11, 84, 90, 93]];
+    var C = 34, OX = 12, OY = 36, MX = 252, MY = 66, RX = 408;
+    function wynik(h, x, y) { var s = 0; for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) s += h[(j + 1) * 3 + i + 1] * F[y + j][x + i]; return s; }
+    function rysuj(krok) {
+      var g = $("splot-svg"); g.textContent = "";
+      var h = Alg.maski[$("splot-maska").value], s = krok - 1, cx = s % 4 + 1, cy = Math.floor(s / 4) + 1, x, y, i, j;
+      g.appendChild(svgEl("text", { "class": "s-tekst", x: OX, y: 22, "font-size": 14, "font-weight": 600 }, "obraz f"));
+      g.appendChild(svgEl("text", { "class": "s-tekst", x: MX, y: 22, "font-size": 14, "font-weight": 600 }, "maska h"));
+      g.appendChild(svgEl("text", { "class": "s-tekst", x: RX, y: 22, "font-size": 14, "font-weight": 600 }, "wynik g"));
+      g.appendChild(svgEl("text", { "class": "s-tekst", x: 232, y: 124, "font-size": 24, "text-anchor": "middle" }, "∗"));
+      g.appendChild(svgEl("text", { "class": "s-tekst", x: 386, y: 124, "font-size": 24, "text-anchor": "middle" }, "="));
+      for (y = 0; y < 5; y++) for (x = 0; x < 6; x++) {
+        var wOknie = Math.abs(x - cx) <= 1 && Math.abs(y - cy) <= 1;
+        g.appendChild(svgEl("rect", { "class": wOknie ? "s-akcent" : "s-pole", x: OX + x * C, y: OY + y * C, width: C, height: C }));
+        g.appendChild(svgEl("text", { "class": "s-tekst", x: OX + x * C + C / 2, y: OY + y * C + C / 2 + 5, "text-anchor": "middle", "font-size": 13 }, F[y][x]));
+      }
+      g.appendChild(svgEl("rect", { "class": "s-okno", x: OX + (cx - 1) * C, y: OY + (cy - 1) * C, width: 3 * C, height: 3 * C }));
+      for (j = 0; j < 3; j++) for (i = 0; i < 3; i++) {
+        g.appendChild(svgEl("rect", { "class": "s-akcent", x: MX + i * C, y: MY + j * C, width: C, height: C }));
+        g.appendChild(svgEl("text", { "class": "s-tekst", x: MX + i * C + C / 2, y: MY + j * C + C / 2 + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 600 }, h[j * 3 + i] < 0 ? "−" + (-h[j * 3 + i]) : h[j * 3 + i]));
+      }
+      for (y = 0; y < 5; y++) for (x = 0; x < 6; x++) {
+        var wnetrze = x >= 1 && x <= 4 && y >= 1 && y <= 3, idx = (y - 1) * 4 + (x - 1), policzone = wnetrze && idx <= s, biezacy = wnetrze && idx === s;
+        g.appendChild(svgEl("rect", { "class": biezacy ? "s-akcent" : "s-pole", x: RX + x * C, y: OY + y * C, width: C, height: C, "fill-opacity": policzone || !wnetrze ? 1 : .35 }));
+        if (policzone) { var v = wynik(h, x, y); g.appendChild(svgEl("text", { "class": "s-tekst", x: RX + x * C + C / 2, y: OY + y * C + C / 2 + 5, "text-anchor": "middle", "font-size": 12, "font-weight": biezacy ? 700 : 400 }, v < 0 ? "−" + (-v) : v)); }
+        else if (!wnetrze) g.appendChild(svgEl("text", { "class": "s-slaby", x: RX + x * C + C / 2, y: OY + y * C + C / 2 + 5, "text-anchor": "middle", "font-size": 13 }, "·"));
+      }
+      var terminy = [], suma = 0;
+      for (j = -1; j <= 1; j++) for (i = -1; i <= 1; i++) {
+        var w = h[(j + 1) * 3 + i + 1], v2 = F[cy + j][cx + i]; if (!w) continue;
+        suma += w * v2; terminy.push((w < 0 ? "(" + w + ")" : w) + "·" + v2);
+      }
+      $("splot-obl").innerHTML = "<strong>g(" + cx + ", " + cy + ")</strong> = " + terminy.join(" + ") + " = <strong>" + suma + "</strong>" + (suma === 0 ? "" : "");
+    }
+    fig.addEventListener("krok", function (e) { rysuj(e.detail.krok); });
+    $("splot-maska").addEventListener("change", function () { rysuj(parseInt(fig.getAttribute("data-krok"), 10) || 1); });
+    rysuj(parseInt(fig.getAttribute("data-krok"), 10) || 1);
+  })();
+
+  /* ===== Rys. 3: histogram, próg i Otsu ===== */
+  (function () {
+    if (!$("w14-hist")) return;
+    var stan = { osw: "rownomierne", T: 120, img: null, hist: null, otsu: null, sigmaMax: 1 };
+    function przelicz() {
+      stan.img = Scena.obraz(stan.osw, 8); stan.hist = Alg.histogram(stan.img); stan.otsu = Alg.otsu(stan.hist);
+      stan.sigmaMax = Math.max.apply(null, Array.prototype.slice.call(stan.otsu.sigma));
+    }
+    function kolory(k) { var t = []; for (var i = 0; i < 256; i++) t.push(i <= stan.T ? k.seria[0] : k.seria[1]); return t; }
+    function zbiory(k) {
+      var lab = [], sig = [], znacznik = [], i;
+      for (i = 0; i < 256; i++) { lab.push(i); sig.push(stan.otsu.sigma[i] / stan.sigmaMax); znacznik.push(i === stan.otsu.T ? 1.04 : null); }
+      return [
+        { type: "bar", label: "liczba pikseli", data: Array.prototype.slice.call(stan.hist), backgroundColor: kolory(k), borderWidth: 0, barPercentage: 1, categoryPercentage: 1, yAxisID: "y", order: 2 },
+        { type: "line", label: "σB²(T) (skala względna)", data: sig, borderColor: k.tekst, borderWidth: 2, pointRadius: 0, yAxisID: "y1", order: 1 },
+        { type: "line", label: "T* (Otsu)", data: znacznik, showLine: false, pointStyle: "triangle", pointRadius: 8, pointRotation: 180, backgroundColor: k.seria[2], borderColor: k.seria[2], yAxisID: "y1", order: 0 }
+      ];
+    }
+    przelicz();
+    Obrona.wykres("w14-hist", function (k) {
+      return { type: "bar", data: { labels: Array.from({ length: 256 }, function (_, i) { return i; }), datasets: zbiory(k) },
+        options: { animation: false, scales: {
+          x: { title: { display: true, text: "jasność (0–255)" }, ticks: { maxTicksLimit: 9, autoSkip: true }, grid: { display: false } },
+          y: { title: { display: true, text: "liczba pikseli" } },
+          y1: { position: "right", min: 0, max: 1.1, display: false } },
+          plugins: { legend: { labels: { boxWidth: 12 } } } } };
+    });
+    function odswiez(pelne) {
+      var T = stan.T; $("w14-t-w").textContent = T;
+      var c = Chart.getChart("w14-hist");
+      if (c) {
+        if (pelne) { var z = zbiory(Obrona.kolory()); c.data.datasets = z; } else c.data.datasets[0].backgroundColor = kolory(Obrona.kolory());
+        c.update("none");
+      }
+      var b = Alg.progujGlobalnie(stan.img, T), out = new Uint8Array(b.length), ciemne = 0;
+      for (var i = 0; i < b.length; i++) { out[i] = b[i] ? 255 : 0; if (!b[i]) ciemne++; }
+      rysujSzary($("w14-prog-obraz"), out);
+      $("w14-prog-opis").textContent = "obraz po progowaniu: biel = jasność > " + T;
+      var o = stan.otsu;
+      $("w14-hist-info").innerHTML = "Próg <strong>T = " + T + "</strong>, σ<sub>B</sub>²(T) = " + pl(o.sigma[T], 0) + ". Próg Otsu <strong>T* = " + o.T + "</strong>, σ<sub>B</sub>²(T*) = " + pl(o.sigma[o.T], 0) +
+        ". Pikseli poniżej progu: " + pl(100 * ciemne / b.length, 1) + " %.";
+    }
+    $("w14-t").addEventListener("input", function () { stan.T = +this.value; odswiez(false); });
+    $("w14-osw").addEventListener("change", function () { stan.osw = this.value; przelicz(); odswiez(true); });
+    $("w14-ustaw-otsu").addEventListener("click", function () { stan.T = stan.otsu.T; $("w14-t").value = stan.T; odswiez(false); });
+    stan.T = stan.otsu.T; $("w14-t").value = stan.T; odswiez(false);
+  })();
+
+  /* ===== Rys. 4: operacje morfologiczne na małym obrazie ===== */
+  (function () {
+    var fig = $("morf14"); if (!fig) return;
+    var wzor = ["............", "..#####.....", "..######..#.", "..#######...", "..#######...", "...######...", "....####....", "............", "............"];
+    var MW = 12, MH = 9, C = 30, A = new Uint8Array(MW * MH), el = "kw3";
+    for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) A[y * MW + x] = wzor[y][x] === "#" ? 1 : 0;
+    function rysuj(krok) {
+      var g = $("morf-svg"); g.textContent = "";
+      var r = Alg.krawedzieMorf(A, MW, MH, Alg.elementStrukt(el));
+      for (var y = 0; y < MH; y++) for (var x = 0; x < MW; x++) {
+        var i = y * MW + x, kl = "s-puste", a = A[i], e = r.erozja[i], d = r.dylatacja[i], wew = r.wewnetrzna[i], zew = r.zewnetrzna[i];
+        if (krok === 1) kl = a ? "s-wynik" : "s-puste";
+        else if (krok === 2) kl = e ? "s-wynik" : a ? "s-slabeA" : "s-puste";
+        else if (krok === 3) kl = a ? "s-wynik" : d ? "s-nowy" : "s-puste";
+        else if (krok === 4) kl = wew ? "s-wynik" : e ? "s-slabeA" : "s-puste";
+        else if (krok === 5) kl = zew ? "s-nowy" : a ? "s-slabeA" : "s-puste";
+        else kl = wew ? "s-wynik" : zew ? "s-nowy" : e ? "s-slabeA" : "s-puste";
+        g.appendChild(svgEl("rect", { "class": kl, x: x * C + 1, y: y * C + 1, width: C - 2, height: C - 2, rx: 2 }));
+        if (krok === 2 && a && !e) g.appendChild(svgEl("rect", { "class": "s-znikniete", x: x * C + 3, y: y * C + 3, width: C - 6, height: C - 6, rx: 2 }));
+      }
+    }
+    fig.addEventListener("krok", function (e) { rysuj(e.detail.krok); });
+    function ustaw(nowy) { el = nowy; $("morf-kw").setAttribute("aria-pressed", String(nowy === "kw3")); $("morf-kr").setAttribute("aria-pressed", String(nowy === "kr3")); rysuj(parseInt(fig.getAttribute("data-krok"), 10) || 1); }
+    $("morf-kw").addEventListener("click", function () { ustaw("kw3"); });
+    $("morf-kr").addEventListener("click", function () { ustaw("kr3"); });
+    rysuj(parseInt(fig.getAttribute("data-krok"), 10) || 1);
+  })();
+
+  /* ===== Demo: porównanie metod na jednym obrazie ===== */
+  (function () {
+    var fig = $("demo14"); if (!fig) return;
+    var st = { metoda: "sobel", osw: "rownomierne", szum: 8, sig: 1, prog: 0, okno: 61, k: 0.5, el: "kw3" };
+    var nazwy = { sobel: "Sobel: moduł gradientu", prewitt: "Prewitt: moduł gradientu", laplace: "Laplace (8-sąsiedztwo): |∇²f|", otsu: "Binaryzacja Otsu", sauvola: "Binaryzacja adaptacyjna Sauvoli", morf: "Gradient morfologiczny (z binaryzacji Otsu)" };
+    var oczekuje = false;
+    function percentyl(m, p) { var c = Float32Array.from(m); c.sort(); return c[Math.min(c.length - 1, Math.floor(p * c.length))]; }
+    function licz() {
+      oczekuje = false;
+      var img = Scena.obraz(st.osw, st.szum), f = Alg.gauss(img, W, H, st.sig), out = new Uint8ClampedArray(W * H), info = "", i;
+      rysujSzary($("demo-wej"), img);
+      if (st.metoda === "sobel" || st.metoda === "prewitt" || st.metoda === "laplace") {
+        var m;
+        if (st.metoda === "laplace") { m = Alg.splot3(f, W, H, Alg.maski.laplace8); for (i = 0; i < m.length; i++) m[i] = Math.abs(m[i]); }
+        else m = Alg.gradient(f, W, H, st.metoda).mod;
+        var p = percentyl(m, 0.995) || 1;
+        for (i = 0; i < m.length; i++) { var v = m[i] / p; out[i] = st.prog > 0 ? (v > st.prog / 100 ? 255 : 0) : Math.min(255, 255 * v); }
+        info = st.prog > 0 ? "Wynik binarny: moduł większy niż " + st.prog + " % wartości odniesienia (99,5. percentyl modułu = " + pl(p, 0) + ")." : "Biel odpowiada 99,5. percentylowi modułu (" + pl(p, 0) + ").";
+      } else if (st.metoda === "otsu") {
+        var o = Alg.otsu(Alg.histogram(f)), b = Alg.progujGlobalnie(f, o.T), ciemne = 0;
+        for (i = 0; i < b.length; i++) { out[i] = b[i] ? 255 : 0; if (!b[i]) ciemne++; }
+        info = "Próg Otsu T* = " + o.T + "; ciemnych pikseli: " + pl(100 * ciemne / b.length, 1) + " %.";
+      } else if (st.metoda === "sauvola") {
+        var s = Alg.sauvola(f, W, H, st.okno, st.k, 128);
+        for (i = 0; i < s.b.length; i++) out[i] = s.b[i] ? 255 : 0;
+        info = "Okno " + st.okno + "×" + st.okno + " px, k = " + pl(st.k, 2) + ", R = 128; próg liczony osobno dla każdego piksela.";
+      } else {
+        var o2 = Alg.otsu(Alg.histogram(f)), ob = new Uint8Array(W * H);
+        for (i = 0; i < ob.length; i++) ob[i] = f[i] <= o2.T ? 1 : 0;
+        var r = Alg.krawedzieMorf(ob, W, H, Alg.elementStrukt(st.el)), n = 0;
+        for (i = 0; i < ob.length; i++) { out[i] = r.gradient[i] ? 255 : 0; n += r.gradient[i]; }
+        info = "Binaryzacja Otsu (T* = " + o2.T + "), potem dylatacja minus erozja; pikseli konturu: " + pl(n, 0) + ".";
+      }
+      rysujSzary($("demo-wyj"), out);
+      $("demo-podpis").textContent = nazwy[st.metoda];
+      $("demo-info").textContent = info + (st.sig > 0 ? " Wygładzanie wstępne gaussem σ = " + pl(st.sig, 1) + " px." : " Bez wygładzania wstępnego.");
+    }
+    function zaplanuj() { if (oczekuje) return; oczekuje = true; requestAnimationFrame(licz); }
+    function grupy() {
+      var kr = st.metoda === "sobel" || st.metoda === "prewitt" || st.metoda === "laplace";
+      fig.querySelectorAll("[data-grupa]").forEach(function (e) {
+        var gr = e.getAttribute("data-grupa"); e.hidden = !((gr === "krawedz" && kr) || (gr === "sauvola" && st.metoda === "sauvola") || (gr === "morf" && st.metoda === "morf"));
+      });
+    }
+    fig.querySelectorAll("[data-metoda]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        st.metoda = b.getAttribute("data-metoda");
+        fig.querySelectorAll("[data-metoda]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        grupy(); zaplanuj();
+      });
+    });
+    function suwak(id, pole, czyDzies) {
+      $(id).addEventListener("input", function () { st[pole] = +this.value; $(id + "-w").textContent = czyDzies ? pl(st[pole], 2) : (pole === "sig" ? pl(st[pole], 1) : st[pole]); zaplanuj(); });
+    }
+    suwak("demo-szum", "szum"); suwak("demo-sig", "sig"); suwak("demo-prog", "prog"); suwak("demo-okno", "okno"); suwak("demo-k", "k", true);
+    $("demo-osw").addEventListener("change", function () { st.osw = this.value; zaplanuj(); });
+    $("demo-el").addEventListener("change", function () { st.el = this.value; zaplanuj(); });
+    grupy(); licz();
+    fig.obronaDemo = { st: st, licz: licz, grupy: grupy };
+  })();
+})();
 </script>
 </body>
 </html>
