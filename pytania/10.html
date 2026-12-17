@@ -7,6 +7,15 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-pusty { fill: var(--tlo-2); stroke: var(--tekst-3); stroke-dasharray: 4 3; }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="10">
 <main class="uklad">
@@ -26,34 +35,395 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>OSI to siedmiowarstwowy model referencyjny (ISO/IEC 7498-1): fizyczna, łącza danych, sieciowa, transportowa, sesji, prezentacji, aplikacji.
+        TCP/IP w RFC 1122 ma cztery warstwy: łącza, internetową, transportową i aplikacji. Podręczniki często używają modelu hybrydowego z pięcioma warstwami.</li>
+      <li>Różnice: OSI powstał jako model przed protokołami, TCP/IP opisuje protokoły, które już działały. W TCP/IP warstwa sieciowa jest bezpołączeniowa (IP),
+        niezawodność zapewniają końce łączności (TCP). Trzy górne warstwy OSI to w TCP/IP jedna warstwa aplikacji.</li>
+      <li>Funkcje: fizyczna to bity i sygnały; łącza to ramki, adres MAC i dostęp do medium; sieciowa to adresy logiczne, routing i fragmentacja;
+        transportowa to porty i komunikacja proces–proces, niezawodność w TCP; warstwy 5–7 to dialog, kodowanie, szyfrowanie i usługi aplikacji.</li>
+      <li>Enkapsulacja: dane → segment (nagłówek TCP) → pakiet (nagłówek IP) → ramka (nagłówek i końcówka Ethernet) → bity. Odbiorca dekapsuluje w odwrotnej kolejności.
+        Minimalny narzut IPv4 i TCP to 40 bajtów.</li>
+      <li>Mapowanie: aplikacji ↔ 5–7, transportowa ↔ 4, internetowa ↔ 3, łącza ↔ 1–2. Przypadki graniczne: ARP, ICMP, TLS, MPLS (warstwa „2,5”).</li>
+      <li>Protokoły: aplikacji to HTTP, DNS, SMTP, SSH, DHCP; transportowe to TCP, UDP, QUIC (nad UDP); internetowe to IPv4, IPv6, ICMP, IPsec, OSPF;
+        łącza to Ethernet, Wi-Fi, PPP, ARP.</li>
+      <li>Wniosek: OSI służy dziś jako wspólny słownik („warstwa 2”, „warstwa 3”), a w praktyce działa stos TCP/IP.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Jakie są podstawowe warstwy modelu ISO/OSI i stosu TCP/IP oraz różnice między tymi modelami?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Warstwy i różnice"><span class="litera">a.</span> Jakie są podstawowe warstwy modelu ISO/OSI i stosu TCP/IP oraz różnice między tymi modelami?</h2>
+
+    <h3>Dwa modele warstwowe</h3>
+    <p>Model ISO/OSI ma siedem warstw: fizyczną, łącza danych, sieciową, transportową, sesji, prezentacji i aplikacji.
+      Norma ISO/IEC 7498-1 opisuje ogólną architekturę łączenia systemów otwartych jako punkt odniesienia dla innych norm,
+      a nie jako specyfikację implementacji <a class="cyt" href="#zr-iso"></a>.
+      Stos TCP/IP ma w opisie z RFC 1122 cztery warstwy: łącza, internetową, transportową i aplikacji <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.1.3"></a>.
+      Podręczniki często stosują model hybrydowy z pięcioma warstwami: osobno fizyczną i łącza, a trzy górne warstwy OSI jako jedną warstwę aplikacji
+      <a class="cyt" href="#zr-tanenbaum"></a>, <a class="cyt" href="#zr-kurose"></a>.</p>
+
+    <h3>Czym się różnią</h3>
+    <ul>
+      <li><strong>Kolejność powstania.</strong> Model OSI projektowano najpierw, a protokoły miały powstać na jego podstawie. W TCP/IP było odwrotnie:
+        protokoły już działały, a model warstwowy opisuje to, co istnieje. Pierwsze wydanie normy OSI pochodzi z 1984 roku <a class="cyt" href="#zr-iso"></a>.</li>
+      <li><strong>Ścisłość warstwowania.</strong> OSI wyraźnie rozdziela usługę, interfejs i protokół każdej warstwy. RFC 1122 przyznaje wprost, że ścisłe warstwowanie
+        jest modelem niedoskonałym, a implementacje świadomie je łamią <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.3.1"></a>.</li>
+      <li><strong>Tryb połączeniowy.</strong> W warstwie sieciowej TCP/IP jest tylko bezpołączeniowy protokół IP bez gwarancji dostarczenia:
+        datagram może dotrzeć uszkodzony, zdublowany, w innej kolejności albo wcale <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.1.3"></a>.
+        Wybór zostawiono warstwie transportowej: TCP albo UDP. OSI dopuszczało w warstwie sieciowej także usługę połączeniową.</li>
+      <li><strong>Zasada end-to-end.</strong> Złożoność trafia do hostów na brzegach, a sieć w środku pozostaje prosta. Clark opisuje, że głównym celem projektu
+        internetu było przetrwanie komunikacji mimo awarii sieci i bramek, co sprzyjało datagramom i stanowi trzymanemu w hostach <a class="cyt" href="#zr-clark"></a>.</li>
+      <li><strong>Liczba warstw u góry.</strong> OSI wydziela sesję, prezentację i aplikację, a TCP/IP ma jedną warstwę aplikacji.</li>
+    </ul>
+    <p>TCP/IP wygrał praktyką: kiedy protokoły OSI dopiero powstawały, stos internetowy miał już działające, otwarte implementacje.
+      Dziś OSI jest głównie słownikiem, bo mówiąc „warstwa 2” i „warstwa 3”, mamy na myśli łącze danych i IP.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 780 210" width="780" role="img" aria-label="Oś czasu: 1974 publikacja Cerfa i Kahna, 1981 RFC 791, 1984 pierwsze wydanie ISO 7498, 1989 RFC 1122 i 1123, 1994 ISO/IEC 7498-1, 2022 RFC 9293">
+<path class="s-linia" d="M40 110 H 740" stroke-width="2"/>
+<path class="s-linia" d="M40 106 V 114"/><text class="s-slaby" x="40" y="128" text-anchor="middle" font-size="11">1970</text>
+<path class="s-linia" d="M167 106 V 114"/><text class="s-slaby" x="167" y="128" text-anchor="middle" font-size="11">1980</text>
+<path class="s-linia" d="M295 106 V 114"/><text class="s-slaby" x="295" y="128" text-anchor="middle" font-size="11">1990</text>
+<path class="s-linia" d="M422 106 V 114"/><text class="s-slaby" x="422" y="128" text-anchor="middle" font-size="11">2000</text>
+<path class="s-linia" d="M549 106 V 114"/><text class="s-slaby" x="549" y="128" text-anchor="middle" font-size="11">2010</text>
+<path class="s-linia" d="M676 106 V 114"/><text class="s-slaby" x="676" y="128" text-anchor="middle" font-size="11">2020</text>
+<path class="s-akcent" d="M91 110 V 16" stroke-width="1.5"/><circle class="s-akcent" cx="91" cy="110" r="5"/>
+<text class="s-tekst" x="97" y="28" text-anchor="start" font-size="12" font-weight="600">Cerf i Kahn:</text><text class="s-tekst" x="97" y="43" text-anchor="start" font-size="12">protokół łączenia sieci</text>
+<path class="s-akcent" d="M180 110 V 54" stroke-width="1.5"/><circle class="s-akcent" cx="180" cy="110" r="5"/>
+<text class="s-tekst" x="186" y="66" text-anchor="start" font-size="12" font-weight="600">RFC 791:</text><text class="s-tekst" x="186" y="81" text-anchor="start" font-size="12">protokół IP</text>
+<path class="s-akcent" d="M282 110 V 16" stroke-width="1.5"/><circle class="s-akcent" cx="282" cy="110" r="5"/>
+<text class="s-tekst" x="288" y="28" text-anchor="start" font-size="12" font-weight="600">RFC 1122, 1123:</text><text class="s-tekst" x="288" y="43" text-anchor="start" font-size="12">wymagania dla hostów</text>
+<path class="s-akcent" d="M702 110 V 16" stroke-width="1.5"/><circle class="s-akcent" cx="702" cy="110" r="5"/>
+<text class="s-tekst" x="696" y="28" text-anchor="end" font-size="12" font-weight="600">RFC 9293:</text><text class="s-tekst" x="696" y="43" text-anchor="end" font-size="12">aktualny opis TCP</text>
+<path class="s-linia" d="M218 110 V 162" stroke-width="1.5" stroke-dasharray="4 3"/><circle class="s-pole" cx="218" cy="110" r="5"/>
+<text class="s-tekst" x="212" y="170" text-anchor="end" font-size="12" font-weight="600">ISO 7498:</text><text class="s-tekst" x="212" y="185" text-anchor="end" font-size="12">pierwsze wydanie OSI</text>
+<path class="s-linia" d="M345 110 V 162" stroke-width="1.5" stroke-dasharray="4 3"/><circle class="s-pole" cx="345" cy="110" r="5"/>
+<text class="s-tekst" x="351" y="170" text-anchor="start" font-size="12" font-weight="600">ISO/IEC 7498-1:</text><text class="s-tekst" x="351" y="185" text-anchor="start" font-size="12">drugie wydanie OSI</text>
+<text class="s-slaby" x="40" y="204" font-size="12">Niebieskie: rodzina TCP/IP, nad osią. Szare, przerywane: model ISO/OSI, pod osią.</text>
+</svg></div>
+      <figcaption>Oś czasu: Cerf i Kahn <a class="cyt" href="#zr-cerf"></a>, specyfikacja IP z września 1981 <a class="cyt" href="#zr-rfc791"></a>,
+        pierwsze wydanie ISO 7498 z 1984 i ISO/IEC 7498-1 z 1994 <a class="cyt" href="#zr-iso"></a>, RFC 1122 i 1123 z października 1989
+        <a class="cyt" href="#zr-rfc1122"></a>, RFC 9293 z sierpnia 2022 <a class="cyt" href="#zr-rfc9293"></a>. Skala osi jest proporcjonalna do lat.</figcaption>
+    </figure>
+
+    <figure class="tabela">
+      <figcaption>Porównanie modeli ISO/OSI i TCP/IP (opracowanie własne na podstawie <a class="cyt" href="#zr-iso"></a>, <a class="cyt" href="#zr-rfc1122"></a>)</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Cecha</th><th>ISO/OSI</th><th>TCP/IP</th></tr></thead>
+          <tbody>
+            <tr><td>Liczba warstw</td><td>7</td><td>4 (w podręcznikach często 5)</td></tr>
+            <tr><td>Charakter</td><td>model referencyjny, protokoły osobno</td><td>opis działających protokołów</td></tr>
+            <tr><td>Warstwa sieciowa</td><td>usługa bezpołączeniowa i połączeniowa</td><td>tylko bezpołączeniowa (IP)</td></tr>
+            <tr><td>Warstwy 5–7</td><td>trzy osobne warstwy</td><td>jedna warstwa aplikacji</td></tr>
+            <tr><td>Warstwowanie</td><td>ścisłe rozdzielenie usługi, interfejsu i protokołu</td><td>pragmatyczne, dopuszcza łamanie warstw</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Jakie funkcje pełni każda warstwa w obu modelach?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Funkcje warstw"><span class="litera">b.</span> Jakie funkcje pełni każda warstwa w obu modelach?</h2>
+
+    <h3>Warstwy modelu OSI</h3>
+    <p>Warstwa fizyczna przesyła pojedyncze bity jako sygnały elektryczne, optyczne lub radiowe i określa media, złącza oraz kodowanie.
+      Warstwa łącza danych przekazuje ramki między sąsiednimi węzłami jednej sieci, nadaje adresy fizyczne (MAC), steruje dostępem do wspólnego medium
+      i wykrywa błędy transmisji, zwykle sumą kontrolną na końcu ramki.
+      Warstwa sieciowa dostarcza pakiety między hostami w różnych sieciach: nadaje adresy logiczne, wybiera trasę (routing) i w razie potrzeby dzieli pakiety na fragmenty.
+      Warstwa transportowa zapewnia komunikację między procesami końcowymi, rozróżnianymi numerami portów, a zależnie od protokołu także niezawodność,
+      kolejność oraz kontrolę przepływu i przeciążenia.</p>
+    <p>Warstwa sesji organizuje dialog: nawiązywanie, utrzymanie i kończenie sesji oraz punkty synchronizacji. Warstwa prezentacji odpowiada za reprezentację danych:
+      kodowanie, kompresję i szyfrowanie. Warstwa aplikacji udostępnia usługi sieciowe programom użytkownika.</p>
+
+    <figure class="tabela">
+      <figcaption>Funkcje warstw OSI i jednostki danych (PDU) w typowej realizacji TCP/IP (opracowanie własne)</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Warstwa OSI</th><th>Główna funkcja</th><th>PDU</th><th>Adresacja</th></tr></thead>
+          <tbody>
+            <tr><td>7. Aplikacji</td><td>usługi dla programów i użytkownika</td><td>dane, komunikat</td><td>nazwa, URL</td></tr>
+            <tr><td>6. Prezentacji</td><td>kodowanie, kompresja, szyfrowanie</td><td>dane</td><td>bez</td></tr>
+            <tr><td>5. Sesji</td><td>dialog, synchronizacja</td><td>dane</td><td>bez</td></tr>
+            <tr><td>4. Transportowa</td><td>komunikacja proces–proces, niezawodność, kontrola przepływu</td><td>segment (TCP), datagram (UDP)</td><td>numer portu</td></tr>
+            <tr><td>3. Sieciowa</td><td>routing, adresacja logiczna, fragmentacja</td><td>pakiet, datagram IP</td><td>adres IP</td></tr>
+            <tr><td>2. Łącza danych</td><td>ramki, dostęp do medium, wykrywanie błędów</td><td>ramka</td><td>adres MAC</td></tr>
+            <tr><td>1. Fizyczna</td><td>transmisja bitów w medium</td><td>bit, symbol</td><td>bez</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Warstwy stosu TCP/IP</h3>
+    <p>Warstwa łącza łączy hosta z siecią lokalną. RFC 1122 zaznacza tylko, że istnieje wiele protokołów łącza, po jednym dla każdego rodzaju sieci
+      <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.1.3"></a>. Warstwa internetowa przenosi datagramy od hosta źródłowego do docelowego.
+      IP zapewnia adresowanie, fragmentację i składanie, ale niczego nie gwarantuje <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.1.3"></a>.
+      Warstwa transportowa daje aplikacjom usługi end-to-end. UDP jest usługą bezpołączeniową, a TCP połączeniową, z kontrolą przepływu i zachowaniem kolejności
+      <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.1.3"></a>. TCP dostarcza aplikacji niezawodny, uporządkowany strumień bajtów:
+      straty wykrywa numerami sekwencyjnymi, błędy sumami kontrolnymi, a naprawia je retransmisją <a class="cyt" href="#zr-rfc9293" data-str="sekcja 2.2"></a>.
+      Warstwa aplikacji obejmuje protokoły użytkownika, jak SMTP i FTP, oraz protokoły pomocnicze, jak DNS i SNMP <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.1.3"></a>.</p>
+
+    <h3>Enkapsulacja i dekapsulacja</h3>
+    <p>Każda warstwa nadawcy dokłada do danych z góry własne informacje sterujące, zwykle w nagłówku, a dla warstwy niższej całość jest już tylko ładunkiem.
+      Dane aplikacji stają się segmentem, potem pakietem i ramką, aż w końcu bitami w medium.
+      Odbiorca robi to samo w odwrotnej kolejności: każda warstwa czyta swój nagłówek, zdejmuje go i przekazuje ładunek wyżej.
+      Dzięki temu warstwa nie musi znać wnętrza ładunku.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2400">
+      <div class="svg-przewijany"><svg viewBox="0 0 780 320" width="780" role="img" aria-label="Animacja enkapsulacji: dane aplikacji dostają kolejno nagłówek TCP, nagłówek IP oraz nagłówek i końcówkę Ethernet, trafiają do medium, a odbiorca zdejmuje je w odwrotnej kolejności">
+<defs><marker id="p10-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker></defs>
+<text class="s-tekst" x="245" y="20" text-anchor="middle" font-size="13" font-weight="600">Nadawca</text><text class="s-tekst" x="585" y="20" text-anchor="middle" font-size="13" font-weight="600">Odbiorca</text>
+<text class="s-tekst" x="10" y="51" font-size="13" font-weight="600">Aplikacji</text><text class="s-slaby" x="10" y="67" font-size="11">PDU: dane</text>
+<text class="s-tekst" x="10" y="111" font-size="13" font-weight="600">Transportowa</text><text class="s-slaby" x="10" y="127" font-size="11">PDU: segment</text>
+<text class="s-tekst" x="10" y="171" font-size="13" font-weight="600">Internetowa</text><text class="s-slaby" x="10" y="187" font-size="11">PDU: pakiet</text>
+<text class="s-tekst" x="10" y="231" font-size="13" font-weight="600">Łącza</text><text class="s-slaby" x="10" y="247" font-size="11">PDU: ramka</text>
+<g data-od="1"><rect class="s-pole" x="270" y="34" width="98" height="40" rx="3"/><text class="s-tekst" x="319.0" y="59" text-anchor="middle" font-size="12">dane</text></g>
+<g data-od="2"><rect class="s-akcent" x="220" y="94" width="48" height="40" rx="3"/><text class="s-tekst" x="244.0" y="119" text-anchor="middle" font-size="12">TCP</text>
+<rect class="s-pole" x="270" y="94" width="98" height="40" rx="3"/><text class="s-tekst" x="319.0" y="119" text-anchor="middle" font-size="12">dane</text></g>
+<g data-od="3"><rect class="s-akcent" x="170" y="154" width="48" height="40" rx="3"/><text class="s-tekst" x="194.0" y="179" text-anchor="middle" font-size="12">IP</text>
+<rect class="s-akcent" x="220" y="154" width="48" height="40" rx="3"/><text class="s-tekst" x="244.0" y="179" text-anchor="middle" font-size="12">TCP</text>
+<rect class="s-pole" x="270" y="154" width="98" height="40" rx="3"/><text class="s-tekst" x="319.0" y="179" text-anchor="middle" font-size="12">dane</text></g>
+<g data-od="4"><rect class="s-akcent" x="120" y="214" width="48" height="40" rx="3"/><text class="s-tekst" x="144.0" y="239" text-anchor="middle" font-size="12">Eth</text>
+<rect class="s-akcent" x="170" y="214" width="48" height="40" rx="3"/><text class="s-tekst" x="194.0" y="239" text-anchor="middle" font-size="12">IP</text>
+<rect class="s-akcent" x="220" y="214" width="48" height="40" rx="3"/><text class="s-tekst" x="244.0" y="239" text-anchor="middle" font-size="12">TCP</text>
+<rect class="s-pole" x="270" y="214" width="98" height="40" rx="3"/><text class="s-tekst" x="319.0" y="239" text-anchor="middle" font-size="12">dane</text>
+<rect class="s-pole" x="370" y="214" width="28" height="40" rx="3"/><text class="s-tekst" x="384.0" y="239" text-anchor="middle" font-size="12">FCS</text></g>
+<g data-od="6"><rect class="s-akcent" x="460" y="214" width="48" height="40" rx="3"/><text class="s-tekst" x="484.0" y="239" text-anchor="middle" font-size="12">Eth</text>
+<rect class="s-akcent" x="510" y="214" width="48" height="40" rx="3"/><text class="s-tekst" x="534.0" y="239" text-anchor="middle" font-size="12">IP</text>
+<rect class="s-akcent" x="560" y="214" width="48" height="40" rx="3"/><text class="s-tekst" x="584.0" y="239" text-anchor="middle" font-size="12">TCP</text>
+<rect class="s-pole" x="610" y="214" width="98" height="40" rx="3"/><text class="s-tekst" x="659.0" y="239" text-anchor="middle" font-size="12">dane</text>
+<rect class="s-pole" x="710" y="214" width="28" height="40" rx="3"/><text class="s-tekst" x="724.0" y="239" text-anchor="middle" font-size="12">FCS</text></g>
+<g data-od="7"><rect class="s-pusty" x="460" y="154" width="48" height="40" rx="3"/><text class="s-slaby" x="484.0" y="179" text-anchor="middle" font-size="12">Eth</text>
+<rect class="s-akcent" x="510" y="154" width="48" height="40" rx="3"/><text class="s-tekst" x="534.0" y="179" text-anchor="middle" font-size="12">IP</text>
+<rect class="s-akcent" x="560" y="154" width="48" height="40" rx="3"/><text class="s-tekst" x="584.0" y="179" text-anchor="middle" font-size="12">TCP</text>
+<rect class="s-pole" x="610" y="154" width="98" height="40" rx="3"/><text class="s-tekst" x="659.0" y="179" text-anchor="middle" font-size="12">dane</text>
+<rect class="s-pusty" x="710" y="154" width="28" height="40" rx="3"/><text class="s-slaby" x="724.0" y="179" text-anchor="middle" font-size="12">FCS</text></g>
+<g data-od="8"><rect class="s-pusty" x="460" y="94" width="48" height="40" rx="3"/><text class="s-slaby" x="484.0" y="119" text-anchor="middle" font-size="12">Eth</text>
+<rect class="s-pusty" x="510" y="94" width="48" height="40" rx="3"/><text class="s-slaby" x="534.0" y="119" text-anchor="middle" font-size="12">IP</text>
+<rect class="s-akcent" x="560" y="94" width="48" height="40" rx="3"/><text class="s-tekst" x="584.0" y="119" text-anchor="middle" font-size="12">TCP</text>
+<rect class="s-pole" x="610" y="94" width="98" height="40" rx="3"/><text class="s-tekst" x="659.0" y="119" text-anchor="middle" font-size="12">dane</text>
+<rect class="s-pusty" x="710" y="94" width="28" height="40" rx="3"/><text class="s-slaby" x="724.0" y="119" text-anchor="middle" font-size="12">FCS</text></g>
+<g data-od="9"><rect class="s-pusty" x="460" y="34" width="48" height="40" rx="3"/><text class="s-slaby" x="484.0" y="59" text-anchor="middle" font-size="12">Eth</text>
+<rect class="s-pusty" x="510" y="34" width="48" height="40" rx="3"/><text class="s-slaby" x="534.0" y="59" text-anchor="middle" font-size="12">IP</text>
+<rect class="s-pusty" x="560" y="34" width="48" height="40" rx="3"/><text class="s-slaby" x="584.0" y="59" text-anchor="middle" font-size="12">TCP</text>
+<rect class="s-pole" x="610" y="34" width="98" height="40" rx="3"/><text class="s-tekst" x="659.0" y="59" text-anchor="middle" font-size="12">dane</text>
+<rect class="s-pusty" x="710" y="34" width="28" height="40" rx="3"/><text class="s-slaby" x="724.0" y="59" text-anchor="middle" font-size="12">FCS</text></g>
+<g data-tylko="5"><path class="s-strzalka akcent" d="M404 234 H 454" marker-end="url(#p10-grot)" stroke-width="2.5"/><text class="s-wynik" x="429" y="226" text-anchor="middle" font-size="11">bity</text></g>
+<text class="s-slaby" x="429" y="262" text-anchor="middle" font-size="11" data-od="5">medium</text>
+<rect class="s-akcent" data-tylko="1" x="4" y="29" width="410" height="50" rx="6" style="fill:none" stroke-width="2"/>
+<rect class="s-akcent" data-tylko="2" x="4" y="89" width="410" height="50" rx="6" style="fill:none" stroke-width="2"/>
+<rect class="s-akcent" data-tylko="3" x="4" y="149" width="410" height="50" rx="6" style="fill:none" stroke-width="2"/>
+<rect class="s-akcent" data-tylko="4" x="4" y="209" width="410" height="50" rx="6" style="fill:none" stroke-width="2"/>
+<rect class="s-akcent" data-tylko="6" x="454" y="209" width="320" height="50" rx="6" style="fill:none" stroke-width="2"/>
+<rect class="s-akcent" data-tylko="7" x="454" y="149" width="320" height="50" rx="6" style="fill:none" stroke-width="2"/>
+<rect class="s-akcent" data-tylko="8" x="454" y="89" width="320" height="50" rx="6" style="fill:none" stroke-width="2"/>
+<rect class="s-akcent" data-tylko="9" x="454" y="29" width="320" height="50" rx="6" style="fill:none" stroke-width="2"/>
+<text class="s-slaby" x="10" y="290" font-size="11">Linia przerywana: element już zdjęty przez niższą warstwę odbiorcy. Eth = nagłówek Ethernet, FCS = końcówka z sumą kontrolną ramki.</text>
+</svg></div>
+      <p class="krok-opis" data-krok="1">Warstwa aplikacji nadawcy przekazuje dane, na przykład żądanie HTTP.</p>
+      <p class="krok-opis" data-krok="2">Warstwa transportowa dodaje nagłówek TCP z numerami portów i numerem sekwencyjnym. Powstaje segment.</p>
+      <p class="krok-opis" data-krok="3">Warstwa internetowa dodaje nagłówek IP z adresami hosta źródłowego i docelowego. Powstaje pakiet.</p>
+      <p class="krok-opis" data-krok="4">Warstwa łącza dodaje nagłówek Ethernet z adresami MAC oraz końcówkę z sumą kontrolną ramki (FCS). Powstaje ramka.</p>
+      <p class="krok-opis" data-krok="5">Warstwa fizyczna wysyła ramkę jako bity przez medium.</p>
+      <p class="krok-opis" data-krok="6">Odbiorca: warstwa łącza sprawdza FCS i adres MAC, po czym zdejmuje nagłówek i końcówkę Ethernet.</p>
+      <p class="krok-opis" data-krok="7">Warstwa internetowa sprawdza adres docelowy, zdejmuje nagłówek IP i według pola protokołu oddaje ładunek TCP.</p>
+      <p class="krok-opis" data-krok="8">Warstwa transportowa zdejmuje nagłówek TCP i według numeru portu oddaje dane właściwemu procesowi.</p>
+      <p class="krok-opis" data-krok="9">Warstwa aplikacji odbiorcy dostaje dane w takiej postaci, w jakiej wysłał je nadawca.</p>
+      <figcaption>Enkapsulacja po stronie nadawcy i dekapsulacja po stronie odbiorcy. Szerokości pól są poglądowe i nie oddają rzeczywistych rozmiarów.</figcaption>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> W jaki sposób mapują się warstwy modelu TCP/IP na warstwy modelu ISO/OSI?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Mapowanie warstw"><span class="litera">c.</span> W jaki sposób mapują się warstwy modelu TCP/IP na warstwy modelu ISO/OSI?</h2>
+
+    <h3>Zasada odwzorowania</h3>
+    <p>Odwzorowanie wynika z podobieństwa funkcji, a nie z formalnej reguły, bo TCP/IP nie definiuje warstw OSI.
+      Warstwie aplikacji TCP/IP odpowiadają warstwy 5–7 OSI. RFC 1122 mówi wprost, że warstwa aplikacji stosu internetowego łączy funkcje dwóch najwyższych warstw OSI,
+      prezentacji i aplikacji <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.1.3"></a>. Funkcje sesji i prezentacji, jeśli są potrzebne, realizują same protokoły aplikacji
+      lub biblioteki. Warstwie transportowej odpowiada warstwa 4, internetowej warstwa 3, a warstwie łącza warstwy 1 i 2.
+      W modelu pięciowarstwowym warstwa łącza rozdziela się na fizyczną i łącza danych, więc odwzorowanie jest wtedy jeden do jednego dla warstw 1–4.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 780 420" width="780" role="img" aria-label="Mapowanie warstw: siedem warstw OSI po lewej, cztery warstwy TCP/IP pośrodku i przykładowe protokoły po prawej. Warstwy 5 do 7 odpowiadają warstwie aplikacji, 4 transportowej, 3 internetowej, 1 i 2 warstwie łącza">
+<text class="s-tekst" x="110" y="20" text-anchor="middle" font-size="13" font-weight="600">Model ISO/OSI</text><text class="s-tekst" x="365" y="20" text-anchor="middle" font-size="13" font-weight="600">Stos TCP/IP</text><text class="s-tekst" x="635" y="20" text-anchor="middle" font-size="13" font-weight="600">Przykładowe protokoły</text>
+<rect class="s-pole" x="20" y="32" width="200" height="46" rx="5"/><text class="s-tekst" x="36" y="60" font-size="13"><tspan font-weight="600">7.</tspan> Aplikacji</text>
+<rect class="s-pole" x="20" y="82" width="200" height="46" rx="5"/><text class="s-tekst" x="36" y="110" font-size="13"><tspan font-weight="600">6.</tspan> Prezentacji</text>
+<rect class="s-pole" x="20" y="132" width="200" height="46" rx="5"/><text class="s-tekst" x="36" y="160" font-size="13"><tspan font-weight="600">5.</tspan> Sesji</text>
+<rect class="s-pole" x="20" y="182" width="200" height="46" rx="5"/><text class="s-tekst" x="36" y="210" font-size="13"><tspan font-weight="600">4.</tspan> Transportowa</text>
+<rect class="s-pole" x="20" y="232" width="200" height="46" rx="5"/><text class="s-tekst" x="36" y="260" font-size="13"><tspan font-weight="600">3.</tspan> Sieciowa</text>
+<rect class="s-pole" x="20" y="282" width="200" height="46" rx="5"/><text class="s-tekst" x="36" y="310" font-size="13"><tspan font-weight="600">2.</tspan> Łącza danych</text>
+<rect class="s-pole" x="20" y="332" width="200" height="46" rx="5"/><text class="s-tekst" x="36" y="360" font-size="13"><tspan font-weight="600">1.</tspan> Fizyczna</text>
+<rect class="s-akcent" x="290" y="32" width="150" height="146" rx="5"/><text class="s-tekst" x="365" y="109" text-anchor="middle" font-size="13" font-weight="600">Aplikacji</text>
+<path class="s-strzalka" d="M222 55 H 288" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path class="s-strzalka" d="M222 105 H 288" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path class="s-strzalka" d="M222 155 H 288" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path class="s-strzalka" d="M442 105 H 480" stroke-width="1.5"/>
+<rect class="s-pole" x="482" y="32" width="286" height="146" rx="5"/>
+<text class="s-tekst" x="496" y="95" font-size="12">HTTP/HTTPS, DNS, DHCP, SSH</text>
+<text class="s-tekst" x="496" y="115" font-size="12">SMTP, IMAP, FTP, SNMP, MQTT</text>
+<rect class="s-akcent" x="290" y="182" width="150" height="46" rx="5"/><text class="s-tekst" x="365" y="209" text-anchor="middle" font-size="13" font-weight="600">Transportowa</text>
+<path class="s-strzalka" d="M222 205 H 288" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path class="s-strzalka" d="M442 205 H 480" stroke-width="1.5"/>
+<rect class="s-pole" x="482" y="182" width="286" height="46" rx="5"/>
+<text class="s-tekst" x="496" y="195" font-size="12">TCP, UDP, SCTP</text>
+<text class="s-tekst" x="496" y="215" font-size="12">QUIC (nad UDP)</text>
+<rect class="s-akcent" x="290" y="232" width="150" height="46" rx="5"/><text class="s-tekst" x="365" y="259" text-anchor="middle" font-size="13" font-weight="600">Internetowa</text>
+<path class="s-strzalka" d="M222 255 H 288" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path class="s-strzalka" d="M442 255 H 480" stroke-width="1.5"/>
+<rect class="s-pole" x="482" y="232" width="286" height="46" rx="5"/>
+<text class="s-tekst" x="496" y="245" font-size="12">IPv4, IPv6, ICMP, IGMP</text>
+<text class="s-tekst" x="496" y="265" font-size="12">IPsec, OSPF</text>
+<rect class="s-akcent" x="290" y="282" width="150" height="96" rx="5"/><text class="s-tekst" x="365" y="334" text-anchor="middle" font-size="13" font-weight="600">Łącza (dostępu do sieci)</text>
+<path class="s-strzalka" d="M222 305 H 288" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path class="s-strzalka" d="M222 355 H 288" stroke-width="1.5" stroke-dasharray="5 3"/>
+<path class="s-strzalka" d="M442 330 H 480" stroke-width="1.5"/>
+<rect class="s-pole" x="482" y="282" width="286" height="96" rx="5"/>
+<text class="s-tekst" x="496" y="320" font-size="12">Ethernet 802.3, Wi-Fi 802.11, PPP</text>
+<text class="s-tekst" x="496" y="340" font-size="12">ARP, NDP (granica warstw 2 i 3)</text>
+<text class="s-slaby" x="20" y="412" font-size="12">Model hybrydowy 5-warstwowy rozdziela dolną warstwę TCP/IP na fizyczną i łącza danych.</text>
+</svg></div>
+      <figcaption>Odwzorowanie warstw TCP/IP na warstwy ISO/OSI wraz z przykładowymi protokołami. Zestaw protokołów jest przykładowy, nie wyczerpujący.</figcaption>
+    </figure>
+
+    <h3>Przypadki niejednoznaczne</h3>
+    <p>Granice nie zawsze są ostre, co zgadza się z ostrzeżeniem z RFC 1122 o niedoskonałości ścisłego warstwowania.</p>
+    <ul>
+      <li><strong>ARP</strong> zamienia adres IP na adres łącza. RFC 1122 omawia go w rozdziale o warstwie łącza <a class="cyt" href="#zr-rfc1122" data-str="sekcja 2.3.2"></a>,
+        ale korzysta z adresów warstwy sieciowej, więc bywa opisywany jako warstwa „2,5”.</li>
+      <li><strong>ICMP</strong> jest według RFC 1122 integralną częścią IP, a zarazem leży architektonicznie nad IP, bo przenosi się go w datagramach IP
+        <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.1.3"></a>. Zwykle zalicza się go do warstwy sieciowej.</li>
+      <li><strong>TLS</strong> działa nad TCP i szyfruje dane, co przypomina funkcje warstwy prezentacji, ale jest częścią aplikacji, a nie osobną warstwą stosu.</li>
+      <li><strong>MPLS</strong> wstawia etykiety między nagłówek łącza a nagłówek IP, więc nazywa się go warstwą „2,5”.</li>
+    </ul>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Jakie są przykłady protokołów działających w poszczególnych warstwach TCP/IP?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Protokoły w warstwach"><span class="litera">d.</span> Jakie są przykłady protokołów działających w poszczególnych warstwach TCP/IP?</h2>
+
+    <h3>Protokoły według warstw</h3>
+    <p>W warstwie aplikacji działają HTTP i HTTPS dla WWW, DNS do zamiany nazw na adresy, SMTP i IMAP dla poczty, FTP do przesyłania plików, SSH do zdalnego dostępu,
+      DHCP do konfiguracji hosta, SNMP do zarządzania i MQTT w internecie rzeczy. RFC 1122 dzieli je na protokoły użytkownika i pomocnicze,
+      a ich wymagania zbiera RFC 1123 <a class="cyt" href="#zr-rfc1123"></a>.</p>
+    <p>W warstwie transportowej pracują TCP i UDP, a także SCTP. QUIC jest protokołem transportowym, który działa nad UDP i zapewnia strumienie,
+      szyfrowanie oraz szybkie nawiązywanie połączenia <a class="cyt" href="#zr-rfc9000"></a>.</p>
+    <p>W warstwie internetowej działa IPv4 <a class="cyt" href="#zr-rfc791"></a> i IPv6 <a class="cyt" href="#zr-rfc8200"></a>, a obok nich ICMP i IGMP,
+      IPsec oraz protokoły routingu, na przykład OSPF. W warstwie łącza są Ethernet (IEEE 802.3), Wi-Fi (IEEE 802.11) i PPP,
+      a do wiązania adresów służą ARP w IPv4 i NDP w IPv6.</p>
+
+    <figure class="tabela">
+      <figcaption>Przykładowe protokoły stosu TCP/IP (opracowanie własne; role protokołów IP, ICMP i IGMP: <a class="cyt" href="#zr-rfc1122" data-str="sekcja 1.1.3"></a>)</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Warstwa</th><th>Protokół</th><th>Rola</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="5">Aplikacji</td><td>HTTP, HTTPS</td><td>strony i usługi WWW</td></tr>
+            <tr><td>DNS</td><td>nazwy na adresy</td></tr>
+            <tr><td>SMTP, IMAP</td><td>wysyłanie i odbiór poczty</td></tr>
+            <tr><td>SSH, FTP</td><td>zdalny dostęp, pliki</td></tr>
+            <tr><td>DHCP, SNMP, MQTT</td><td>konfiguracja, zarządzanie, komunikaty IoT</td></tr>
+            <tr><td rowspan="3">Transportowa</td><td>TCP</td><td>niezawodny strumień bajtów</td></tr>
+            <tr><td>UDP</td><td>bezpołączeniowe datagramy</td></tr>
+            <tr><td>QUIC, SCTP</td><td>strumienie nad UDP, transport wielostrumieniowy</td></tr>
+            <tr><td rowspan="3">Internetowa</td><td>IPv4, IPv6</td><td>adresowanie i przekazywanie datagramów</td></tr>
+            <tr><td>ICMP, IGMP, IPsec</td><td>diagnostyka, grupy multicast, ochrona pakietów</td></tr>
+            <tr><td>OSPF</td><td>routing wewnątrz systemu autonomicznego</td></tr>
+            <tr><td rowspan="2">Łącza</td><td>Ethernet, Wi-Fi, PPP</td><td>dostęp do medium, ramki</td></tr>
+            <tr><td>ARP, NDP</td><td>adres IP na adres łącza</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Nagłówki IPv4 i TCP</h3>
+    <p>Dwa nagłówki dobrze pokazują, jak warstwy współpracują. Nagłówek IPv4 ma co najmniej 5 słów po 32 bity, czyli 20 bajtów, a pole IHL liczy jego długość w słowach.
+      Największy możliwy nagłówek ma 60 bajtów, a całkowita długość datagramu mieści się w 16 bitach, czyli do 65 535 bajtów <a class="cyt" href="#zr-rfc791" data-str="sekcja 3.1"></a>.
+      Pole protokołu wskazuje następną warstwę, a TTL ogranicza czas życia datagramu, bo każdy router go zmniejsza. Nagłówek TCP ma także co najmniej 20 bajtów.
+      Porty po 16 bitów wskazują procesy, numery sekwencyjny i potwierdzenia mają po 32 bity, a pole okna steruje przepływem.
+      Suma kontrolna TCP nigdy nie jest opcjonalna <a class="cyt" href="#zr-rfc9293" data-str="sekcja 3.1"></a>.
+      Minimalny narzut IPv4 i TCP wynosi więc 40 bajtów na segment.</p>
+    <p>Wybór kolejnych warstw odbywa się po kolei: typ ramki wskazuje protokół sieciowy, pole protokołu IP wskazuje protokół transportowy,
+      a numer portu wskazuje aplikację.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 820 256" width="820" role="img" aria-label="Nagłówek IPv4: wersja, IHL, typ usługi, całkowita długość, identyfikacja, flagi, przesunięcie fragmentu, TTL, protokół, suma kontrolna, adres źródłowy, adres docelowy, opcje">
+<text class="s-slaby" x="26" y="16" text-anchor="middle" font-size="11">0</text><path class="s-linia" d="M26 19 V 25" stroke-width="1"/>
+<text class="s-slaby" x="218" y="16" text-anchor="middle" font-size="11">8</text><path class="s-linia" d="M218 19 V 25" stroke-width="1"/>
+<text class="s-slaby" x="410" y="16" text-anchor="middle" font-size="11">16</text><path class="s-linia" d="M410 19 V 25" stroke-width="1"/>
+<text class="s-slaby" x="602" y="16" text-anchor="middle" font-size="11">24</text><path class="s-linia" d="M602 19 V 25" stroke-width="1"/>
+<text class="s-slaby" x="794" y="16" text-anchor="middle" font-size="11">32</text><path class="s-linia" d="M794 19 V 25" stroke-width="1"/>
+<rect class="s-pole" x="26" y="26" width="96" height="34"/><text class="s-tekst" x="74.0" y="47.0" text-anchor="middle" font-size="12">Wersja (4 b)</text>
+<rect class="s-pole" x="122" y="26" width="96" height="34"/><text class="s-tekst" x="170.0" y="47.0" text-anchor="middle" font-size="12">IHL (4 b)</text>
+<rect class="s-pole" x="218" y="26" width="192" height="34"/><text class="s-tekst" x="314.0" y="47.0" text-anchor="middle" font-size="12">Typ usługi (8 b)</text>
+<rect class="s-pole" x="410" y="26" width="384" height="34"/><text class="s-tekst" x="602.0" y="47.0" text-anchor="middle" font-size="12">Całkowita długość (16 b)</text>
+<rect class="s-pole" x="26" y="62" width="384" height="34"/><text class="s-tekst" x="218.0" y="83.0" text-anchor="middle" font-size="12">Identyfikacja (16 b)</text>
+<rect class="s-pole" x="410" y="62" width="72" height="34"/><text class="s-tekst" x="446.0" y="83.0" text-anchor="middle" font-size="12">Flagi (3 b)</text>
+<rect class="s-pole" x="482" y="62" width="312" height="34"/><text class="s-tekst" x="638.0" y="83.0" text-anchor="middle" font-size="12">Przesunięcie fragmentu (13 b)</text>
+<rect class="s-akcent" x="26" y="98" width="192" height="34"/><text class="s-tekst" x="122.0" y="119.0" text-anchor="middle" font-size="12">TTL (8 b)</text>
+<rect class="s-akcent" x="218" y="98" width="192" height="34"/><text class="s-tekst" x="314.0" y="119.0" text-anchor="middle" font-size="12">Protokół (8 b)</text>
+<rect class="s-pole" x="410" y="98" width="384" height="34"/><text class="s-tekst" x="602.0" y="119.0" text-anchor="middle" font-size="12">Suma kontrolna nagłówka (16 b)</text>
+<rect class="s-pole" x="26" y="134" width="768" height="34"/><text class="s-tekst" x="410.0" y="155.0" text-anchor="middle" font-size="12">Adres źródłowy (32 b)</text>
+<rect class="s-pole" x="26" y="170" width="768" height="34"/><text class="s-tekst" x="410.0" y="191.0" text-anchor="middle" font-size="12">Adres docelowy (32 b)</text>
+<rect class="s-pusty" x="26" y="206" width="768" height="34"/><text class="s-tekst" x="410.0" y="227.0" text-anchor="middle" font-size="12">Opcje i dopełnienie (gdy IHL > 5)</text>
+</svg></div>
+      <figcaption>Format nagłówka IPv4, 32 bity w wierszu <a class="cyt" href="#zr-rfc791" data-str="sekcja 3.1"></a>. Wyróżnione pola TTL i protokół.</figcaption>
+    </figure>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 820 256" width="820" role="img" aria-label="Nagłówek TCP: porty, numery sekwencyjny i potwierdzenia, offset danych, flagi, okno, suma kontrolna, wskaźnik pilności, opcje">
+<text class="s-slaby" x="26" y="16" text-anchor="middle" font-size="11">0</text><path class="s-linia" d="M26 19 V 25" stroke-width="1"/>
+<text class="s-slaby" x="218" y="16" text-anchor="middle" font-size="11">8</text><path class="s-linia" d="M218 19 V 25" stroke-width="1"/>
+<text class="s-slaby" x="410" y="16" text-anchor="middle" font-size="11">16</text><path class="s-linia" d="M410 19 V 25" stroke-width="1"/>
+<text class="s-slaby" x="602" y="16" text-anchor="middle" font-size="11">24</text><path class="s-linia" d="M602 19 V 25" stroke-width="1"/>
+<text class="s-slaby" x="794" y="16" text-anchor="middle" font-size="11">32</text><path class="s-linia" d="M794 19 V 25" stroke-width="1"/>
+<rect class="s-akcent" x="26" y="26" width="384" height="34"/><text class="s-tekst" x="218.0" y="47.0" text-anchor="middle" font-size="12">Port źródłowy (16 b)</text>
+<rect class="s-akcent" x="410" y="26" width="384" height="34"/><text class="s-tekst" x="602.0" y="47.0" text-anchor="middle" font-size="12">Port docelowy (16 b)</text>
+<rect class="s-pole" x="26" y="62" width="768" height="34"/><text class="s-tekst" x="410.0" y="83.0" text-anchor="middle" font-size="12">Numer sekwencyjny (32 b)</text>
+<rect class="s-pole" x="26" y="98" width="768" height="34"/><text class="s-tekst" x="410.0" y="119.0" text-anchor="middle" font-size="12">Numer potwierdzenia (32 b)</text>
+<rect class="s-pole" x="26" y="134" width="96" height="34"/><text class="s-tekst" x="74.0" y="155.0" text-anchor="middle" font-size="12">Offset (4 b)</text>
+<rect class="s-pole" x="122" y="134" width="96" height="34"/><text class="s-tekst" x="170.0" y="155.0" text-anchor="middle" font-size="12">Rez. (4 b)</text>
+<rect class="s-pole" x="218" y="134" width="24" height="34"/><text class="s-tekst" x="230.0" y="155.0" text-anchor="middle" font-size="8.5">CWR</text>
+<rect class="s-pole" x="242" y="134" width="24" height="34"/><text class="s-tekst" x="254.0" y="155.0" text-anchor="middle" font-size="8.5">ECE</text>
+<rect class="s-pole" x="266" y="134" width="24" height="34"/><text class="s-tekst" x="278.0" y="155.0" text-anchor="middle" font-size="8.5">URG</text>
+<rect class="s-pole" x="290" y="134" width="24" height="34"/><text class="s-tekst" x="302.0" y="155.0" text-anchor="middle" font-size="8.5">ACK</text>
+<rect class="s-pole" x="314" y="134" width="24" height="34"/><text class="s-tekst" x="326.0" y="155.0" text-anchor="middle" font-size="8.5">PSH</text>
+<rect class="s-pole" x="338" y="134" width="24" height="34"/><text class="s-tekst" x="350.0" y="155.0" text-anchor="middle" font-size="8.5">RST</text>
+<rect class="s-pole" x="362" y="134" width="24" height="34"/><text class="s-tekst" x="374.0" y="155.0" text-anchor="middle" font-size="8.5">SYN</text>
+<rect class="s-pole" x="386" y="134" width="24" height="34"/><text class="s-tekst" x="398.0" y="155.0" text-anchor="middle" font-size="8.5">FIN</text>
+<rect class="s-pole" x="410" y="134" width="384" height="34"/><text class="s-tekst" x="602.0" y="155.0" text-anchor="middle" font-size="12">Okno (16 b)</text>
+<rect class="s-pole" x="26" y="170" width="384" height="34"/><text class="s-tekst" x="218.0" y="191.0" text-anchor="middle" font-size="12">Suma kontrolna (16 b)</text>
+<rect class="s-pole" x="410" y="170" width="384" height="34"/><text class="s-tekst" x="602.0" y="191.0" text-anchor="middle" font-size="12">Wskaźnik pilności (16 b)</text>
+<rect class="s-pusty" x="26" y="206" width="768" height="34"/><text class="s-tekst" x="410.0" y="227.0" text-anchor="middle" font-size="12">Opcje i dopełnienie (gdy offset > 5)</text>
+</svg></div>
+      <figcaption>Format nagłówka TCP, 32 bity w wierszu <a class="cyt" href="#zr-rfc9293" data-str="sekcja 3.1"></a>. Wyróżnione porty.</figcaption>
+    </figure>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-iso" data-rodzaj="norma"><i>Information technology — Open Systems Interconnection — Basic Reference Model: The Basic Model</i>, ISO/IEC 7498-1:1994, Nov. 1994
+        (drugie wydanie, zastępuje ISO 7498:1984; treść identyczna z ITU-T X.200). Z normy wykorzystano tylko jej ogólny zakres i daty wydań.</li>
+      <li id="zr-rfc1122" data-rodzaj="norma">R. Braden, Ed., „Requirements for Internet Hosts — Communication Layers,” IETF, RFC 1122, Oct. 1989.
+        [Online]. Available: <a href="https://www.rfc-editor.org/info/rfc1122">https://www.rfc-editor.org/info/rfc1122</a></li>
+      <li id="zr-tanenbaum" data-rodzaj="podręcznik">A. S. Tanenbaum, N. Feamster, and D. J. Wetherall, <i>Computer Networks</i>, 6th ed. Pearson, 2021.</li>
+      <li id="zr-kurose" data-rodzaj="podręcznik">J. F. Kurose and K. W. Ross, <i>Computer Networking: A Top-Down Approach</i>, 8th ed. Pearson, 2021.</li>
+      <li id="zr-clark" data-rodzaj="artykuł">D. D. Clark, „The design philosophy of the DARPA Internet protocols,” in <i>Proc. ACM SIGCOMM '88</i>, Stanford, CA, USA, Aug. 1988, pp. 106–114,
+        doi: <a href="https://doi.org/10.1145/52324.52336">10.1145/52324.52336</a>.</li>
+      <li id="zr-cerf" data-rodzaj="artykuł">V. G. Cerf and R. E. Kahn, „A protocol for packet network intercommunication,” <i>IEEE Trans. Commun.</i>, vol. 22, no. 5, pp. 637–648, May 1974,
+        doi: <a href="https://doi.org/10.1109/TCOM.1974.1092259">10.1109/TCOM.1974.1092259</a>.</li>
+      <li id="zr-rfc791" data-rodzaj="norma">J. Postel, Ed., „Internet Protocol,” IETF, RFC 791, Sep. 1981.
+        [Online]. Available: <a href="https://www.rfc-editor.org/info/rfc791">https://www.rfc-editor.org/info/rfc791</a></li>
+      <li id="zr-rfc9293" data-rodzaj="norma">W. Eddy, Ed., „Transmission Control Protocol (TCP),” IETF, RFC 9293, Aug. 2022.
+        [Online]. Available: <a href="https://www.rfc-editor.org/info/rfc9293">https://www.rfc-editor.org/info/rfc9293</a></li>
+      <li id="zr-rfc1123" data-rodzaj="norma">R. Braden, Ed., „Requirements for Internet Hosts — Application and Support,” IETF, RFC 1123, Oct. 1989.
+        [Online]. Available: <a href="https://www.rfc-editor.org/info/rfc1123">https://www.rfc-editor.org/info/rfc1123</a></li>
+      <li id="zr-rfc9000" data-rodzaj="norma">J. Iyengar, Ed., and M. Thomson, Ed., „QUIC: A UDP-Based Multiplexed and Secure Transport,” IETF, RFC 9000, May 2021.
+        [Online]. Available: <a href="https://www.rfc-editor.org/info/rfc9000">https://www.rfc-editor.org/info/rfc9000</a></li>
+      <li id="zr-rfc8200" data-rodzaj="norma">S. Deering and R. Hinden, „Internet Protocol, Version 6 (IPv6) Specification,” IETF, RFC 8200 (STD 86), Jul. 2017.
+        [Online]. Available: <a href="https://www.rfc-editor.org/info/rfc8200">https://www.rfc-editor.org/info/rfc8200</a></li>
     </ol>
   </section>
 </article>
@@ -68,7 +438,7 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Ta strona nie ma własnych skryptów: animacje krokowe obsługuje common.js (data-kroki). */
 </script>
 </body>
 </html>
