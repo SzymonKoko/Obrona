@@ -670,10 +670,10 @@
     if (artykul) {
       if (!artykul.id) artykul.id = "tresc";
       obsluzZrodla(artykul);
+      renderujWzory(artykul); // przed liczeniem słów: .katex jest pomijane, surowy TeX nie zawyża czasu
       var czas = uzupelnijNaglowek(artykul);
       var uklad = artykul.closest(".uklad") || artykul.parentNode;
       zbudujSpis(artykul, uklad, czas);
-      renderujWzory(artykul);
       podswietlKod();
       renderujDiagramy();
       $$("[data-kroki]", artykul).forEach(zbudujKroki);

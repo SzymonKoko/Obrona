@@ -101,7 +101,7 @@ window.PYTANIA = [
   },
   {
     n: 9,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "światłowody",
     krotki: "Zjawiska ograniczające transmisję w sieciach światłowodowych",
     tytul: "Zjawiska ograniczające transmisję w sieciach światłowodowych.",
@@ -139,7 +139,7 @@ window.PYTANIA = [
   },
   {
     n: 12,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "programowanie",
     krotki: "Cykl życia aktywności w aplikacji Android",
     tytul: "Cykl życia aktywności w aplikacji w systemie operacyjnym Android.",
@@ -151,7 +151,7 @@ window.PYTANIA = [
   },
   {
     n: 13,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "IoT i chmura",
     krotki: "Przepływy horyzontalne i wertykalne; przetwarzanie Fog, Edge i Cloud",
     tytul: "Horyzontalne i wertykalne przepływy informacji. Przetwarzanie typu Fog, Edge i Cloud.",
@@ -164,7 +164,7 @@ window.PYTANIA = [
   },
   {
     n: 14,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "przetwarzanie obrazów",
     krotki: "Detekcja krawędzi i binaryzacja obrazów",
     tytul: "Metody przetwarzania obrazów służące do detekcji krawędzi oraz binaryzacji.",
@@ -177,7 +177,7 @@ window.PYTANIA = [
   },
   {
     n: 15,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "przetwarzanie obrazów",
     krotki: "Filtracja liniowa i nieliniowa obrazów cyfrowych",
     tytul: "Metody filtracji liniowej i nieliniowej obrazów cyfrowych.",
@@ -191,7 +191,7 @@ window.PYTANIA = [
   },
   {
     n: 16,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "sygnały i multimedia",
     krotki: "Systemy dźwięku przestrzennego",
     tytul: "Systemy dźwięku przestrzennego.",
@@ -204,7 +204,7 @@ window.PYTANIA = [
   },
   {
     n: 17,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "systemy wbudowane",
     krotki: "Systemy operacyjne w zastosowaniach zagnieżdżonych (RTOS)",
     tytul: "Systemy operacyjne w zastosowaniach zagnieżdżonych.",
@@ -216,7 +216,7 @@ window.PYTANIA = [
   },
   {
     n: 18,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "IoT i chmura",
     krotki: "IoT, Przemysłowy IoT i Przemysł 4.0 – podobieństwa, różnice, zastosowania",
     tytul: "Internet Rzeczy, Przemysłowy Internet Rzeczy i Przemysł 4.0 – podobieństwa i różnice, przykłady zastosowań.",
