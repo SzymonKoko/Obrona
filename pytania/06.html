@@ -7,6 +7,14 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="6">
 <main class="uklad">
@@ -25,29 +33,259 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Budowa: rdzeń z krzemionki domieszkowanej GeO₂ (ok. 8–9 µm), płaszcz 125 µm (G.652: 125,0 ±0,7 µm), pokrycie akrylanowe 245–250 µm.
+        Światło prowadzi całkowite odbicie przy n₁ &gt; n₂. Norma opisuje włókno parametrami zewnętrznymi, nie średnicą rdzenia.</li>
+      <li>Jednomodowość: V = 2πa·NA/λ &lt; 2,405, w normie kablowa długość fali odcięcia ≤ 1260 nm. Parametr praktyczny to MFD:
+        8,6–9,2 µm przy 1310 nm (±0,4 µm). Straty spawu zależą od MFD, niekoncentryczności (≤ 0,6 µm) i niekołowości płaszcza (≤ 1 %).</li>
+      <li>Pasma ITU: O 1260–1360, E 1360–1460, S 1460–1530, C 1530–1565, L 1565–1625, U 1625–1675 nm (U tylko do utrzymania).
+        G.652.D może pracować w fragmentach całego zakresu 1260–1625 nm.</li>
+      <li>Tłumienność kabla G.652.D: ≤ 0,40 dB/km (1310–1625 nm), ≤ 0,30 dB/km w paśmie C, pik wodny 1383 nm ograniczony do 0,40 dB/km.
+        Pomiary G.652: ok. 0,34 dB/km przy 1310 nm i 0,19 dB/km przy 1550 nm.</li>
+      <li>Dyspersja: zero przy 1300–1324 nm, 13,3–18,6 ps/(nm·km) przy 1550 nm (typowo 17). PMD statystyczna: PMD<sub>Q</sub> ≤ 0,20 ps/√km,
+        DGD rośnie jak √L.</li>
+      <li>G.652 (08/2024) ma tabele tylko dla B i D; D jest wymagane dla pełnego pasma i ma ciaśniejsze tolerancje.
+        G.657: A1 (10 mm) i A2 (7,5 mm) to podzbiór G.652.D, B3 (5 mm) nie musi spełniać G.652.D. B2 włączono do A2 w 2024 r.</li>
+      <li>Zastosowania: G.652.D w sieciach szkieletowych, metropolitalnych i dostępowych; G.657.A2 i B3 wewnątrz budynków (FTTH).
+        Na tle: G.653, G.654, G.655, G.656 to inne klasy włókien.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Budowa światłowodów jednomodowych.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Budowa"><span class="litera">a.</span> Budowa światłowodów jednomodowych.</h2>
+
+    <h3>Rdzeń, płaszcz i pokrycie</h3>
+    <p>Światłowód jednomodowy to cienkie włókno z krzemionki o trzech warstwach (rys. 1). Rdzeń jest z krzemionki domieszkowanej germanem (GeO₂),
+      który lekko podnosi współczynnik załamania, a płaszcz z czystej krzemionki. Pokrycie z akrylanu chroni szkło mechanicznie i nie prowadzi światła.
+      Rdzeń ma w praktyce około 8–9 µm, płaszcz 125 µm, pokrycie 245–250 µm (200 µm w kablach o dużej gęstości).</p>
+    <p>Zalecenie G.652 nie podaje średnicy rdzenia ani profilu współczynnika załamania: stwierdza, że profil zwykle nie musi być znany
+      <a class="cyt" href="#zr-g652" data-str="pkt 6.8"></a>. Włókno opisuje parametrami mierzalnymi z zewnątrz, a średnicy pokrycia ITU nie normuje
+      <a class="cyt" href="#zr-g657" data-str="pkt 6.7.2"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 760 310" width="760" role="img" aria-label="Przekrój włókna jednomodowego w skali 1 piksel na 1 mikrometr: rdzeń około 8 do 9 mikrometrów, płaszcz 125 mikrometrów, pokrycie 250 mikrometrów. Obok schemat skokowego profilu współczynnika załamania n(r) i profil gaussowski pola modu z zaznaczoną średnicą pola modu MFD, wychodzącą poza rdzeń">
+<rect class="s-ramka" x="4" y="4" width="752" height="302" rx="10"/>
+<text class="s-slaby" x="16" y="24" font-size="12">przekrój w skali 1 px = 1 µm</text>
+<circle class="s-pole" cx="130" cy="165" r="125" style="fill:var(--tlo-2)"/>
+<circle class="s-pole" cx="130" cy="165" r="62.5" style="fill:var(--powierzchnia)"/>
+<circle class="s-akcent" cx="130" cy="165" r="4.2" style="fill:var(--akcent)"/>
+<path class="s-linia" d="M134 162 L 262 60"/>
+<text class="s-tekst" x="266" y="58" font-size="13" font-weight="600">rdzeń ≈ 8–9 µm</text>
+<text class="s-slaby" x="266" y="73" font-size="11">GeO₂ w krzemionce</text>
+<path class="s-linia" d="M181.2 129.2 L 262 120"/>
+<text class="s-tekst" x="266" y="118" font-size="13" font-weight="600">płaszcz 125 µm</text>
+<text class="s-slaby" x="266" y="133" font-size="11">czysta krzemionka</text>
+<path class="s-linia" d="M238.3 227.5 L 262 250"/>
+<text class="s-tekst" x="266" y="248" font-size="13" font-weight="600">pokrycie 245–250 µm</text>
+<text class="s-slaby" x="266" y="263" font-size="11">akrylan (200 µm w kablach o dużej gęstości)</text>
+<text class="s-slaby" x="470" y="24" font-size="12">profil n(r) (Δn przesadzone) i pole modu</text>
+<path class="s-akcent" style="fill:none;stroke-width:2.5" d="M438.0 112 H542.0 V60 H628.0 V112 H732.0"/>
+<text class="s-tekst" x="585.0" y="52" text-anchor="middle" font-size="12">n₁ (rdzeń)</text>
+<text class="s-tekst" x="438.0" y="104" font-size="12">n₂ (płaszcz)</text>
+<text class="s-slaby" x="436.0" y="64" font-size="12" text-anchor="end">n</text>
+<path class="s-linia" d="M438.0 270 H732.0"/>
+<path class="s-akcent" style="fill:var(--akcent-tlo);fill-opacity:.7;stroke-width:2" d="M438.0 270.0 L443.2 270.0 L448.5 270.0 L453.8 269.9 L459.0 269.9 L464.2 269.8 L469.5 269.7 L474.8 269.5 L480.0 269.1 L485.2 268.6 L490.5 267.8 L495.8 266.7 L501.0 265.1 L506.2 263.0 L511.5 260.1 L516.8 256.4 L522.0 251.8 L527.2 246.1 L532.5 239.3 L537.8 231.6 L543.0 223.1 L548.2 213.9 L553.5 204.6 L558.8 195.6 L564.0 187.2 L569.2 180.1 L574.5 174.6 L579.8 171.2 L585.0 170.0 L590.2 171.2 L595.5 174.6 L600.8 180.1 L606.0 187.2 L611.2 195.6 L616.5 204.6 L621.8 213.9 L627.0 223.1 L632.2 231.6 L637.5 239.3 L642.8 246.1 L648.0 251.8 L653.2 256.4 L658.5 260.1 L663.8 263.0 L669.0 265.1 L674.2 266.7 L679.5 267.8 L684.8 268.6 L690.0 269.1 L695.2 269.5 L700.5 269.7 L705.8 269.8 L711.0 269.9 L716.2 269.9 L721.5 270.0 L726.8 270.0 L732.0 270.0"/>
+<path class="s-linia" style="stroke-dasharray:4 3;stroke:var(--tekst-3)" d="M542.0 54 V270 M628.0 54 V270"/>
+<path class="s-strzalka akcent" d="M536.7 233.2 H633.3" marker-start="url(#q06-grot)" marker-end="url(#q06-grot)"/>
+<text class="s-tekst" x="655.3" y="229.2" font-size="12" font-weight="600">MFD</text>
+<text class="s-slaby" x="655.3" y="243.2" font-size="11">poziom 1/e² mocy</text>
+<text class="s-slaby" x="438.0" y="164" font-size="12">natężenie pola modu</text>
+<path class="s-linia" d="M480.0 270 v5"/><text class="s-slaby" x="480.0" y="289" text-anchor="middle" font-size="11">-10</text>
+<path class="s-linia" d="M585.0 270 v5"/><text class="s-slaby" x="585.0" y="289" text-anchor="middle" font-size="11">0</text>
+<path class="s-linia" d="M690.0 270 v5"/><text class="s-slaby" x="690.0" y="289" text-anchor="middle" font-size="11">10</text>
+<text class="s-slaby" x="732.0" y="289" text-anchor="end" font-size="11">r [µm]</text>
+<defs><marker id="q06-grot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker></defs>
+</svg></div>
+      <figcaption>Przekrój włókna w skali (1 px = 1 µm): rdzeń jest ledwo widoczny przy płaszczu 125 µm. Po prawej skokowy profil współczynnika załamania
+        (różnica n₁ − n₂ jest rzędu dziesiątych procenta, na rysunku przesadzona) i gaussowski rozkład pola modu. Wartości poglądowe: rdzeń 8,2 µm, MFD 9,2 µm.</figcaption>
+    </figure>
+
+    <h3>Prowadzenie światła i warunek jednomodowości</h3>
+    <p>Światło prowadzi całkowite wewnętrzne odbicie na granicy rdzenia i płaszcza, bo \(n_1 &gt; n_2\); kąt akceptacji opisuje apertura numeryczna
+      \(NA=\sqrt{n_1^2-n_2^2}\). Przy tak małym rdzeniu liczy się falowa natura światła i liczba modów, którą określa
+      częstotliwość znormalizowana (\(a\) to promień rdzenia):</p>
+    <div class="wzor">$$ V = \frac{2\pi a}{\lambda}\,NA $$</div>
+    <p>Dla profilu skokowego prowadzony jest tylko mod podstawowy, gdy \(V &lt; 2{,}405\), czyli poniżej pierwszego zera funkcji Bessela \(J_0\)
+      <a class="cyt" href="#zr-agrawal" data-str="pkt 2.2.3"></a>. Odpowiada to długości fali odcięcia \(\lambda_c = 2\pi a\,NA / 2{,}405\).
+      Dla poglądowych \(a = 4{,}0\) µm i \(NA = 0{,}12\) wychodzi \(\lambda_c \approx 1254\) nm, a \(V = 2{,}30\) przy 1310 nm.</p>
+    <p>W normie warunek ma postać wymagania: kablowa długość fali odcięcia nie większa niż 1260 nm
+      <a class="cyt" href="#zr-g652" data-str="pkt 6.5, tab. 2"></a>.</p>
+
+    <h3>Średnica pola modu i tolerancje geometryczne</h3>
+    <p>Pole modu podstawowego jest zbliżone do gaussowskiego i wychodzi poza rdzeń (rys. 1), dlatego praktycznym parametrem jest średnica pola modu MFD,
+      a nie średnica rdzenia. Dla G.652.D MFD przy 1310 nm ma wartość nominalną z zakresu 8,6–9,2 µm z tolerancją ±0,4 µm.
+      Średnica płaszcza to 125,0 ±0,7 µm, niekoncentryczność rdzenia najwyżej 0,6 µm, a niekołowość płaszcza 1,0 %
+      <a class="cyt" href="#zr-g652" data-str="tab. 2"></a>. Decydują one o stratach spawu. W modelu gaussowskim (wiedza ogólna) transmisja złącza zależy od promieni pól modu
+      \(w_1\), \(w_2\) i przesunięcia osi \(d\):</p>
+    <div class="wzor">$$ T = \left(\frac{2 w_1 w_2}{w_1^2 + w_2^2}\right)^{2} \exp\!\left(-\frac{2 d^2}{w_1^2 + w_2^2}\right) $$</div>
+    <p>Dla skrajnych dozwolonych MFD (9,2 i 8,6 µm) strata wynosi ok. 0,02 dB, a przesunięcie osi o 0,6 µm przy MFD 9,0 µm ok. 0,08 dB.
+      </p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Pasma pracy i parametry transmisyjne.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Pasma i parametry"><span class="litera">b.</span> Pasma pracy i parametry transmisyjne.</h2>
+
+    <h3>Pasma pracy</h3>
+    <p>Okno przezroczystości krzemionki podzielono na pasma O, E, S, C, L i U (tab. 1). Podział jest umowny i służy do ułatwienia dyskusji,
+      a zakresy pracy określają Zalecenia systemowe <a class="cyt" href="#zr-sup39" data-str="tab. 5-1"></a>. Dolna granica pasma O to kablowa długość fali odcięcia, a U służy tylko do utrzymania sieci
+      <a class="cyt" href="#zr-sup39" data-str="pkt 5.2"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Pasma widmowe dla systemów jednomodowych wg ITU-T (G Suppl. 39, tab. 5-1). Granica E/S przy 1460 nm jest według ITU nadal przedmiotem badań.</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Pasmo</th><th>Nazwa</th><th>Zakres [nm]</th><th>Uwagi</th></tr></thead>
+        <tbody>
+          <tr><td>O</td><td>Original</td><td>1260–1360</td><td>systemy bez wzmacniaczy, sieci PON (G.983.1)</td></tr>
+          <tr><td>E</td><td>Extended</td><td>1360–1460</td><td>dostępne przy niskim piku wodnym</td></tr>
+          <tr><td>S</td><td>Short wavelength</td><td>1460–1530</td><td>część może służyć do pompowania wzmacniaczy i kanału nadzorczego</td></tr>
+          <tr><td>C</td><td>Conventional</td><td>1530–1565</td><td>pasmo wzmacniaczy EDFA</td></tr>
+          <tr><td>L</td><td>Long wavelength</td><td>1565–1625</td><td>górna granica wynika z parametrów kabla w zakresie temperatur</td></tr>
+          <tr><td>U</td><td>Ultra-long wavelength</td><td>1625–1675</td><td>tylko utrzymanie sieci, bez ruchu użytkowego</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+
+    <h3>Tłumienność</h3>
+    <p>Tłumienność tworzą rozpraszanie Rayleigha, malejące z czwartą potęgą długości fali, absorpcja jonów OH⁻, która daje pik wodny
+      przy 1383 nm, i absorpcja podczerwona szkła, rosnąca powyżej około 1600 nm <a class="cyt" href="#zr-agrawal" data-str="pkt 2.5"></a>.
+      Minimum leży w okolicy 1550 nm (rys. 2).</p>
+    <p>Norma wymaga od kabla G.652.D nie więcej niż 0,40 dB/km w zakresie 1310–1625 nm, 0,30 dB/km w paśmie 1530–1565 nm
+      i 0,40 dB/km przy 1383 nm po starzeniu wodorowym, czyli praktycznie bez piku wodnego <a class="cyt" href="#zr-g652" data-str="tab. 2"></a>.
+      G.652.B ma limity w trzech punktach (rys. 2) <a class="cyt" href="#zr-g652" data-str="tab. 1"></a>. Wartości rzeczywiste są niższe: w pomiarach OTDR łączy G.652
+      w jednej sieci średnia wyniosła 0,343 dB/km przy 1310 nm i 0,192 dB/km przy 1551 nm <a class="cyt" href="#zr-sup39" data-str="tab. 10-4"></a>.
+</p>
+
+    <figure class="rysunek">
+      <div class="wykres wysoki"><canvas id="w-tlum" role="img" aria-label="Wykres tłumienności w dB/km w funkcji długości fali od 1240 do 1680 nm. Na tle pasm O, E, S, C, L, U: limit kabla G.652.D jako linia schodkowa 0,40 dB/km z obniżeniem do 0,30 w paśmie C, limity G.652.B w trzech punktach oraz sześć zmierzonych punktów łączy G.652, w tym wysoki punkt 0,508 dB/km przy 1383 nm"></canvas></div>
+      <figcaption>Tłumienność w funkcji długości fali: limity kabla z normy i punkty pomiarowe (jedna sieć, 55 włókien G.652, OTDR; średnie). Przy 1383 nm średnia to 0,508 dB/km z odchyleniem 0,224 dB/km, więc pik wodny jest bardzo zmienny. Między punktami nie rysuję krzywej,
+        bo pomiarów jest tylko sześć. Kształt ogólny: spadek z λ⁻⁴, pik przy 1383 nm, minimum w okolicy 1550 nm.</figcaption>
+    </figure>
+
+    <p>W projekcie łącza używa się wartości reprezentatywnych dla łączy ze spawami, np. 0,275 dB/km w paśmie 1530–1565 nm
+      <a class="cyt" href="#zr-g652" data-str="tab. I.1"></a>. Strata łącza to \(A = \alpha L + s\,x + c\,y\): tłumienność kabla razy długość, plus spawy razy strata spawu,
+      plus złącza razy strata złącza <a class="cyt" href="#zr-g652" data-str="pkt I.1"></a>.</p>
+
+    <h3>Dyspersja chromatyczna</h3>
+    <p>W dyspersji chromatycznej składowe widma o różnych długościach fali biegną z różną prędkością i impuls się rozszerza.
+      Dla G.652.B krzywą przy 1310 nm ogranicza wzór, w którym \(\lambda_0\) to długość fali zerowej dyspersji, a \(S_0\) nachylenie w tym punkcie
+      <a class="cyt" href="#zr-g652" data-str="pkt 6.10"></a>:</p>
+    <div class="wzor">$$ D(\lambda) \le \frac{\lambda S_{0\max}}{4}\left[1-\left(\frac{\lambda_{0\min}}{\lambda}\right)^{4}\right] $$</div>
+    <p>Dla G.652.D norma ogranicza przebieg w całym zakresie 1260–1625 nm: \(\lambda_0\) między 1300 a 1324 nm, a powyżej 1460 nm prostymi. Daje to
+      13,3–18,6 ps/(nm·km) przy 1550 nm (rys. 3) <a class="cyt" href="#zr-g652" data-str="tab. 2"></a>; typowa wartość łącza to 17 ps/(nm·km)
+      <a class="cyt" href="#zr-g652" data-str="tab. I.1"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="wykres wysoki"><canvas id="w-dysp" role="img" aria-label="Wykres dyspersji chromatycznej w ps/(nm·km) w funkcji długości fali od 1260 do 1625 nm: obwiednia dolnej i górnej granicy dla włókna G.652.D. Dyspersja przechodzi przez zero między 1300 a 1324 nm i rośnie do 13,3–18,6 przy 1550 nm. Punkt typowy łącza 17 przy 1550 nm"></canvas></div>
+      <figcaption>Granice dyspersji chromatycznej włókna G.652.D policzone z równań (6-2) i (6-3) oraz parametrów z tab. 2 Zalecenia G.652. Punkt: typowa wartość łącza (tab. I.1).</figcaption>
+    </figure>
+
+    <p>Rozszerzenie impulsu to \(\Delta\tau = D\,L\,\Delta\lambda\). Dla 100 km, \(D = 17\) ps/(nm·km) i widma 0,1 nm (wartości poglądowe) to 170 ps,
+      więcej niż bit 10 Gb/s (100 ps), więc w oknie 1550 nm często stosuje się kompensację <a class="cyt" href="#zr-g652" data-str="pkt I.2"></a>.</p>
+
+    <h3>Polaryzacyjna dyspersja modowa (PMD)</h3>
+    <p>PMD wynika z tego, że włókno nie jest idealnie kołowe, więc dwie polaryzacje biegną z nieco różną prędkością. Różnica czasu (DGD) zmienia się losowo
+      i ma rozkład Maxwella z parametrem proporcjonalnym do współczynnika PMD i pierwiastka z długości łącza
+      <a class="cyt" href="#zr-g652" data-str="pkt I.3"></a>. Dlatego PMD specyfikuje się statystycznie: PMD<sub>Q</sub> to górne ograniczenie dla M = 20 połączonych odcinków kabla,
+      przekraczane z prawdopodobieństwem Q = 0,01 %. Dla G.652.B i D wynosi najwyżej 0,20 ps/√km
+      <a class="cyt" href="#zr-g652" data-str="pkt 7.2, tab. 1–2"></a>. W łączu 100 km to rząd 2 ps: mało dla 10 Gb/s (bit 100 ps), ale istotnie dla 40 Gb/s (bit 25 ps).</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Standardy ITU-T G.652 i G.657.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. G.652 i G.657"><span class="litera">c.</span> Standardy ITU-T G.652 i G.657.</h2>
+
+    <h3>G.652: standardowe włókno jednomodowe</h3>
+    <p>G.652 opisuje włókno z zerem dyspersji w okolicy 1310 nm, stosowane w oknach 1310 i 1550 nm. Obecne wydanie pochodzi z sierpnia 2024 r. <a class="cyt" href="#zr-g652" data-str="streszczenie, pkt 1"></a>.
+      Dawniej były cztery kategorie, A–D, ale od wydania z 2016 r. tabele wymagań obejmują tylko G.652.B i G.652.D
+      <a class="cyt" href="#zr-g652" data-str="dziennik zmian"></a>.</p>
+    <p>Kategorie różnią się głównie pikiem wodnym. D ma ograniczoną tłumienność przy 1383 nm, więc może pracować w fragmentach pasm od O do L, a B nie ma takiego wymagania.
+      D ma też ciaśniejsze tolerancje i pełne ograniczenie dyspersji w zakresie 1260–1625 nm (tab. 2)
+      <a class="cyt" href="#zr-g652" data-str="pkt 8, tab. 1–2"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Porównanie wymagań dla kabli i włókien (wartości z wydań 08/2024 Zaleceń G.652 i G.657; „—” oznacza brak wymagania w normie)</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Parametr</th><th>G.652.B</th><th>G.652.D</th><th>G.657.A1 i A2</th><th>G.657.B3</th></tr></thead>
+        <tbody>
+          <tr><td>MFD przy 1310 nm: zakres wartości nominalnej</td><td>8,6–9,5 µm</td><td>8,6–9,2 µm</td><td>8,6–9,2 µm</td><td>8,6–9,2 µm</td></tr>
+          <tr><td>Tolerancja MFD</td><td>±0,6 µm</td><td>±0,4 µm</td><td>±0,4 µm</td><td>±0,4 µm</td></tr>
+          <tr><td>Średnica płaszcza</td><td>125,0 ±1 µm</td><td>125,0 ±0,7 µm</td><td>125,0 ±0,7 µm</td><td>125,0 ±0,7 µm</td></tr>
+          <tr><td>Niekoncentryczność rdzenia, maks.</td><td>0,6 µm</td><td>0,6 µm</td><td>0,5 µm</td><td>0,5 µm</td></tr>
+          <tr><td>Niekołowość płaszcza, maks.</td><td>1,0 %</td><td>1,0 %</td><td>1,0 %</td><td>1,0 %</td></tr>
+          <tr><td>Kablowa długość fali odcięcia, maks.</td><td>1260 nm</td><td>1260 nm</td><td>1260 nm</td><td>1260 nm</td></tr>
+          <tr><td>Tłumienność kabla, maks.</td><td>0,4 (1310), 0,35 (1550), 0,4 (1625) dB/km</td><td>0,40 (1310–1625), 0,30 (1530–1565) dB/km</td><td>jak G.652.D</td><td>jak G.652.D</td></tr>
+          <tr><td>Zero dyspersji λ₀</td><td>1300–1324 nm</td><td>1300–1324 nm</td><td>1300–1324 nm</td><td>1250–1350 nm</td></tr>
+          <tr><td>Maks. nachylenie S₀ w zerze dyspersji [ps/(nm²·km)]</td><td>0,092</td><td>0,092</td><td>0,092</td><td>0,11</td></tr>
+          <tr><td>Dyspersja przy 1550 nm [ps/(nm·km)]</td><td>wg wzoru dla 1310 nm</td><td>13,3–18,6</td><td>13,3–18,6</td><td>wg wzoru dla 1310 nm</td></tr>
+          <tr><td>PMD<sub>Q</sub>, maks. [ps/√km]</td><td>0,20</td><td>0,20</td><td>0,20</td><td>0,50</td></tr>
+          <tr><td>Minimalny promień projektowy</td><td>—</td><td>—</td><td>10 mm (A1), 7,5 mm (A2)</td><td>5 mm</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+
+    <h3>G.657: włókno odporne na zgięcia</h3>
+    <p>G.657 powstało dla sieci dostępowych, także wewnątrz budynków, gdzie włókno układa się na małych promieniach <a class="cyt" href="#zr-g657" data-str="pkt 1, 6"></a>.
+      Kategoria A (A1 i A2) jest podzbiorem G.652.D, więc może być stosowana wszędzie tam, gdzie wymaga się G.652.D. Kategoria B (B3, 5 mm) ma najmniejsze straty na zgięciach, służy do krótkich odcinków (poniżej 1000 m)
+      na końcu sieci i nie musi spełniać G.652.D w dyspersji i PMD (PMD<sub>Q</sub> do 0,50 ps/√km), ale pozostaje zgodna systemowo z G.657.A i G.652.D
+      <a class="cyt" href="#zr-g657" data-str="pkt 1, tab. 2"></a>. W wydaniu z 2024 r. dawną kategorię B2 włączono do A2 <a class="cyt" href="#zr-g657" data-str="streszczenie, tab. 2, uwaga 3"></a>.</p>
+
+    <figure class="tabela">
+      <figcaption>Maksymalna strata na zgięciu włókna [dB] przy 1550 nm / 1625 nm (G.657, 08/2024); dla G.652.D wymagana jest tylko jedna wartość
+        przy dużym promieniu (G.652, tab. 2). „—” oznacza brak wymagania</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Promień i liczba zwojów</th><th>G.652.D</th><th>G.657.A1</th><th>G.657.A2</th><th>G.657.B3</th></tr></thead>
+        <tbody>
+          <tr><td>30 mm, 100 zwojów</td><td>— / 0,1</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>15 mm, 10 zwojów</td><td>—</td><td>0,25 / 1,0</td><td>0,03 / 0,1</td><td>—</td></tr>
+          <tr><td>10 mm, 1 zwój</td><td>—</td><td>0,75 / 1,5</td><td>0,1 / 0,2</td><td>0,03 / 0,1</td></tr>
+          <tr><td>7,5 mm, 1 zwój</td><td>—</td><td>—</td><td>0,5 / 1,0</td><td>0,08 / 0,25</td></tr>
+          <tr><td>5 mm, 1 zwój</td><td>—</td><td>—</td><td>—</td><td>0,15 / 0,45</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+
+    <p>Straty na zgięciu rosną z długością fali, dlatego wystarcza wymaganie przy najwyższej planowanej długości fali <a class="cyt" href="#zr-g657" data-str="pkt 6.6"></a>.
+      Mniejsze straty okupuje się kompromisem z MFD, dyspersją i długością fali odcięcia <a class="cyt" href="#zr-g657" data-str="pkt 6.6, uwaga 4"></a>,
+      np. przez zmodyfikowany profil współczynnika załamania (wiedza ogólna).</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2400">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 300" width="640" role="img" aria-label="Animacja: zgięcie włókna. Krok 1: prosty odcinek, pole modu w rdzeniu. Krok 2: włókno G.652 zgięte z dużym promieniem 30 mm, strata znikoma. Krok 3: włókno G.652 zgięte z promieniem 7,5 mm, światło wycieka na zewnątrz. Krok 4: włókno G.657 zgięte z tym samym promieniem 7,5 mm, wyciek jest mały">
+<defs><marker id="q06-wyciek" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--blad)"/></marker></defs>
+<text class="s-slaby" x="20" y="14" font-size="12">wejście →</text>
+<g data-tylko="1"><path d="M20 150 H440" style="fill:none;stroke:var(--linia);stroke-width:18;stroke-linecap:butt"/><path d="M20 150 H440" style="fill:none;stroke:var(--akcent);stroke-width:9;stroke-opacity:.22;stroke-linecap:butt"/><path d="M20 150 H440" style="fill:none;stroke:var(--akcent);stroke-width:2.5;stroke-linecap:butt"/><text class="s-tekst" x="30" y="125" font-size="13" font-weight="600">prosty odcinek</text><text class="s-slaby" x="30" y="195" font-size="12">pole modu (jasne) mieści się w rdzeniu i najbliższym płaszczu</text></g>
+<g data-tylko="2"><path d="M20 30 H250 A120 120 0 0 1 250 270 H20" style="fill:none;stroke:var(--linia);stroke-width:18;stroke-linecap:butt"/><path d="M20 30 H250 A120 120 0 0 1 250 270 H20" style="fill:none;stroke:var(--akcent);stroke-width:9;stroke-opacity:.22;stroke-linecap:butt"/><path d="M20 30 H250 A120 120 0 0 1 250 270 H20" style="fill:none;stroke:var(--akcent);stroke-width:2.5;stroke-linecap:butt"/><path d="M365.2 83.5 L373.8 78.5" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M383.0 150.0 L393.0 150.0" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M365.2 216.5 L373.8 221.5" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M250 150 L310.0 46.1" style="stroke:var(--tekst-3);stroke-dasharray:4 3;fill:none"/><text class="s-slaby" x="284" y="114" font-size="12">R = 30 mm</text><text class="s-tekst" x="470" y="130" font-size="13" font-weight="600">G.652</text><text class="s-slaby" x="470" y="148" font-size="12">duży promień:</text><text class="s-slaby" x="470" y="164" font-size="12">wyciek znikomy</text></g>
+<g data-tylko="3"><path d="M20 120 H250 A30 30 0 0 1 250 180 H20" style="fill:none;stroke:var(--linia);stroke-width:18;stroke-linecap:butt"/><path d="M20 120 H250 A30 30 0 0 1 250 180 H20" style="fill:none;stroke:var(--akcent);stroke-width:9;stroke-opacity:.22;stroke-linecap:butt"/><path d="M20 120 H250 A30 30 0 0 1 250 180 H20" style="fill:none;stroke:var(--akcent);stroke-width:2.5;stroke-linecap:butt"/><path d="M261.1 108.5 L272.5 66.0" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M282.9 122.4 L316.6 94.1" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M293.0 150.0 L337.0 150.0" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M282.9 177.6 L316.6 205.9" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M261.1 191.5 L272.5 234.0" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M250 150 L265.0 124.0" style="stroke:var(--tekst-3);stroke-dasharray:4 3;fill:none"/><text class="s-slaby" x="258" y="144" font-size="11">R</text><text class="s-tekst" x="470" y="130" font-size="13" font-weight="600">G.652, R = 7,5 mm</text><text class="s-slaby" x="470" y="148" font-size="12">mały promień:</text><text class="s-slaby" x="470" y="164" font-size="12">moc wycieka do płaszcza</text><text class="s-slaby" x="30" y="100" font-size="12">wejście: pełna moc</text><text class="s-slaby" x="30" y="206" font-size="12">wyjście: moc zmniejszona</text></g>
+<g data-tylko="4"><path d="M20 120 H250 A30 30 0 0 1 250 180 H20" style="fill:none;stroke:var(--ok);stroke-width:22;stroke-linecap:butt"/><path d="M20 120 H250 A30 30 0 0 1 250 180 H20" style="fill:none;stroke:var(--linia);stroke-width:18;stroke-linecap:butt"/><path d="M20 120 H250 A30 30 0 0 1 250 180 H20" style="fill:none;stroke:var(--akcent);stroke-width:9;stroke-opacity:.22;stroke-linecap:butt"/><path d="M20 120 H250 A30 30 0 0 1 250 180 H20" style="fill:none;stroke:var(--akcent);stroke-width:2.5;stroke-linecap:butt"/><path d="M290.4 135.3 L301.7 131.2" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M290.4 164.7 L301.7 168.8" style="stroke:var(--blad);stroke-width:2.2;fill:none" marker-end="url(#q06-wyciek)"/><path d="M250 150 L265.0 124.0" style="stroke:var(--tekst-3);stroke-dasharray:4 3;fill:none"/><text class="s-slaby" x="258" y="144" font-size="11">R</text><text class="s-tekst" x="470" y="130" font-size="13" font-weight="600">G.657, R = 7,5 mm</text><text class="s-slaby" x="470" y="148" font-size="12">ten sam promień:</text><text class="s-slaby" x="470" y="164" font-size="12">wyciek wyraźnie mniejszy</text><text class="s-slaby" x="470" y="190" font-size="11" style="fill:var(--ok)">zielony obrys: profil</text><text class="s-slaby" x="470" y="204" font-size="11" style="fill:var(--ok)">odporny na zgięcia</text><text class="s-slaby" x="30" y="100" font-size="12">wejście: pełna moc</text><text class="s-slaby" x="30" y="206" font-size="12">wyjście: moc prawie zachowana</text></g>
+</svg></div>
+      <p class="krok-opis" data-krok="1">Prosty odcinek: pole modu mieści się w rdzeniu i w najbliższej części płaszcza, a moc nie opuszcza włókna.</p>
+      <p class="krok-opis" data-krok="2">Włókno G.652 zgięte z promieniem 30 mm: pole modu jest tylko lekko przesunięte, więc strata jest znikoma. To warunek, dla którego sprawdza się G.652.</p>
+      <p class="krok-opis" data-krok="3">To samo włókno G.652 z promieniem 7,5 mm: pole po zewnętrznej stronie zgięcia nie jest już prowadzone i część mocy wycieka do płaszcza, a dalej na zewnątrz.</p>
+      <p class="krok-opis" data-krok="4">Włókno G.657 przy tym samym promieniu 7,5 mm: zmodyfikowany profil lepiej utrzymuje pole w rdzeniu, więc wyciek jest wyraźnie mniejszy.</p>
+      <figcaption>Zgięcie włókna: schemat poglądowy, nie w skali. Wartości dopuszczalnych strat podaje tab. 3.</figcaption>
+    </figure>
+
+    <h3>Zastosowania i miejsce w rodzinie G.65x</h3>
+    <p>G.652.D jest włóknem podstawowym sieci szkieletowych, metropolitalnych i dostępowych. G.657.A można stosować tam, gdzie dotąd G.652.D, bo ma te same własności transmisyjne i złączowe
+      <a class="cyt" href="#zr-g657" data-str="pkt 1"></a>, a zakresy MFD są identyczne. G.657.A2 i B3 stosuje się wewnątrz budynków i przy zakończeniach abonenckich (FTTH).</p>
+    <p>Na tle: G.653 to włókno z przesuniętą dyspersją (zero przy 1550 nm), G.654 z przesuniętą długością fali odcięcia (długie trasy, podmorskie),
+      G.655 i G.656 z niezerową dyspersją (DWDM). Opisy tych klas to wiedza ogólna (tytuły Zaleceń sprawdzono w ITU).</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-g652" data-rodzaj="norma">ITU-T, „Characteristics of a single-mode optical fibre and cable,” Recommendation ITU-T G.652, ed. 10.0, Aug. 2024 (zatwierdzone 29 sierpnia 2024). [Online].
+        Available: <a href="https://www.itu.int/rec/T-REC-G.652-202408-I/en">https://www.itu.int/rec/T-REC-G.652-202408-I/en</a> (dostęp: 17 grudnia 2026).
+        Numeracja punktów i tabel jak w tekście Zalecenia.</li>
+      <li id="zr-g657" data-rodzaj="norma">ITU-T, „Characteristics of a bending-loss insensitive single-mode optical fibre and cable,” Recommendation ITU-T G.657, ed. 5.0, Aug. 2024 (zatwierdzone 29 sierpnia 2024;
+        plik zastąpiony 5 grudnia 2024 po poprawce literówki). [Online]. Available: <a href="https://www.itu.int/rec/T-REC-G.657-202408-I/en">https://www.itu.int/rec/T-REC-G.657-202408-I/en</a>
+        (dostęp: 17 grudnia 2026).</li>
+      <li id="zr-agrawal" data-rodzaj="podręcznik">G. P. Agrawal, <i>Fiber-Optic Communication Systems</i>, 5th ed. Wiley, 2021, ISBN 978-1-119-73736-0.
+        Odwołania dotyczą rozdz. 2 („Optical Fibers”); numery punktów jak w spisie treści wydawcy.</li>
+      <li id="zr-sup39" data-rodzaj="dokumentacja">ITU-T, „Optical system design and engineering considerations,” ITU-T G-series Supplement 39, ed. 5.0, Oct. 2025 (zatwierdzone 24 października 2025). [Online].
+        Available: <a href="https://www.itu.int/rec/T-REC-G.Sup39-202510-I/en">https://www.itu.int/rec/T-REC-G.Sup39-202510-I/en</a> (dostęp: 17 grudnia 2026).
+        Suplement jest dokumentem informacyjnym ITU-T, nie Zaleceniem.</li>
     </ol>
   </section>
 </article>
@@ -62,7 +300,91 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Wykresy: tłumienność (limity z G.652 i pomiary z G Suppl. 39) oraz dyspersja G.652.D (z równań 6-2 i 6-3). */
+  var PASMA = [["O", 1260, 1360], ["E", 1360, 1460], ["S", 1460, 1530], ["C", 1530, 1565], ["L", 1565, 1625], ["U", 1625, 1675]];
+  function pasmaWtyczka(k) {
+    return {
+      id: "pasma",
+      beforeDatasetsDraw: function (c) {
+        var x = c.scales.x, a = c.chartArea, g = c.ctx;
+        g.save();
+        PASMA.forEach(function (p, i) {
+          var x1 = x.getPixelForValue(p[1]), x2 = x.getPixelForValue(p[2]);
+          g.globalAlpha = i % 2 ? 0.07 : 0.14;
+          g.fillStyle = k.seria[2];
+          g.fillRect(x1, a.top, x2 - x1, a.bottom - a.top);
+          g.globalAlpha = 1;
+          g.fillStyle = k.tekst2;
+          g.font = "600 13px sans-serif";
+          g.textAlign = "center";
+          g.fillText(p[0], (x1 + x2) / 2, a.top + 16);
+        });
+        g.restore();
+      }
+    };
+  }
+  Obrona.wykres("w-tlum", function (k) {
+    return {
+      type: "scatter",
+      plugins: [pasmaWtyczka(k), {
+        id: "pik",
+        afterDatasetsDraw: function (c) {
+          var x = c.scales.x, y = c.scales.y, g = c.ctx;
+          g.save(); g.fillStyle = k.tekst; g.font = "12px sans-serif"; g.textAlign = "left";
+          g.fillText("pik wodny", x.getPixelForValue(1393), y.getPixelForValue(0.508) + 4);
+          g.restore();
+        }
+      }],
+      data: { datasets: [
+        { type: "line", label: "G.652.D: maksimum dla kabla (norma)", data: [{ x: 1310, y: 0.40 }, { x: 1530, y: 0.40 }, { x: 1530, y: 0.30 }, { x: 1565, y: 0.30 }, { x: 1565, y: 0.40 }, { x: 1625, y: 0.40 }],
+          borderColor: k.seria[1], borderWidth: 2.5, pointRadius: 0 },
+        { label: "G.652.B: limity (1310, 1550, 1625 nm)", data: [{ x: 1310, y: 0.4 }, { x: 1550, y: 0.35 }, { x: 1625, y: 0.4 }],
+          backgroundColor: "transparent", borderColor: k.seria[3], borderWidth: 2, pointStyle: "triangle", pointRadius: 6 },
+        { label: "pomiary OTDR łączy G.652 (średnie)", data: [{ x: 1241, y: 0.42 }, { x: 1310, y: 0.343 }, { x: 1383, y: 0.508 }, { x: 1551, y: 0.192 }, { x: 1621, y: 0.209 }, { x: 1642, y: 0.22 }],
+          backgroundColor: k.seria[0], borderColor: k.seria[0], pointRadius: 5 }
+      ] },
+      options: {
+        parsing: false, animation: false,
+        plugins: { legend: { position: "bottom" }, tooltip: { enabled: true, callbacks: { label: function (c) { return c.dataset.label + ": " + c.parsed.y.toFixed(3).replace(".", ",") + " dB/km przy " + c.parsed.x + " nm"; } } } },
+        scales: {
+          x: { type: "linear", min: 1220, max: 1680, title: { display: true, text: "długość fali [nm]" }, ticks: { stepSize: 40 } },
+          y: { min: 0, max: 0.6, title: { display: true, text: "tłumienność [dB/km]" } }
+        }
+      }
+    };
+  });
+
+  function dysp(S, l0, l) { return l * S / 4 * (1 - Math.pow(l0 / l, 4)); }
+  Obrona.wykres("w-dysp", function (k) {
+    var S0min = 0.073, S0max = 0.092, L0min = 1300, L0max = 1324, dol = [], gora = [];
+    for (var l = 1260; l <= 1625; l += 5) {
+      var d, g;
+      if (l <= 1460) {
+        d = l <= L0max ? dysp(S0max, L0max, l) : dysp(S0min, L0max, l);
+        g = l <= L0min ? dysp(S0min, L0min, l) : dysp(S0max, L0min, l);
+      } else {
+        d = 8.625 + 0.052 * (l - 1460);
+        g = 12.472 + 0.068 * (l - 1460);
+      }
+      dol.push({ x: l, y: d }); gora.push({ x: l, y: g });
+    }
+    return {
+      type: "line",
+      data: { datasets: [
+        { label: "dolna granica", data: dol, borderColor: k.seria[0], borderWidth: 2, pointRadius: 0, fill: false },
+        { label: "obwiednia G.652.D (granica dolna i górna)", data: gora, borderColor: k.seria[0], backgroundColor: k.przezroczysty(k.seria[0], 0.22), borderWidth: 2, pointRadius: 0, fill: "-1" },
+        { type: "scatter", label: "typowa wartość łącza przy 1550 nm (17)", data: [{ x: 1550, y: 17 }], backgroundColor: k.seria[1], borderColor: k.seria[1], pointRadius: 6 }
+      ] },
+      options: {
+        parsing: false, animation: false,
+        plugins: { legend: { position: "bottom", labels: { filter: function (it) { return it.text !== "dolna granica"; } } }, tooltip: { enabled: false } },
+        scales: {
+          x: { type: "linear", min: 1260, max: 1625, title: { display: true, text: "długość fali [nm]" }, ticks: { stepSize: 40 } },
+          y: { min: -8, max: 26, title: { display: true, text: "dyspersja D [ps/(nm·km)]" } }
+        }
+      }
+    };
+  });
 </script>
 </body>
 </html>
