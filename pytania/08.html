@@ -7,6 +7,59 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-pusty { fill: var(--tlo-2); stroke: var(--tekst-3); stroke-dasharray: 4 3; }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-siatka { stroke: var(--linia); stroke-width: 1; fill: none; }
+  svg .s-przerywana { stroke: var(--tekst-3); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+  svg .s-strata { fill: var(--akcent-tlo); stroke: var(--akcent); stroke-width: 1.5; }
+  svg .s-zapas { fill: color-mix(in srgb, var(--ok) 28%, transparent); stroke: var(--ok); stroke-width: 1.5; }
+  svg .s-kara { fill: color-mix(in srgb, var(--ostrzezenie) 28%, transparent); stroke: var(--ostrzezenie); stroke-width: 1.5; }
+  svg .s-rdzen { fill: var(--akcent); stroke: none; }
+  svg .s-kropka { fill: var(--tekst); stroke: none; }
+  svg .s-zlacze { fill: var(--tekst); stroke: var(--tlo); stroke-width: 1.5; }
+  svg .s-spaw { stroke: var(--akcent); stroke-width: 2.5; fill: none; }
+
+  /* Kalkulator bilansu mocy. */
+  .kalkulator .kalk-przyciski, .kalkulator .kalk-siatka, .kalkulator .kalk-wynik { text-align: left; }
+  .kalk-przyciski { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .9rem; }
+  .kalk-siatka { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .6rem 1.4rem; }
+  .kalk-grupa { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .kalk-grupa > legend { font-family: var(--font-ui); font-weight: 600; font-size: .9rem; padding: 0; margin: 0 0 .35rem; color: var(--tekst); }
+  .kalk-pole { display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; align-items: center; margin-bottom: .55rem; font-family: var(--font-ui); font-size: .85rem; }
+  .kalk-pole > label { grid-column: 1 / -1; color: var(--tekst-2); }
+  .kalk-pole input[type="range"] { width: 100%; min-width: 0; accent-color: var(--akcent); }
+  .kalk-pole .kalk-liczba { display: inline-flex; align-items: center; gap: .3rem; }
+  .kalk-pole input[type="number"], .kalk-pole select {
+    font: inherit; font-family: var(--font-ui); font-size: .85rem; color: var(--tekst); background: var(--powierzchnia);
+    border: 1px solid var(--linia); border-radius: 6px; padding: .2rem .35rem;
+  }
+  .kalk-pole input[type="number"] { width: 5.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .kalk-pole select { grid-column: 1 / -1; width: 100%; }
+  .kalk-pole .kalk-jedn { color: var(--tekst-3); min-width: 2.2rem; }
+  .kalk-wynik { margin-top: 1rem; border-top: 1px solid var(--linia); padding-top: .9rem; font-family: var(--font-ui); }
+  .kalk-status { display: block; padding: .6rem .85rem; border-radius: 8px; border: 1.5px solid var(--linia); font-weight: 600; font-size: .95rem; }
+  .kalk-status[data-stan="ok"] { border-color: var(--ok); color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .kalk-status[data-stan="granica"] { border-color: var(--ostrzezenie); color: var(--ostrzezenie); background: color-mix(in srgb, var(--ostrzezenie) 12%, transparent); }
+  .kalk-status[data-stan="blad"] { border-color: var(--blad); color: var(--blad); background: color-mix(in srgb, var(--blad) 12%, transparent); }
+  .kalk-pasek { display: flex; height: 1.6rem; margin: .8rem 0 .3rem; border: 1px solid var(--linia); border-radius: 6px; overflow: hidden; background: var(--tlo-2); }
+  .kalk-pasek > span { display: block; height: 100%; min-width: 0; }
+  .kalk-legenda { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .78rem; color: var(--tekst-2); margin-bottom: .8rem; }
+  .kalk-legenda i { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .3rem; vertical-align: -.1rem; }
+  .kalk-tabela { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .kalk-tabela td { padding: .25rem .4rem; border-bottom: 1px solid var(--linia); }
+  .kalk-tabela td:last-child { text-align: right; white-space: nowrap; }
+  .kalk-tabela tr.razem td { font-weight: 600; border-top: 2px solid var(--tekst-3); }
+  .kalk-uwagi { margin: .7rem 0 0; font-size: .85rem; color: var(--tekst-2); }
+  .kalk-uwagi p { margin: .25rem 0; }
+  .kalk-uwagi .zle { color: var(--blad); font-weight: 600; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="8">
 <main class="uklad">
@@ -24,24 +77,318 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Jednostki: \(P[\mathrm{dBm}] = 10\log_{10}(P/1\,\mathrm{mW})\). Straty dodają się w dB. 3 dB to połowa mocy, 10 dB to jedna dziesiąta, 28 dB to ok. 630 razy mniej.</li>
+      <li>Budżet \(B = P_{Tx,\min} - S_{Rx}\). Warunek dolny: \(A + P_k + M \le B\) (straty, kara mocy, margines). Warunek górny: \(P_{Tx,\max} - A_{\min} \le P_{ov}\) (przeciążenie). Liczy się najgorszy przypadek.</li>
+      <li>Straty toru: \(A = \alpha L + n_c a_c + n_s a_s + A_{sp}\). Wartości graniczne: włókno G.652.D do 0,40 dB/km, złącze do 0,5 dB, spaw łukowy typowo 0,08 dB (maks. 0,30 dB), splitter 1:32 do 17,5 dB (G.671).</li>
+      <li>Przykład punkt–punkt: 20 km, budżet 19 dB, straty 9,4 dB + kara 1 dB + margines 3 dB = 13,4 dB, zapas 5,6 dB.</li>
+      <li>GPON (G.984.2): klasa B 10–25 dB, B+ 13–28 dB, C+ 17–32 dB. Dla B+ wynik 1,5 − (−27) − 0,5 = 28 dB. Przykład 10 km i 1:32: straty ok. 24 dB, zapas ok. 4 dB, po marginesie 3 dB zostaje ok. 1 dB.</li>
+      <li>Splitter: strata idealna \(10\log_{10}N\) plus nadmiarowa (PLC lub FBT). Kaskada 1:4 + 1:8 to w sumie do 18,0 dB, czyli więcej niż jeden 1:32 (17,5 dB).</li>
+      <li>Złącza: przesunięcie osiowe i kątowe, szczelina, różnica MFD, brud. APC ogranicza odbicia. Zgięcia: G.657 (A1 10 mm, A2 7,5 mm, B3 5 mm), najwrażliwszy 1550 nm. Drugi warunek to bilans czasowy (pyt. 9).</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Zasada obliczania bilansu mocy.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Zasada bilansu mocy"><span class="litera">a.</span> Zasada obliczania bilansu mocy.</h2>
+
+    <h3>Jednostki: dBm i dB</h3>
+    <p>Moc optyczną podaje się w dBm, czyli w decybelach względem 1 mW, a straty i wzmocnienia w dB. Logarytm zamienia mnożenie przez transmitancje kolejnych elementów na dodawanie ich strat, a moce od miliwatów do mikrowatów mieszczą się w kilkudziesięciu decybelach
+      <a class="cyt" href="#zr-agrawal"></a>.</p>
+    <div class="wzor">$$ P\,[\mathrm{dBm}] = 10\log_{10}\frac{P}{1\,\mathrm{mW}}, \qquad A\,[\mathrm{dB}] = 10\log_{10}\frac{P_{\mathrm{we}}}{P_{\mathrm{wy}}}. $$</div>
+    <p>Moc 1 mW to 0 dBm, 5 dBm to około 3,2 mW, a −27 dBm to około 2 µW. Strata 3 dB oznacza połowę mocy, a 28 dB zmniejszenie jej około 630 razy.</p>
+
+    <h3>Zasada bilansu</h3>
+    <p>Bilans sprawdza, czy moc na wejściu odbiornika mieści się w jego zakresie pracy. Dolną granicą jest czułość \(S_{Rx}\), czyli najniższa moc, przy której
+      stopa błędów jest jeszcze akceptowalna, a górną moc przeciążenia \(P_{ov}\). Liczy się najgorszy przypadek: minimalna moc nadajnika i maksymalne straty dla warunku dolnego,
+      maksymalna moc nadajnika i minimalne straty dla górnego.</p>
+    <div class="wzor">$$ B = P_{Tx,\min} - S_{Rx}, \qquad A = \alpha L + n_c a_c + n_s a_s + A_{sp}, $$</div>
+    <div class="wzor">$$ A + P_k + M \le B, \qquad P_{Tx,\max} - A_{\min} \le P_{ov}. $$</div>
+    <p>Straty \(A\) składają się z tłumienia włókna (tłumienność \(\alpha\) w dB/km razy długość \(L\)), \(n_c\) złączy po \(a_c\), \(n_s\) spawów po \(a_s\) i strat spliterów \(A_{sp}\).
+      Tę samą sumę, bez spliterów, podaje G.652 w dodatku I. Zastrzega przy tym, że nie obejmuje ona złączy sprzętowych na końcach łącza, więc trzeba je dodać <a class="cyt" href="#zr-g652"></a>.
+      Dalej jest kara mocy \(P_k\) za dyspersję, odbicia i szum. Norma G.984.2 przyjmuje dla toru GPON 1 dB <a class="cyt" href="#zr-g984"></a>.
+      Wreszcie margines \(M\) na starzenie, dodatkowe spawy po naprawach i zmiany temperatury. G.652 zaleca zarezerwować na to odpowiedni zapas <a class="cyt" href="#zr-g652"></a>.
+      Często przyjmuje się 3 dB, ale to konwencja projektanta, nie wartość z normy.</p>
+
+    <h3>Przykład 1: łącze punkt–punkt</h3>
+    <p>Łącze 1310 nm po włóknie G.652.D ma 20 km. Parametry nadajnika i odbiornika są poglądowe: moc nadajnika od −5 do 0 dBm, czułość −24 dBm, przeciążenie −3 dBm.
+      Tłumienność przyjmuję 0,40 dB/km, czyli maksimum dla kabla G.652.D <a class="cyt" href="#zr-g652"></a>. Złącze ma 0,5 dB (limit), a spaw 0,08 dB (wartość typowa dla spawu łukowego), oba z G.671 <a class="cyt" href="#zr-g671"></a>.</p>
+    <ol>
+      <li>Budżet: \(B = -5 - (-24) = 19\) dB.</li>
+      <li>Włókno: 20 · 0,40 = 8,0 dB. Dwa złącza: 1,0 dB. Pięć spawów: 0,4 dB. Razem \(A = 9{,}4\) dB.</li>
+      <li>Z karą 1 dB i marginesem 3 dB potrzeba 13,4 dB.</li>
+      <li>Zapas: 19 − 13,4 = 5,6 dB, więc warunek jest spełniony. Na odbiornik trafia co najmniej −5 − 9,4 − 1 = −15,4 dBm.</li>
+      <li>Przeciążenie: 0 − 9,4 = −9,4 dBm, poniżej −3 dBm, więc tłumik niepotrzebny.</li>
+      <li>Zasięg: zapas wystarcza na dodatkowe 5,6 / 0,40 = 14 km, czyli łącznie ok. 34 km.</li>
+    </ol>
+
+    <figure class="rysunek" data-kroki data-interwal="2200">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 300" width="720" role="img" aria-label="Animacja: poziom mocy w łączu punkt–punkt, od −5 dBm na wyjściu nadajnika, przez straty złączy, włókna, spawów, karę i margines, do czułości odbiornika −24 dBm i zapasu 5,6 dB">
+        <!-- siatka poziomów -->
+        <g class="s-siatka">
+          <path d="M60 40 H 700"/><path d="M60 90 H 700"/><path d="M60 140 H 700"/><path d="M60 190 H 700"/>
+        </g>
+        <g class="s-slaby" font-size="12" text-anchor="end">
+          <text x="54" y="44">−5</text><text x="54" y="94">−10</text><text x="54" y="144">−15</text><text x="54" y="194">−20</text><text x="54" y="234">−24</text>
+          <text x="54" y="18" font-size="11">dBm</text>
+        </g>
+
+        <!-- Tx -->
+        <g data-od="2" data-podswietl="2">
+          <path class="s-spaw" d="M70 40 H 134"/>
+          <text class="s-tekst" x="102" y="28" text-anchor="middle" font-size="13">Tx −5 dBm</text>
+          <text class="s-tekst" x="102" y="258" text-anchor="middle" font-size="13">nadajnik</text>
+          <text class="s-slaby" x="102" y="274" text-anchor="middle" font-size="12">min. moc</text>
+        </g>
+        <!-- złącza -->
+        <g data-od="3" data-podswietl="3">
+          <rect class="s-strata" x="150" y="40" width="64" height="10"/>
+          <text class="s-tekst" x="182" y="34" text-anchor="middle" font-size="12">−6,0</text>
+          <text class="s-tekst" x="182" y="258" text-anchor="middle" font-size="13">złącza</text>
+          <text class="s-slaby" x="182" y="274" text-anchor="middle" font-size="12">2 × 0,5 dB</text>
+        </g>
+        <!-- włókno -->
+        <g data-od="4" data-podswietl="4">
+          <rect class="s-strata" x="230" y="50" width="64" height="80"/>
+          <text class="s-tekst" x="262" y="44" text-anchor="middle" font-size="12">−14,0</text>
+          <text class="s-tekst" x="262" y="258" text-anchor="middle" font-size="13">włókno</text>
+          <text class="s-slaby" x="262" y="274" text-anchor="middle" font-size="12">20 km · 0,40</text>
+        </g>
+        <!-- spawy -->
+        <g data-od="5" data-podswietl="5">
+          <rect class="s-strata" x="310" y="130" width="64" height="4"/>
+          <text class="s-tekst" x="342" y="124" text-anchor="middle" font-size="12">−14,4</text>
+          <text class="s-tekst" x="342" y="258" text-anchor="middle" font-size="13">spawy</text>
+          <text class="s-slaby" x="342" y="274" text-anchor="middle" font-size="12">5 × 0,08 dB</text>
+        </g>
+        <!-- kara -->
+        <g data-od="6" data-podswietl="6">
+          <rect class="s-kara" x="390" y="134" width="64" height="10"/>
+          <text class="s-tekst" x="422" y="128" text-anchor="middle" font-size="12">−15,4</text>
+          <text class="s-tekst" x="422" y="258" text-anchor="middle" font-size="13">kara mocy</text>
+          <text class="s-slaby" x="422" y="274" text-anchor="middle" font-size="12">1 dB</text>
+        </g>
+        <!-- margines -->
+        <g data-od="7" data-podswietl="7">
+          <rect class="s-kara" x="470" y="144" width="64" height="30"/>
+          <text class="s-tekst" x="502" y="138" text-anchor="middle" font-size="12">−18,4</text>
+          <text class="s-tekst" x="502" y="258" text-anchor="middle" font-size="13">margines</text>
+          <text class="s-slaby" x="502" y="274" text-anchor="middle" font-size="12">3 dB</text>
+        </g>
+        <!-- zapas i czułość -->
+        <g data-od="8" data-podswietl="8">
+          <rect class="s-zapas" x="550" y="174" width="64" height="56"/>
+          <text class="s-wynik" x="582" y="208" text-anchor="middle" font-size="15">5,6 dB</text>
+          <text class="s-tekst" x="582" y="258" text-anchor="middle" font-size="13">zapas</text>
+          <text class="s-slaby" x="582" y="274" text-anchor="middle" font-size="12">do czułości</text>
+          <path class="s-przerywana" d="M60 230 H 700"/>
+          <text class="s-tekst" x="68" y="222" font-size="13">czułość odbiornika −24 dBm</text>
+        </g>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Oś pionowa to poziom mocy w dBm. Od mocy minimalnej nadajnika kolejne elementy toru ją obniżają, aż do czułości odbiornika.</p>
+      <p class="krok-opis" data-krok="2">Nadajnik: minimalna moc −5 dBm. Od niej zaczynamy, bo sprawdzamy najgorszy przypadek.</p>
+      <p class="krok-opis" data-krok="3">Dwa złącza zabierają 2 · 0,5 = 1,0 dB. Poziom: −6,0 dBm.</p>
+      <p class="krok-opis" data-krok="4">Włókno 20 km po 0,40 dB/km zabiera 8,0 dB. Poziom: −14,0 dBm. To największa pozycja w tym łączu.</p>
+      <p class="krok-opis" data-krok="5">Pięć spawów po 0,08 dB zabiera 0,4 dB. Poziom: −14,4 dBm.</p>
+      <p class="krok-opis" data-krok="6">Kara mocy 1 dB (dyspersja, odbicia, szum). Poziom: −15,4 dBm to moc, jaka naprawdę trafia do odbiornika.</p>
+      <p class="krok-opis" data-krok="7">Margines 3 dB na starzenie i naprawy. Poziom: −18,4 dBm.</p>
+      <p class="krok-opis" data-krok="8">Czułość odbiornika to −24 dBm. Do niej zostaje 5,6 dB zapasu, więc łącze spełnia bilans.</p>
+      <figcaption>Przykład 1: poziom mocy w łączu punkt–punkt 20 km. Wartości nadajnika, odbiornika, kary i marginesu są poglądowe;
+        tłumienność, straty złącza i spawu pochodzą z G.652 i G.671 <a class="cyt" href="#zr-g652"></a>, <a class="cyt" href="#zr-g671"></a>.</figcaption>
+    </figure>
+
+    <h3>Przykład 2: sieć GPON</h3>
+    <p>W sieci PON jeden nadajnik w centrali (OLT) obsługuje wiele terminali abonenckich (ONT) przez pasywny splitter, dlatego to splitter jest największą pozycją bilansu.
+      Norma G.984.2 opisuje klasy budżetu sieci dystrybucyjnej: A 5–20 dB, B 10–25 dB i C 15–30 dB <a class="cyt" href="#zr-g984"></a>.
+      Klasa B+ z budżetem 13–28 dB jest w Aneksie A, a klasa C+ z budżetem 17–32 dB w Dodatku V, który nie należy do normy i opisuje najlepszą praktykę przemysłową <a class="cyt" href="#zr-g984"></a>.</p>
+    <p>Dla klasy B+ moc OLT wynosi co najmniej +1,5 dBm, czułość ONT −27 dBm, a kara toru 0,5 dB. Stąd 1,5 − (−27) − 0,5 = 28 dB, czyli dokładnie maksymalna strata z normy.
+      W kierunku w górę wychodzi to samo: 0,5 − (−28) − 0,5 = 28 dB <a class="cyt" href="#zr-g984"></a>.</p>
+    <p>Przyjmuję trasę 10 km: 8 km magistrali, splitter 1:32 i 2 km przyłącza abonenckiego, razem 4 złącza i 6 spawów. Straty jednostkowe jak wyżej, a splitter 1:32 ma stratę maksymalną 17,5 dB <a class="cyt" href="#zr-g671"></a>.</p>
+    <ol>
+      <li>Włókno: 10 · 0,40 = 4,0 dB. Złącza: 4 · 0,5 = 2,0 dB. Spawy: 6 · 0,08 ≈ 0,5 dB. Splitter: 17,5 dB. Razem \(A \approx 24{,}0\) dB, wobec 28 dB dla klasy B+.</li>
+      <li>Moc na ONT w dół: 1,5 − 24,0 − 0,5 = −23,0 dBm przy czułości −27 dBm, czyli zapas ok. 4 dB. Po odjęciu marginesu 3 dB zostaje ok. 1 dB: sieć działa, ale bez dużego luzu.</li>
+      <li>Przeciążenie dla najbliższego ONT: +5 − 19,8 ≈ −14,8 dBm, poniżej −8 dBm (użyłem minimalnej straty splitera 13,3 dB). Norma dopuszcza do 15 dB różnicy strat między ONT <a class="cyt" href="#zr-g984"></a>, więc ten warunek sprawdza się osobno.</li>
+      <li>Zasięg: bez marginesu (28 − 17,5 − 2,0 − 0,5) / 0,40 ≈ 20 km, z marginesem 3 dB ok. 12,5 km. Norma ogranicza też odległość do 20 km <a class="cyt" href="#zr-g984"></a>.</li>
+    </ol>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 340" width="720" role="img" aria-label="Schemat sieci GPON: OLT, magistrala 8 km, splitter 1:32 ze stratą 17,5 dB, przyłącza 2 km do terminali ONT; poniżej wariant z kaskadą splitterów 1:4 i 1:8">
+        <defs><marker id="p8-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+        <text class="s-tekst" x="16" y="20" font-size="14" font-weight="600">Jeden splitter 1:32</text>
+        <rect class="s-akcent" x="16" y="64" width="90" height="56" rx="6"/>
+        <text class="s-tekst" x="61" y="88" text-anchor="middle" font-size="15" font-weight="600">OLT</text>
+        <text class="s-slaby" x="61" y="106" text-anchor="middle" font-size="12">+1,5 dBm (min.)</text>
+        <path class="s-linia" stroke-width="2" d="M106 92 H 330"/>
+        <text class="s-tekst" x="218" y="84" text-anchor="middle" font-size="13">magistrala 8 km · 3,2 dB</text>
+        <circle class="s-zlacze" cx="120" cy="92" r="5"/>
+        <path class="s-spaw" d="M170 84 V 100"/><path class="s-spaw" d="M230 84 V 100"/><path class="s-spaw" d="M290 84 V 100"/>
+        <circle class="s-zlacze" cx="316" cy="92" r="5"/>
+        <rect class="s-pole" x="330" y="68" width="76" height="48" rx="4"/>
+        <text class="s-tekst" x="368" y="89" text-anchor="middle" font-size="15" font-weight="600">1:32</text>
+        <text class="s-slaby" x="368" y="106" text-anchor="middle" font-size="12">do 17,5 dB</text>
+        <path class="s-linia" stroke-width="1.5" d="M406 92 L 540 36"/><path class="s-linia" stroke-width="1.5" d="M406 92 L 540 92"/><path class="s-linia" stroke-width="1.5" d="M406 92 L 540 148"/>
+        <circle class="s-zlacze" cx="420" cy="92" r="5"/>
+        <text class="s-slaby" x="472" y="170" text-anchor="middle" font-size="12">przyłącza po 2 km</text>
+        <rect class="s-pole" x="540" y="22" width="80" height="28" rx="4"/><text class="s-tekst" x="580" y="41" text-anchor="middle" font-size="13">ONT 1</text>
+        <rect class="s-pole" x="540" y="78" width="80" height="28" rx="4"/><text class="s-tekst" x="580" y="97" text-anchor="middle" font-size="13">ONT 2</text>
+        <rect class="s-pole" x="540" y="134" width="80" height="28" rx="4"/><text class="s-tekst" x="580" y="153" text-anchor="middle" font-size="13">ONT 32</text>
+        <circle class="s-zlacze" cx="540" cy="92" r="5"/>
+        <text class="s-slaby" x="580" y="124" text-anchor="middle" font-size="16">⋮</text>
+        <text class="s-slaby" x="16" y="190" font-size="12">● złącze 0,5 dB   ┃ spaw 0,08 dB. Suma toru ok. 24 dB (przykład 2).</text>
+
+        <line class="s-siatka" x1="16" y1="204" x2="704" y2="204"/>
+        <text class="s-tekst" x="16" y="228" font-size="14" font-weight="600">Kaskada splitterów 1:4 + 1:8</text>
+        <rect class="s-akcent" x="16" y="262" width="90" height="48" rx="6"/>
+        <text class="s-tekst" x="61" y="291" text-anchor="middle" font-size="15" font-weight="600">OLT</text>
+        <path class="s-linia" stroke-width="2" d="M106 286 H 200"/>
+        <rect class="s-pole" x="200" y="266" width="76" height="40" rx="4"/>
+        <text class="s-tekst" x="238" y="282" text-anchor="middle" font-size="14" font-weight="600">1:4</text><text class="s-slaby" x="238" y="298" text-anchor="middle" font-size="12">do 7,4 dB</text>
+        <path class="s-linia" stroke-width="2" d="M276 286 H 360"/>
+        <rect class="s-pole" x="360" y="266" width="76" height="40" rx="4"/>
+        <text class="s-tekst" x="398" y="282" text-anchor="middle" font-size="14" font-weight="600">1:8</text><text class="s-slaby" x="398" y="298" text-anchor="middle" font-size="12">do 10,6 dB</text>
+        <path class="s-linia" stroke-width="2" d="M436 286 H 520"/>
+        <rect class="s-pole" x="520" y="272" width="80" height="28" rx="4"/><text class="s-tekst" x="560" y="291" text-anchor="middle" font-size="13">ONT</text>
+        <text class="s-slaby" x="618" y="282" font-size="12">razem do 18,0 dB</text>
+        <text class="s-slaby" x="618" y="298" font-size="12">(32 wyjścia)</text>
+      </svg></div>
+      <figcaption>Schemat sieci GPON z przykładu 2 i wariant z kaskadą splitterów. Straty splitterów to wartości maksymalne z G.671 <a class="cyt" href="#zr-g671"></a>.</figcaption>
+    </figure>
+
+    <figure class="rysunek">
+      <div class="wykres wysoki"><canvas id="wykres-schodki" role="img" aria-label="Wykres schodkowy: poziom mocy w sieci GPON wzdłuż trasy od OLT do ONT, z liniami czułości −27 dBm i przeciążenia −8 dBm"></canvas></div>
+      <figcaption>Poziom mocy w kierunku w dół wzdłuż trasy z przykładu 2 (klasa B+, moc minimalna OLT +1,5 dBm). Pionowe spadki to złącza, spawy i splitter,
+        pochyłe odcinki to tłumienie włókna, a ostatni spadek to kara mocy 0,5 dB. Czułość i przeciążenie ONT z G.984.2 <a class="cyt" href="#zr-g984"></a>.</figcaption>
+    </figure>
+
+    <h3>Kalkulator bilansu mocy</h3>
+    <p>Kalkulator liczy bilans według wzorów powyżej. Przyciski wczytują przykłady, a wszystkie pola można zmieniać.</p>
+    <figure class="rysunek kalkulator" id="kalk">
+      <div class="kalk-przyciski" role="group" aria-label="Przykłady wczytywane do kalkulatora"></div>
+      <div class="kalk-siatka"></div>
+      <div class="kalk-wynik" aria-live="polite"></div>
+      <figcaption>Interaktywny kalkulator bilansu mocy (działa w przeglądarce, bez sieci). Straty spliterów: maksimum z G.671 albo wartość idealna \(10\log_{10}N\) <a class="cyt" href="#zr-g671"></a>.
+        Kalkulator liczy jeden kierunek transmisji. W GPON sprawdza się oba, a wartości presetów to kierunek w dół.</figcaption>
+    </figure>
+
+    <h3>Drugi warunek: bilans czasowy</h3>
+    <p>Sam bilans mocy nie wystarcza. Drugim warunkiem jest bilans czasowy (dyspersyjny): poszerzenie impulsów musi się mieścić w ułamku czasu bitu.
+      Dyspersję omawia <a href="09.html">pytanie 9</a>, a w bilansie mocy jej wpływ wchodzi jako kara \(P_k\).</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Straty na złączach, spawach i spliterach.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Straty na elementach"><span class="litera">b.</span> Straty na złączach, spawach i spliterach.</h2>
+
+    <h3>Złącza</h3>
+    <p>Złącze rozłączalne łączy dwa włókna przez zetknięcie ich czół. 
+      Główne przyczyny to przesunięcie osiowe rdzeni, przesunięcie kątowe, szczelina między czołami, różnica średnic pola modu (MFD) obu włókien oraz zabrudzenie lub uszkodzenie czoła <a class="cyt" href="#zr-senior"></a>.
+      Najgroźniejszy jest brud: drobina na rdzeniu o średnicy około 9 µm pochłania lub odbija dużą część światła.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 200" width="720" role="img" aria-label="Pięć mechanizmów strat w złączu: przesunięcie osiowe, przesunięcie kątowe, szczelina, różnica średnic pola modu, zabrudzenie czoła">
+        <text class="s-tekst" x="72" y="22" text-anchor="middle" font-size="13" font-weight="600">Przesunięcie osiowe</text>
+        <g><rect class="s-pole" x="18" y="70" width="54" height="60"/><rect class="s-rdzen" x="18" y="93" width="54" height="14"/></g><g><rect class="s-pole" x="72" y="84" width="54" height="60"/><rect class="s-rdzen" x="72" y="107" width="54" height="14"/></g>
+        <text class="s-slaby" x="72" y="172" text-anchor="middle" font-size="12">rdzenie nie leżą</text><text class="s-slaby" x="72" y="187" text-anchor="middle" font-size="12">na jednej osi</text>
+        <text class="s-tekst" x="216" y="22" text-anchor="middle" font-size="13" font-weight="600">Przesunięcie kątowe</text>
+        <g><rect class="s-pole" x="162" y="70" width="54" height="60"/><rect class="s-rdzen" x="162" y="93" width="54" height="14"/></g><g transform="rotate(9 216 100)"><rect class="s-pole" x="216" y="70" width="54" height="60"/><rect class="s-rdzen" x="216" y="93" width="54" height="14"/></g>
+        <text class="s-slaby" x="216" y="172" text-anchor="middle" font-size="12">osie tworzą kąt,</text><text class="s-slaby" x="216" y="187" text-anchor="middle" font-size="12">czoła nie przylegają</text>
+        <text class="s-tekst" x="360" y="22" text-anchor="middle" font-size="13" font-weight="600">Szczelina</text>
+        <rect class="s-pusty" x="352" y="70" width="16" height="60"/>
+        <g><rect class="s-pole" x="298" y="70" width="54" height="60"/><rect class="s-rdzen" x="298" y="93" width="54" height="14"/></g><g><rect class="s-pole" x="368" y="70" width="54" height="60"/><rect class="s-rdzen" x="368" y="93" width="54" height="14"/></g>
+        <text class="s-slaby" x="360" y="172" text-anchor="middle" font-size="12">światło się rozbiega,</text><text class="s-slaby" x="360" y="187" text-anchor="middle" font-size="12">rośnie odbicie</text>
+        <text class="s-tekst" x="504" y="22" text-anchor="middle" font-size="13" font-weight="600">Różnica MFD</text>
+        <g><rect class="s-pole" x="450" y="70" width="54" height="60"/><rect class="s-rdzen" x="450" y="96" width="54" height="8"/></g><g><rect class="s-pole" x="504" y="70" width="54" height="60"/><rect class="s-rdzen" x="504" y="88" width="54" height="24"/></g>
+        <text class="s-slaby" x="504" y="172" text-anchor="middle" font-size="12">różne średnice</text><text class="s-slaby" x="504" y="187" text-anchor="middle" font-size="12">pola modu</text>
+        <text class="s-tekst" x="648" y="22" text-anchor="middle" font-size="13" font-weight="600">Zabrudzenie</text>
+        <g><rect class="s-pole" x="594" y="70" width="54" height="60"/><rect class="s-rdzen" x="594" y="93" width="54" height="14"/></g><g><rect class="s-pole" x="648" y="70" width="54" height="60"/><rect class="s-rdzen" x="648" y="93" width="54" height="14"/></g>
+        <circle class="s-kropka" cx="648" cy="100" r="5"/>
+        <text class="s-slaby" x="648" y="172" text-anchor="middle" font-size="12">kurz na rdzeniu</text><text class="s-slaby" x="648" y="187" text-anchor="middle" font-size="12">pochłania i odbija</text>
+      </svg></div>
+      <figcaption>Mechanizmy strat w złączu rozłączalnym (schemat poglądowy, proporcje przesadzone). Niebieski pasek to rdzeń włókna, prostokąt wokół niego to płaszcz
+        <a class="cyt" href="#zr-senior"></a>.</figcaption>
+    </figure>
+
+    <p>Różnica MFD jest drugorzędna. Włókno G.652.D ma MFD nominalnie 8,6–9,2 µm z tolerancją ±0,4 µm <a class="cyt" href="#zr-g652"></a>. Dla skrajnych wartości 8,2 i 9,6 µm model gaussowski daje tylko około 0,1 dB (obliczenie własne).</p>
+    <p>Norma G.671 dopuszcza dla złącza jednowłóknowego stratę do 0,5 dB i reflektancję nie gorszą niż −35 dB. Są to wartości najgorsze, z uwzględnieniem trwałości połączeń <a class="cyt" href="#zr-g671"></a>.
+      Dobre złącza mają w praktyce wyraźnie mniej, rzędu 0,2–0,3 dB, ale to wartość orientacyjna, nie normowa. Odbicia ogranicza złącze APC: czoło jest polerowane pod kątem 8°,
+      więc odbite światło wchodzi w płaszcz zamiast wracać rdzeniem. Dlatego APC stosuje się w sieciach PON z sygnałem wideo na 1550 nm.</p>
+
+    <h3>Spawy</h3>
+    <p>Spaw łukowy topi i łączy końce włókien trwale. G.671 podaje jako wartości typowe 0,08 dB dla spawania z aktywnym wyosiowaniem rdzeni
+      i 0,15 dB dla wyosiowania pasywnego, a jako maksymalne odpowiednio 0,30 i 0,50 dB <a class="cyt" href="#zr-g671"></a>.
+      Spaw mechaniczny, czyli element zaciskowy, ma typowo 0,15 dB i maksymalnie 0,50 dB, a do tego gorszą reflektancję: −40 dB wobec −70 dB dla spawu łukowego <a class="cyt" href="#zr-g671"></a>.
+      Spawy mają więc mniejszą stratę i są stabilniejsze, dlatego w trasie stosuje się je, a złącza tylko tam, gdzie trzeba rozłączać.</p>
+
+    <figure class="tabela">
+      <figcaption>Straty elementów toru światłowodowego. Wartości graniczne to maksima z norm, wartości typowe podano tylko tam, gdzie są w normie
+        <a class="cyt" href="#zr-g671"></a>, <a class="cyt" href="#zr-g652"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Element</th><th>Wartość graniczna (norma)</th><th>Wartość typowa</th><th>Reflektancja (maks.)</th></tr></thead>
+          <tbody>
+            <tr><td>Włókno G.652.D, kabel</td><td>0,40 dB/km (1310–1625 nm), 0,30 dB/km (1530–1565 nm)</td><td>0,5 dB/km (1260–1360 nm) jako wartość łącza</td><td>—</td></tr>
+            <tr><td>Złącze jednowłóknowe</td><td>0,5 dB</td><td>norma nie podaje; praktycznie 0,2–0,3 dB (orientacyjnie)</td><td>−35 dB</td></tr>
+            <tr><td>Spaw łukowy, aktywne wyosiowanie</td><td>0,30 dB</td><td>0,08 dB</td><td>−70 dB</td></tr>
+            <tr><td>Spaw łukowy, wyosiowanie pasywne</td><td>0,50 dB</td><td>0,15 dB</td><td>−70 dB</td></tr>
+            <tr><td>Spaw mechaniczny</td><td>0,50 dB</td><td>0,15 dB</td><td>−40 dB</td></tr>
+            <tr><td>Splitter 1×N dla PON</td><td>zob. tabela 2</td><td>—</td><td>−55 dB</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <h3>Splitery</h3>
+    <p>Splitter dzieli moc z jednego włókna na \(N\) wyjść. Gdy dzieli ją równo, każde wyjście dostaje \(1/N\) mocy, więc strata idealna wynosi \(10\log_{10}N\) dB. Każde podwojenie liczby wyjść to kolejne 3 dB.
+      Realny element ma dodatkowo stratę nadmiarową, a wyjścia różnią się między sobą:</p>
+    <div class="wzor">$$ A_{sp} = 10\log_{10}N + A_{\mathrm{nadm}}. $$</div>
+    <p>Splitter PLC to struktura falowodów wytrawiona w szkle lub krzemie. Dzieli równo i w szerokim zakresie fal, dlatego jest standardem dla dużych \(N\).
+      Splitter FBT powstaje przez zgrzanie i wyciągnięcie dwóch włókien. Jest tani dla małych \(N\), ale podział zależy od długości fali, a przy dużych \(N\) rośnie rozrzut (wiedza ogólna).</p>
+    <p>G.671 podaje dla spliterów PON zakres strat. Dla 1×32 to 13,3–17,5 dB (zakres WR1, zasięg normalny). Maksimum przekracza wartość idealną 15,05 dB o około 2,5 dB.
+      Norma podaje też równomierność, czyli rozpiętość strat między wyjściami: dla 1×32 do 1,8 dB <a class="cyt" href="#zr-g671"></a>.
+      Splitery można kaskadować. Układ 1:4 plus 1:8 ma 32 wyjścia, ale maksymalnie 7,4 + 10,6 = 18,0 dB, czyli więcej niż jeden splitter 1:32 (17,5 dB), a dochodzą jeszcze złącza lub spawy.</p>
+
+    <figure class="tabela">
+      <figcaption>Strata splitera 1×N dla PON: idealna i granice z G.671 (zakres WR1, zasięg normalny)
+        <a class="cyt" href="#zr-g671"></a></figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>N</th><th>Idealna \(10\log_{10}N\)</th><th>Minimum G.671</th><th>Maksimum G.671</th><th>Nadmiar maks. nad idealną</th><th>Równomierność maks.</th></tr></thead>
+          <tbody>
+            <tr><td>2</td><td>3,01 dB</td><td>2,8 dB</td><td>3,9 dB</td><td>0,9 dB</td><td>0,5 dB</td></tr>
+            <tr><td>4</td><td>6,02 dB</td><td>5,4 dB</td><td>7,4 dB</td><td>1,4 dB</td><td>0,8 dB</td></tr>
+            <tr><td>8</td><td>9,03 dB</td><td>8,2 dB</td><td>10,6 dB</td><td>1,6 dB</td><td>1,0 dB</td></tr>
+            <tr><td>16</td><td>12,04 dB</td><td>10,8 dB</td><td>14,1 dB</td><td>2,1 dB</td><td>1,3 dB</td></tr>
+            <tr><td>32</td><td>15,05 dB</td><td>13,3 dB</td><td>17,5 dB</td><td>2,5 dB</td><td>1,8 dB</td></tr>
+            <tr><td>64</td><td>18,06 dB</td><td>16,1 dB</td><td>20,9 dB</td><td>2,8 dB</td><td>2,0 dB</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <figure class="rysunek">
+      <div class="wykres"><canvas id="wykres-splitery" role="img" aria-label="Wykres słupkowy: strata splitera 1×N dla N od 2 do 64, wartość idealna oraz minimum i maksimum z G.671"></canvas></div>
+      <figcaption>Strata splitera w funkcji liczby wyjść: idealna \(10\log_{10}N\) i granice z G.671 <a class="cyt" href="#zr-g671"></a>.</figcaption>
+    </figure>
+
+    <h3>Zgięcia i rodzaje włókna</h3>
+    <p>Włókno wygięte o zbyt mały promień traci moc, bo część światła opuszcza rdzeń. Straty na zgięciu rosną z długością fali, więc najbardziej narażone są 1550 nm i 1625 nm, a nie 1310 nm
+      <a class="cyt" href="#zr-g657"></a>. Włókna G.657 są na to odporniejsze:
+      podkategoria A1 jest przeznaczona do promienia 10 mm, A2 do 7,5 mm, a B3 do 5 mm. Włókna G.657.A są zgodne z G.652.D, więc można je spawać z kablem magistralnym.
+      W budżecie zgięcia ujmuje się w marginesie.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-agrawal" data-rodzaj="podręcznik">G. P. Agrawal, <i>Fiber-Optic Communication Systems</i>, 5th ed. Hoboken, NJ, USA: Wiley, 2021, ISBN 978-1-119-73736-0.</li>
+      <li id="zr-g652" data-rodzaj="norma"><i>Characteristics of a single-mode optical fibre and cable</i>, Recommendation ITU-T G.652, ITU-T, Geneva, Switzerland, Aug. 2024.
+        [Online]. Available: <a href="https://www.itu.int/rec/T-REC-G.652">https://www.itu.int/rec/T-REC-G.652</a></li>
+      <li id="zr-g984" data-rodzaj="norma"><i>Gigabit-capable passive optical networks (GPON): Physical media dependent (PMD) layer specification</i>, Recommendation ITU-T G.984.2, ITU-T, Geneva, Switzerland, Aug. 2019.
+        [Online]. Available: <a href="https://www.itu.int/rec/T-REC-G.984.2">https://www.itu.int/rec/T-REC-G.984.2</a></li>
+      <li id="zr-g671" data-rodzaj="norma"><i>Transmission characteristics of optical components and subsystems</i>, Recommendation ITU-T G.671, ITU-T, Geneva, Switzerland, Nov. 2025.
+        [Online]. Available: <a href="https://www.itu.int/rec/T-REC-G.671">https://www.itu.int/rec/T-REC-G.671</a></li>
+      <li id="zr-senior" data-rodzaj="podręcznik">J. M. Senior, <i>Optical Fiber Communications: Principles and Practice</i>, 3rd ed. Pearson Education, 2009, ISBN 978-0-13-032681-2.</li>
+      <li id="zr-g657" data-rodzaj="norma"><i>Characteristics of a bending-loss insensitive single-mode optical fibre and cable</i>, Recommendation ITU-T G.657, ITU-T, Geneva, Switzerland, Aug. 2024.
+        [Online]. Available: <a href="https://www.itu.int/rec/T-REC-G.657">https://www.itu.int/rec/T-REC-G.657</a></li>
     </ol>
   </section>
 </article>
@@ -56,7 +403,299 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+(function () {
+  "use strict";
+
+  /* ---------- formatowanie liczb po polsku ---------- */
+  function fmt(x, d) {
+    if (!isFinite(x)) return "—";
+    var s = Math.abs(x).toFixed(d);
+    if (parseFloat(s) === 0) return s.replace(".", ",");
+    return (x < 0 ? "−" : "") + s.replace(".", ",");
+  }
+
+  /* ---------- dane spliterów (G.671, tabela dla PON, WR1, zasięg normalny) ---------- */
+  var SPLITERY = {
+    2:  { ideal: 10 * Math.log10(2),  min: 2.8,  max: 3.9 },
+    4:  { ideal: 10 * Math.log10(4),  min: 5.4,  max: 7.4 },
+    8:  { ideal: 10 * Math.log10(8),  min: 8.2,  max: 10.6 },
+    16: { ideal: 10 * Math.log10(16), min: 10.8, max: 14.1 },
+    32: { ideal: 10 * Math.log10(32), min: 13.3, max: 17.5 },
+    64: { ideal: 10 * Math.log10(64), min: 16.1, max: 20.9 }
+  };
+
+  /* ---------- rdzeń obliczeń (czysta funkcja, testowana osobno) ---------- */
+  function licz(w) {
+    var model = w.model === "idealna" ? "ideal" : "max";
+    function strataSpl(n, tryb) {
+      if (!n) return 0;
+      var s = SPLITERY[n];
+      if (!s) return 0;
+      if (model === "ideal") return s.ideal;
+      return tryb === "min" ? s.min : s.max;
+    }
+    var wlokno = w.L * w.alfa;
+    var zlacza = w.nc * w.ac;
+    var spawy = w.ns * w.as;
+    var splMax = strataSpl(w.s1, "max") + strataSpl(w.s2, "max");
+    var splMin = strataSpl(w.s1, "min") + strataSpl(w.s2, "min");
+    var A = wlokno + zlacza + spawy + splMax;
+    var Amin = wlokno + zlacza + spawy + splMin;
+    var budzet = w.ptx - w.srx;
+    var potrzeba = A + w.kara + w.m;
+    var zapas = budzet - potrzeba;
+    var prxMin = w.ptx - A - w.kara;
+    var prxMax = w.ptxmax - Amin;
+    var nadmiarPrzeciazenia = prxMax - w.ov;
+    var zasieg = w.alfa > 0 ? Math.max(0, w.L + zapas / w.alfa) : null;
+    var stanDolny = zapas >= 1 ? "ok" : zapas >= 0 ? "granica" : "blad";
+    var stan = nadmiarPrzeciazenia > 0 ? "blad" : stanDolny;
+    return {
+      wlokno: wlokno, zlacza: zlacza, spawy: spawy, splMax: splMax, splMin: splMin,
+      A: A, Amin: Amin, budzet: budzet, potrzeba: potrzeba, zapas: zapas,
+      prxMin: prxMin, prxMax: prxMax, nadmiarPrzeciazenia: nadmiarPrzeciazenia,
+      zasieg: zasieg, stanDolny: stanDolny, stan: stan
+    };
+  }
+  window.KalkulatorBilansu = { licz: licz, splitery: SPLITERY };
+
+  /* ---------- interfejs kalkulatora ---------- */
+  var POLA = [
+    { grupa: "Nadajnik i odbiornik", pola: [
+      { id: "ptx",    et: "Moc nadajnika, minimalna",         j: "dBm",  min: -10,  max: 10,  krok: 0.1 },
+      { id: "ptxmax", et: "Moc nadajnika, maksymalna",        j: "dBm",  min: -10,  max: 15,  krok: 0.1 },
+      { id: "srx",    et: "Czułość odbiornika",               j: "dBm",  min: -40,  max: -10, krok: 0.5 },
+      { id: "ov",     et: "Moc przeciążenia odbiornika",      j: "dBm",  min: -20,  max: 5,   krok: 0.5 }
+    ]},
+    { grupa: "Włókno, złącza i spawy", pola: [
+      { id: "L",      et: "Długość włókna",                   j: "km",   min: 0,    max: 80,  krok: 0.5 },
+      { id: "alfa",   et: "Tłumienność włókna",               j: "dB/km", min: 0.15, max: 1,  krok: 0.01 },
+      { id: "nc",     et: "Liczba złączy",                    j: "szt.", min: 0,    max: 20,  krok: 1 },
+      { id: "ac",     et: "Strata jednego złącza",            j: "dB",   min: 0,    max: 1,   krok: 0.05 },
+      { id: "ns",     et: "Liczba spawów",                    j: "szt.", min: 0,    max: 40,  krok: 1 },
+      { id: "as",     et: "Strata jednego spawu",             j: "dB",   min: 0,    max: 0.5, krok: 0.01 }
+    ]},
+    { grupa: "Spliter i zapasy", pola: [
+      { id: "s1",     et: "Spliter 1", wybor: true },
+      { id: "s2",     et: "Spliter 2 (kaskada)", wybor: true },
+      { id: "model",  et: "Model straty spliterów", wybor: "model" },
+      { id: "kara",   et: "Kara mocy toru",                   j: "dB",   min: 0,    max: 3,   krok: 0.1 },
+      { id: "m",      et: "Margines systemowy",               j: "dB",   min: 0,    max: 6,   krok: 0.5 }
+    ]}
+  ];
+
+  var PRESETY = [
+    { nazwa: "Przykład 1: punkt–punkt 20 km",
+      w: { ptx: -5, ptxmax: 0, srx: -24, ov: -3, L: 20, alfa: 0.40, nc: 2, ac: 0.5, ns: 5, as: 0.08, s1: 0, s2: 0, model: "max", kara: 1.0, m: 3 } },
+    { nazwa: "Przykład 2: GPON B+ 1:32",
+      w: { ptx: 1.5, ptxmax: 5, srx: -27, ov: -8, L: 10, alfa: 0.40, nc: 4, ac: 0.5, ns: 6, as: 0.08, s1: 32, s2: 0, model: "max", kara: 0.5, m: 3 } },
+    { nazwa: "GPON C+ 1:64",
+      w: { ptx: 3, ptxmax: 7, srx: -30, ov: -8, L: 10, alfa: 0.40, nc: 4, ac: 0.5, ns: 6, as: 0.08, s1: 64, s2: 0, model: "max", kara: 1.0, m: 3 } },
+    { nazwa: "GPON B+, za długo (35 km)",
+      w: { ptx: 1.5, ptxmax: 5, srx: -27, ov: -8, L: 35, alfa: 0.40, nc: 4, ac: 0.5, ns: 6, as: 0.08, s1: 32, s2: 0, model: "max", kara: 0.5, m: 3 } }
+  ];
+
+  var kontener = document.getElementById("kalk");
+  if (!kontener) return;
+  var elPrzyciski = kontener.querySelector(".kalk-przyciski");
+  var elSiatka = kontener.querySelector(".kalk-siatka");
+  var elWynik = kontener.querySelector(".kalk-wynik");
+  var stan = {};
+  var wejscia = {};   // id -> { liczba, suwak } albo { select }
+
+  function el(tag, atrybuty, dzieci) {
+    var e = document.createElement(tag);
+    Object.keys(atrybuty || {}).forEach(function (k) {
+      if (k === "text") e.textContent = atrybuty[k]; else e.setAttribute(k, atrybuty[k]);
+    });
+    (dzieci || []).forEach(function (d) { if (d) e.appendChild(d); });
+    return e;
+  }
+  function opcjeSplitera(sel) {
+    sel.appendChild(el("option", { value: "0", text: "brak" }));
+    [2, 4, 8, 16, 32, 64].forEach(function (n) { sel.appendChild(el("option", { value: String(n), text: "1:" + n })); });
+  }
+
+  POLA.forEach(function (g) {
+    var fs = el("fieldset", { "class": "kalk-grupa" }, [el("legend", { text: g.grupa })]);
+    g.pola.forEach(function (p) {
+      var idw = "kalk-" + p.id;
+      var pole = el("div", { "class": "kalk-pole" }, [el("label", { "for": idw, text: p.et })]);
+      if (p.wybor === "model") {
+        var m = el("select", { id: idw });
+        m.appendChild(el("option", { value: "max", text: "maksimum z G.671" }));
+        m.appendChild(el("option", { value: "idealna", text: "idealna 10·lg N" }));
+        pole.appendChild(m);
+        wejscia[p.id] = { select: m };
+        m.addEventListener("change", function () { stan[p.id] = m.value; przelicz(); });
+      } else if (p.wybor) {
+        var s = el("select", { id: idw });
+        opcjeSplitera(s);
+        pole.appendChild(s);
+        wejscia[p.id] = { select: s };
+        s.addEventListener("change", function () { stan[p.id] = parseInt(s.value, 10); przelicz(); });
+      } else {
+        var suwak = el("input", { type: "range", min: p.min, max: p.max, step: p.krok, "aria-label": p.et + " (suwak)" });
+        var liczba = el("input", { type: "number", id: idw, min: p.min, max: p.max, step: p.krok, inputmode: "decimal" });
+        pole.appendChild(suwak);
+        pole.appendChild(el("span", { "class": "kalk-liczba" }, [liczba, el("span", { "class": "kalk-jedn", text: p.j })]));
+        wejscia[p.id] = { liczba: liczba, suwak: suwak };
+        suwak.addEventListener("input", function () { liczba.value = suwak.value; stan[p.id] = parseFloat(suwak.value); przelicz(); });
+        liczba.addEventListener("input", function () {
+          var v = parseFloat(liczba.value);
+          if (!isFinite(v)) return;
+          stan[p.id] = v;
+          suwak.value = String(v);
+          przelicz();
+        });
+      }
+      fs.appendChild(pole);
+    });
+    elSiatka.appendChild(fs);
+  });
+
+  function ustaw(w) {
+    Object.keys(w).forEach(function (k) {
+      stan[k] = w[k];
+      var we = wejscia[k];
+      if (!we) return;
+      if (we.select) we.select.value = String(w[k]);
+      else { we.liczba.value = String(w[k]); we.suwak.value = String(w[k]); }
+    });
+    przelicz();
+  }
+
+  PRESETY.forEach(function (p, i) {
+    var b = el("button", { type: "button", "class": "przycisk", text: p.nazwa });
+    b.addEventListener("click", function () { ustaw(p.w); });
+    elPrzyciski.appendChild(b);
+  });
+
+  var KOLORY = ["var(--wykres-1)", "var(--wykres-2)", "var(--wykres-5)", "var(--wykres-4)", "var(--ostrzezenie)", "var(--tekst-3)", "var(--ok)"];
+  function przelicz() {
+    var r = licz(stan);
+    var skala = Math.max(r.budzet, r.potrzeba, 0.001);
+    var odcinki = [
+      ["Włókno", r.wlokno], ["Złącza", r.zlacza], ["Spawy", r.spawy], ["Spliter", r.splMax],
+      ["Kara mocy", stan.kara], ["Margines", stan.m], ["Zapas", Math.max(0, r.zapas)]
+    ];
+    var pasek = el("div", { "class": "kalk-pasek", role: "img", "aria-label": "Podział budżetu mocy na straty, karę, margines i zapas" });
+    var legenda = el("div", { "class": "kalk-legenda" });
+    odcinki.forEach(function (o, i) {
+      var sp = el("span", { title: o[0] + ": " + fmt(o[1], 2) + " dB" });
+      sp.style.width = (100 * Math.max(0, o[1]) / skala) + "%";
+      sp.style.background = KOLORY[i];
+      pasek.appendChild(sp);
+      legenda.appendChild(el("span", {}, [(function () { var k = el("i"); k.style.background = KOLORY[i]; return k; })(), document.createTextNode(o[0])]));
+    });
+
+    var komunikat;
+    if (r.stan === "blad" && r.nadmiarPrzeciazenia > 0) {
+      komunikat = "Ryzyko przeciążenia odbiornika: nadmiar " + fmt(r.nadmiarPrzeciazenia, 1) + " dB. Dodaj tłumik lub zmniejsz moc nadajnika.";
+    } else if (r.stan === "blad") {
+      komunikat = "Bilans niespełniony: brakuje " + fmt(-r.zapas, 1) + " dB.";
+    } else if (r.stan === "granica") {
+      komunikat = "Bilans spełniony na granicy: zapas " + fmt(r.zapas, 1) + " dB.";
+    } else {
+      komunikat = "Bilans spełniony: zapas " + fmt(r.zapas, 1) + " dB.";
+    }
+
+    var tab = el("table", { "class": "kalk-tabela" });
+    function wiersz(nazwa, wartosc, klasa) {
+      var tr = el("tr", klasa ? { "class": klasa } : {}, [el("td", { text: nazwa }), el("td", { text: wartosc })]);
+      tab.appendChild(tr);
+    }
+    wiersz("Budżet mocy B (moc min. − czułość)", fmt(r.budzet, 2) + " dB");
+    wiersz("Włókno (α · L)", fmt(r.wlokno, 2) + " dB");
+    wiersz("Złącza", fmt(r.zlacza, 2) + " dB");
+    wiersz("Spawy", fmt(r.spawy, 2) + " dB");
+    wiersz("Spliter(y)", fmt(r.splMax, 2) + " dB");
+    wiersz("Straty toru A", fmt(r.A, 2) + " dB", "razem");
+    wiersz("Kara mocy + margines", fmt(stan.kara + stan.m, 2) + " dB");
+    wiersz("Wymagane razem (A + kara + margines)", fmt(r.potrzeba, 2) + " dB", "razem");
+    wiersz("Zapas (B − wymagane)", fmt(r.zapas, 2) + " dB", "razem");
+
+    var uwagi = el("div", { "class": "kalk-uwagi" });
+    uwagi.appendChild(el("p", { text: "Moc na odbiorniku w najgorszym przypadku (moc min., kara, bez marginesu): " + fmt(r.prxMin, 1) + " dBm, czułość " + fmt(stan.srx, 1) + " dBm." }));
+    uwagi.appendChild(el("p", r.nadmiarPrzeciazenia > 0 ? { "class": "zle" } : {}, []));
+    uwagi.lastChild.textContent = "Moc na odbiorniku w najlepszym przypadku (moc maks., minimalne straty): " + fmt(r.prxMax, 1) + " dBm, przeciążenie " + fmt(stan.ov, 1) + " dBm" +
+      (r.nadmiarPrzeciazenia > 0 ? " (przekroczone)." : " (w normie).");
+    if (r.zasieg !== null) {
+      uwagi.appendChild(el("p", { text: "Maksymalna długość przy tych samych pozostałych parametrach (zapas równy 0): ok. " + fmt(r.zasieg, 1) + " km (bez doliczania dodatkowych spawów)." }));
+    }
+
+    elWynik.innerHTML = "";
+    var st = el("span", { "class": "kalk-status", "data-stan": r.stan, text: komunikat });
+    elWynik.appendChild(st);
+    elWynik.appendChild(pasek);
+    elWynik.appendChild(legenda);
+    elWynik.appendChild(tab);
+    elWynik.appendChild(uwagi);
+  }
+
+  ustaw(PRESETY[1].w);
+
+  /* ---------- wykres schodkowy: poziom mocy wzdłuż trasy GPON (przykład 2) ---------- */
+  function trasaGpon() {
+    var pkt = [], y = 1.5, x = 0;
+    function p() { pkt.push({ x: x, y: Math.round(y * 1000) / 1000 }); }
+    function spadek(d) { p(); y -= d; p(); }
+    function wlokno(doX) { var dl = doX - x; p(); x = doX; y -= dl * 0.40; p(); }
+    spadek(0.5);        // złącze OLT
+    wlokno(3);  spadek(0.16);   // dwa spawy
+    wlokno(6);  spadek(0.16);
+    wlokno(8);  spadek(0.5);    // złącze przed splitterem
+    spadek(17.5);               // splitter 1:32 (maks.)
+    spadek(0.5);                // złącze za splitterem
+    wlokno(9);  spadek(0.16);
+    wlokno(10); spadek(0.5);    // złącze ONT
+    var bezKary = y;
+    spadek(0.5);                // kara mocy
+    return { pkt: pkt, koniec: y, bezKary: bezKary };
+  }
+  var tr = trasaGpon();
+  window.TrasaGpon = tr;
+  if (window.Obrona && window.Obrona.wykres) {
+    Obrona.wykres("wykres-schodki", function (k) {
+      return {
+        type: "line",
+        data: { datasets: [
+          { label: "Moc wzdłuż trasy (min. moc OLT)", data: tr.pkt, borderColor: k.seria[0], backgroundColor: k.seria[0], borderWidth: 2.5, pointRadius: 0, tension: 0, fill: false },
+          { label: "Czułość ONT −27 dBm", data: [{ x: 0, y: -27 }, { x: 10, y: -27 }], borderColor: k.seria[2], borderDash: [6, 4], borderWidth: 2, pointRadius: 0 },
+          { label: "Przeciążenie ONT −8 dBm", data: [{ x: 0, y: -8 }, { x: 10, y: -8 }], borderColor: k.seria[1], borderDash: [2, 4], borderWidth: 2, pointRadius: 0 }
+        ] },
+        options: {
+          parsing: false,
+          interaction: { mode: "nearest", intersect: false },
+          scales: {
+            x: { type: "linear", min: 0, max: 10, title: { display: true, text: "odległość od OLT, km" } },
+            y: { min: -30, max: 4, title: { display: true, text: "moc, dBm" } }
+          },
+          plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + fmt(c.parsed.y, 2) + " dBm (" + fmt(c.parsed.x, 1) + " km)"; } } } }
+        }
+      };
+    });
+
+    Obrona.wykres("wykres-splitery", function (k) {
+      var ns = [2, 4, 8, 16, 32, 64];
+      return {
+        type: "bar",
+        data: {
+          labels: ns.map(function (n) { return "1:" + n; }),
+          datasets: [
+            { label: "Idealna 10·lg N", data: ns.map(function (n) { return SPLITERY[n].ideal; }), backgroundColor: k.seria[2] },
+            { label: "Minimum G.671", data: ns.map(function (n) { return SPLITERY[n].min; }), backgroundColor: k.seria[0] },
+            { label: "Maksimum G.671", data: ns.map(function (n) { return SPLITERY[n].max; }), backgroundColor: k.seria[1] }
+          ]
+        },
+        options: {
+          scales: { y: { beginAtZero: true, title: { display: true, text: "strata, dB" } } },
+          plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + fmt(c.parsed.y, 2) + " dB"; } } } }
+        }
+      };
+    });
+  }
+})();
 </script>
 </body>
 </html>
