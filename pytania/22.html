@@ -7,6 +7,39 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-grot-ok { fill: var(--ok); }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-wynik { fill: var(--ok); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-blad { fill: var(--blad); font-family: var(--font-ui); font-weight: 600; }
+  svg .s-lacze { stroke: var(--tekst-3); stroke-width: 1.6; fill: none; }
+  svg .s-lacze-cienkie { stroke: var(--linia); stroke-width: 1.2; fill: none; }
+  svg .l-wej { stroke: var(--akcent); stroke-width: 3.5; fill: none; }
+  svg .l-wyj { stroke: var(--ok); stroke-width: 3.5; fill: none; }
+  svg .s-ok-pole { fill: var(--def-tlo); stroke: var(--def-linia); }
+  svg .s-uwaga-pole { fill: var(--uwaga-tlo); stroke: var(--uwaga-linia); }
+  svg .s-korzen { fill: var(--sciaga-tlo); stroke: var(--sciaga-linia); stroke-width: 2.5; }
+  svg .v10 { fill: var(--akcent-tlo); stroke: var(--wykres-1); stroke-width: 2; }
+  svg .v20 { fill: var(--sciaga-tlo); stroke: var(--wykres-2); stroke-width: 2; }
+  svg .lv10 { stroke: var(--wykres-1); stroke-width: 3; fill: none; }
+  svg .lv20 { stroke: var(--wykres-2); stroke-width: 3; fill: none; }
+  svg text.s-kod { font-family: var(--font-kod); }
+  svg .s-tag { fill: var(--sciaga-tlo); stroke: var(--sciaga-linia); stroke-width: 2; }
+  .ster { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; justify-content: center; font-family: var(--font-ui); font-size: .9rem; margin: .4rem 0 .6rem; }
+  .ster select, .ster input[type=range] { font: inherit; }
+  .ster label { display: inline-flex; gap: .35rem; align-items: center; }
+  .ster select { padding: .2rem .35rem; border: 1px solid var(--linia); border-radius: 6px; background: var(--powierzchnia); color: var(--tekst); }
+  .ster input[type=range] { width: 11rem; accent-color: var(--akcent); }
+  .odczyt { font-family: var(--font-ui); font-size: .9rem; color: var(--tekst-2); text-align: left; margin: .5rem 0 0; line-height: 1.55; }
+  .odczyt b { color: var(--tekst); }
+  .zakladki { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; margin-bottom: .5rem; }
+  .zakladki .przycisk[aria-pressed="true"] { background: var(--akcent); color: var(--powierzchnia); border-color: var(--akcent); }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="22">
 <main class="uklad">
@@ -26,34 +59,378 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li><b>Rodzaje:</b> niezarządzalne, smart (WWW) i w pełni zarządzalne; L2 (po MAC) i L3 (routing sprzętowy, np. między VLAN-ami); stałe, stakowalne, modułowe; dostęp, dystrybucja, rdzeń; PoE (802.3af/at/bt).</li>
+      <li><b>Zasada działania:</b> uczenie adresu źródłowego, szukanie adresu docelowego, potem przekazanie na jeden port, filtrowanie albo zalewanie (adres nieznany, broadcast); wpisy starzeją się. Każdy port to osobna domena kolizyjna, pełny dupleks.</li>
+      <li><b>Tryby:</b> store-and-forward (sprawdza FCS, opóźnienie rośnie z długością ramki), cut-through (start po 6 B adresu, bez kontroli błędów), fragment-free (po 64 B). Non-blocking: matryca ≥ 2·N·R.</li>
+      <li><b>VLAN i trunk:</b> 802.1Q, znacznik 4 B (TPID 0x8100, PCP 3 b, DEI 1 b, VID 12 b), 4094 użytecznych VLAN-ów; ruch między VLAN-ami przez L3.</li>
+      <li><b>Pętle:</b> brak TTL w ramce L2, więc burza rozgłoszeniowa; STP (Perlman 1985): korzeń o najniższym ID, porty korzeniowe i desygnowane, reszta zablokowana; RSTP/MSTP szybciej zbiegają.</li>
+      <li><b>Funkcje firmowe:</b> LACP (802.1AX), QoS (PCP/DSCP), port security, 802.1X, DHCP snooping, DAI, ACL, SNMP, SPAN, LLDP, IGMP snooping, CLI/API.</li>
+      <li><b>Scenariusze:</b> SOHO (niezarządzalny/PoE), korporacja trójwarstwowa (L2 w dostępie, L3 w dystrybucji), centrum danych leaf–spine (Clos, ECMP, VXLAN/EVPN), przemysł (DIN, pierścienie, TSN).</li>
     </ol>
   </section>
 
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Jakie są główne rodzaje przełączników sieciowych i czym się różnią (np. zarządzalne vs. niezarządzalne, warstwa 2 vs. warstwa 3)?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Rodzaje przełączników"><span class="litera">a.</span> Jakie są główne rodzaje przełączników sieciowych i czym się różnią (np. zarządzalne vs. niezarządzalne, warstwa 2 vs. warstwa 3)?</h2>
+    <p>Przełączniki dzieli się według kilku niezależnych kryteriów (tab. 1), więc jedno urządzenie ma naraz kilka cech:
+      może być na przykład zarządzalne, działać w warstwie 3 i mieć porty PoE.</p>
+
+    <h3>Zarządzalność</h3>
+    <p>Przełącznik niezarządzalny nie ma interfejsu konfiguracji. Po włączeniu uczy się adresów MAC i przekazuje ramki,
+      a jego jedyną funkcją jest to, co opisuję w punkcie b. Wariant pośredni, zwany smart albo web-managed, daje konfigurację przez
+      przeglądarkę, ale tylko dla podstawowych funkcji, takich jak VLAN-y czy QoS. Przełącznik w pełni zarządzalny udostępnia wiersz poleceń,
+      SNMP i API oraz pełny zestaw funkcji z punktu c.</p>
+
+    <h3>Warstwa, w której przełącznik decyduje</h3>
+    <p>Przełącznik warstwy 2 podejmuje decyzje wyłącznie na podstawie adresu MAC z nagłówka ramki Ethernet. Jest w istocie wieloportowym mostem,
+      a zasady działania mostów i przełączników opisuje Perlman <a class="cyt" href="#zr-perlman-ks"></a>; zagadnienie omawia też
+      Kurose i Ross w rozdziale o warstwie łącza <a class="cyt" href="#zr-kurose" data-str="rozdz. 6.4.3"></a>.
+      Przełącznik warstwy 3 potrafi dodatkowo routować pakiety IP, robi to sprzętowo w układach ASIC i dlatego łączy VLAN-y bez zewnętrznego routera
+      (wiedza ogólna). Określenie „wielowarstwowy” (L4–L7) dotyczy urządzeń, które filtrują lub równoważą ruch według portów i aplikacji;
+      w sieciach firmowych tę rolę częściej pełnią osobne zapory i load balancery.</p>
+
+    <h3>Konstrukcja, rola, prędkości i zasilanie</h3>
+    <p>Pod względem budowy są przełączniki stałe, stakowalne (kilka jednostek działa jak jedno urządzenie) i modułowe, z kartami w podwoziu.
+      Ze względu na rolę w sieci mówi się o przełącznikach dostępowych, dystrybucyjnych i rdzeniowych, a w centrach danych o leaf i spine (punkt d).
+      Prędkości portów sięgają od 1 do 400 Gb/s (wiedza ogólna). Osobne kryterium to PoE: normy 802.3af i 802.3at zasilają urządzenie dwiema parami przewodów,
+      a 802.3bt z 2018 r. wykorzystuje wszystkie cztery pary i dopuszcza do 90 W oddanych przez przełącznik, czyli do 71,3 W u odbiornika
+      <a class="cyt" href="#zr-8023bt"></a> <a class="cyt" href="#zr-ti"></a>. Starsze typy to odpowiednio około 15 W i 30 W po stronie przełącznika (wiedza ogólna).</p>
+
+    <figure class="tabela">
+      <figcaption>Podstawowe kryteria podziału przełączników</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Kryterium</th><th>Rodzaje</th><th>Co je odróżnia</th></tr></thead>
+        <tbody>
+          <tr><td>Zarządzalność</td><td>niezarządzalne; smart (WWW); w pełni zarządzalne</td><td>brak konfiguracji; podstawowe VLAN i QoS; CLI, SNMP, API, komplet funkcji</td></tr>
+          <tr><td>Warstwa</td><td>L2; L3; wielowarstwowe (L4–L7)</td><td>decyzja po adresie MAC; dodatkowo routing IP w sprzęcie; filtrowanie po portach i aplikacjach</td></tr>
+          <tr><td>Konstrukcja</td><td>stałe; stakowalne; modułowe</td><td>jedna obudowa; łączone w jeden logiczny przełącznik; karty w podwoziu</td></tr>
+          <tr><td>Rola w sieci</td><td>dostępowe; dystrybucyjne; rdzeniowe; leaf/spine</td><td>liczba i prędkość portów, funkcje L3, odporność na awarie</td></tr>
+          <tr><td>Zasilanie</td><td>bez PoE; PoE (af), PoE+ (at), PoE++ (bt)</td><td>zasilanie telefonów, kamer i punktów dostępowych przez kabel</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
   </section>
 
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Na jakiej zasadzie działa przełącznik sieciowy – w jaki sposób przetwarza i przekazuje dane między urządzeniami?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Zasada działania"><span class="litera">b.</span> Na jakiej zasadzie działa przełącznik sieciowy – w jaki sposób przetwarza i przekazuje dane między urządzeniami?</h2>
+    <p>Koncentrator (hub) powtarza każdy sygnał na wszystkie porty, więc cała sieć to jedna domena kolizyjna. Most łączył segmenty i filtrował ruch między nimi
+      <a class="cyt" href="#zr-perlman-ks"></a>. Przełącznik to most z wieloma portami i sprzętowym przekazywaniem: każdy port jest osobną domeną kolizyjną,
+      a w pełnym dupleksie kolizji nie ma wcale.</p>
+
+    <h3>Uczenie, filtrowanie i zalewanie</h3>
+    <p>Przełącznik jest przezroczysty: stacje nie wiedzą o jego istnieniu i nie trzeba go konfigurować. Po odebraniu ramki wykonuje cztery czynności
+      <a class="cyt" href="#zr-kurose" data-str="rozdz. 6.4.3"></a>. Uczy się: zapisuje w tablicy parę „adres źródłowy – port, którym ramka przyszła” i odświeża znacznik czasu wpisu.
+      Szuka: sprawdza adres docelowy w tablicy. Przekazuje albo filtruje: jeśli adres leży na porcie, z którego ramka przyszła, odrzuca ją,
+      a jeśli na innym, wysyła ją tylko tam. Zalewa (flooding): gdy adres jest nieznany albo rozgłoszeniowy, ramka wychodzi wszystkimi portami poza wejściowym.
+      Wpisy starzeją się: nieodświeżany wpis znika po czasie starzenia, zwykle rzędu kilku minut (typowo 300 s, wiedza ogólna), więc komputer przeniesiony do innego portu
+      zostanie odnaleziony na nowo. Tablica leży w pamięci adresowanej zawartością (CAM), która zwraca port w jednym cyklu.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2800" id="rys-mac">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 300" width="720" role="img" aria-label="Animacja uczenia tablicy MAC w przełączniku z czterema portami i czterema stacjami A, B, C, D">
+        <defs>
+          <marker id="m22-grot-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+          <marker id="m22-grot-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot-ok"/></marker>
+        </defs>
+        <text class="s-tekst" x="10" y="20" font-size="14" font-weight="700">Tablica adresów MAC</text>
+        <rect class="s-pole" x="10" y="30" width="200" height="146" rx="6"/>
+        <text class="s-slaby" x="24" y="52" font-size="12">adres</text>
+        <text class="s-slaby" x="130" y="52" font-size="12">port</text>
+        <line class="s-lacze-cienkie" x1="10" y1="58" x2="210" y2="58"/>
+        <g id="mac-wiersze" font-size="15"></g>
+        <text id="mac-pusta" class="s-slaby" x="110" y="108" font-size="13" text-anchor="middle">(pusta)</text>
+        <g id="mac-lacza"></g>
+        <rect class="s-pole" x="400" y="100" width="140" height="100" rx="8"/>
+        <text class="s-tekst" x="470" y="147" font-size="15" font-weight="700" text-anchor="middle">Przełącznik</text>
+        <text class="s-slaby" x="470" y="166" font-size="12" text-anchor="middle">4 porty</text>
+        <g id="mac-hosty" font-size="16" font-weight="700"></g>
+        <g id="mac-porty" font-size="13" font-weight="700"></g>
+        <text id="mac-ramka" class="s-tekst" x="470" y="288" font-size="14" text-anchor="middle" font-weight="600"></text>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Przełącznik tuż po włączeniu: tablica MAC jest pusta, więc nie wie, gdzie kto jest.</p>
+      <p class="krok-opis" data-krok="2">A wysyła ramkę do B przez port 1. Przełącznik uczy się, że A jest na porcie 1. Adresu B jeszcze nie zna, więc zalewa: kopie wychodzą portami 2, 3 i 4. Odbiera ją B, a C i D ją ignorują.</p>
+      <p class="krok-opis" data-krok="3">B odpowiada przez port 2. Przełącznik uczy się B (port 2), a A już zna, więc ramka idzie tylko portem 1.</p>
+      <p class="krok-opis" data-krok="4">C pisze do A. Przełącznik uczy się C (port 3), a ramka trafia tylko na port 1. B i D nic nie widzą, i na tym polega różnica wobec koncentratora.</p>
+      <p class="krok-opis" data-krok="5">A wysyła do D. Adres D jest wciąż nieznany, bo D jeszcze nic nie nadał, więc znowu zalewanie portami 2, 3 i 4.</p>
+      <p class="krok-opis" data-krok="6">D odpowiada do C. Przełącznik uczy się D (port 4) i kieruje ramkę tylko na port 3. Tablica zna już cztery stacje.</p>
+      <p class="krok-opis" data-krok="7">Starzenie: B od dłuższego czasu milczy, więc jego wpis wygasa (czas jest tu poglądowy, w praktyce rzędu minut). Następna ramka do B znów zostanie zalana.</p>
+      <figcaption>Uczenie tablicy MAC i przekazywanie ramek; niebieska linia to ramka przychodząca, zielone to kopie wychodzące
+        <a class="cyt" href="#zr-kurose" data-str="rozdz. 6.4.3"></a>. Animacja jest uproszczona (pojedyncze ramki, bez VLAN-ów).</figcaption>
+    </figure>
+
+    <h3>Tryby przekazywania</h3>
+    <p>Przełącznik store-and-forward odbiera całą ramkę, sprawdza sumę kontrolną FCS i dopiero potem ją wysyła. Błędne ramki odrzuca, ale opóźnienie rośnie z długością ramki.
+      Cut-through zaczyna nadawać po odczytaniu adresu docelowego, czyli sześciu pierwszych bajtów ramki. Opóźnienie nie zależy wtedy od jej długości,
+      lecz przekazywane są także ramki uszkodzone, bo FCS jest sprawdzany za późno. Fragment-free jest kompromisem: czeka na pierwsze 64 B, bo kolizje kończą się w tym oknie
+      (wiedza ogólna). Dla ramki 1518 B przy 1 Gb/s sam odbiór trwa 12,1 µs, a odebranie adresu docelowego 48 ns (obliczenie własne). Rys. 2 pozwala to sprawdzić dla innych parametrów.</p>
+
+    <figure class="rysunek" id="rys-tryby">
+      <div class="ster">
+        <label>Rozmiar ramki <select id="tr-rozmiar"><option value="64">64 B</option><option value="512">512 B</option><option value="1518" selected>1518 B</option></select></label>
+        <label>Prędkość łącza <select id="tr-pred"><option value="100">100 Mb/s</option><option value="1000" selected>1 Gb/s</option><option value="10000">10 Gb/s</option></select></label>
+        <button type="button" class="przycisk" id="tr-graj">Odtwarzaj</button>
+        <label>Czas <input type="range" id="tr-suwak" min="0" max="1000" value="0" aria-label="Czas animacji"></label>
+      </div>
+      <div class="svg-przewijany"><svg viewBox="0 0 720 260" width="720" role="img" aria-label="Porównanie momentu rozpoczęcia wysyłania ramki w trybach store-and-forward i cut-through na osi czasu">
+        <text class="s-tekst" x="10" y="52" font-size="13">Odbiór</text>
+        <text class="s-tekst" x="10" y="112" font-size="13">Wysyłanie:</text><text class="s-tekst" x="10" y="128" font-size="13">store-and-forward</text>
+        <text class="s-tekst" x="10" y="172" font-size="13">Wysyłanie:</text><text class="s-tekst" x="10" y="188" font-size="13">cut-through</text>
+        <g id="tr-paski"></g>
+        <line id="tr-kursor" class="s-strzalka akcent" x1="150" y1="30" x2="150" y2="205" stroke-dasharray="4 3"/>
+        <g id="tr-os"></g>
+      </svg></div>
+      <p class="odczyt" id="tr-odczyt" aria-live="polite"></p>
+      <figcaption>Moment rozpoczęcia wysyłania w store-and-forward i cut-through. Skala czasu jest liniowa i wynika z obliczenia własnego (liczba bitów / prędkość);
+        pominięto czas przeszukania tablicy i opóźnienia matrycy, jednakowe w obu trybach. To ilustracja, nie pomiar urządzenia.</figcaption>
+    </figure>
+
+    <h3>Sprzęt i przepustowość</h3>
+    <p>Przekazywaniem zajmuje się wyspecjalizowany układ ASIC, a ramki czekają w buforach, gdy port wyjściowy jest zajęty. Przełącznik jest non-blocking, gdy matryca przełączająca
+      przenosi jednocześnie ruch ze wszystkich portów z pełną prędkością. Przy \(N\) portach o prędkości \(R\) w pełnym dupleksie wymaga to przepustowości matrycy</p>
+    <div class="wzor">$$ B_{\text{matrycy}} \ge 2\,N\,R, $$</div>
+    <p>czyli dla 24 portów 1 Gb/s co najmniej 48 Gb/s (obliczenie własne).</p>
   </section>
 
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Jakie funkcjonalności oferują nowoczesne przełączniki zarządzalne i dlaczego są one istotne w sieciach firmowych?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Funkcje przełączników zarządzalnych"><span class="litera">c.</span> Jakie funkcjonalności oferują nowoczesne przełączniki zarządzalne i dlaczego są one istotne w sieciach firmowych?</h2>
+    <p>Funkcje przełącznika zarządzalnego służą w sieci firmowej czterem celom: segmentacji i bezpieczeństwu, odporności na awarie, wydajności oraz diagnostyce.
+      Zbiera je tab. 2.</p>
+
+    <h3>VLAN i trunk</h3>
+    <p>VLAN dzieli jeden fizyczny przełącznik na osobne domeny rozgłoszeniowe, na przykład dla księgowości, gości i telefonów. Port dostępowy należy do jednego VLAN-u i przesyła ramki bez znaczników.
+      Łącze trunk niesie wiele VLAN-ów naraz, więc każda ramka dostaje 4-bajtowy znacznik IEEE 802.1Q <a class="cyt" href="#zr-8021q"></a>:
+      identyfikator protokołu TPID o wartości 0x8100 (16 bitów), priorytet PCP (3 bity), wskaźnik DEI (1 bit) i numer VLAN-u VID (12 bitów). Układ pól podaję z wiedzy ogólnej, bo tekstu normy nie udało się sprawdzić.
+      Z 12 bitów wynika 4096 wartości, z których dwie są zarezerwowane, więc użytecznych VLAN-ów jest 4094. Ruch między VLAN-ami musi przejść przez warstwę 3.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 420" width="720" role="img" aria-label="Dwa przełączniki połączone łączem trunk 802.1Q z hostami w dwóch VLAN-ach oraz format ramki Ethernet ze znacznikiem 802.1Q">
+        <defs><marker id="v22-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker></defs>
+        <!-- Topologia -->
+        <rect class="s-pole" x="150" y="40" width="120" height="56" rx="8"/><text class="s-tekst" x="210" y="73" font-size="15" font-weight="700" text-anchor="middle">Przełącznik 1</text>
+        <rect class="s-pole" x="450" y="40" width="120" height="56" rx="8"/><text class="s-tekst" x="510" y="73" font-size="15" font-weight="700" text-anchor="middle">Przełącznik 2</text>
+        <line class="s-lacze" x1="270" y1="68" x2="450" y2="68" style="stroke-width:6"/>
+        <text class="s-tekst" x="360" y="56" font-size="13" text-anchor="middle" font-weight="700">trunk 802.1Q</text>
+        <text class="s-slaby" x="360" y="86" font-size="11" text-anchor="middle">VLAN 10 i 20, ze znacznikami</text>
+        <!-- hosty lewa strona -->
+        <rect class="v10" x="40" y="150" width="90" height="34" rx="6"/><text class="s-tekst" x="85" y="172" font-size="13" text-anchor="middle">PC1 (VLAN 10)</text>
+        <rect class="v20" x="150" y="150" width="90" height="34" rx="6"/><text class="s-tekst" x="195" y="172" font-size="13" text-anchor="middle">PC2 (VLAN 20)</text>
+        <rect class="v10" x="260" y="150" width="90" height="34" rx="6"/><text class="s-tekst" x="305" y="172" font-size="13" text-anchor="middle">PC3 (VLAN 10)</text>
+        <line class="lv10" x1="85" y1="150" x2="180" y2="96"/><line class="lv20" x1="195" y1="150" x2="210" y2="96"/><line class="lv10" x1="305" y1="150" x2="240" y2="96"/>
+        <!-- hosty prawa strona -->
+        <rect class="v20" x="400" y="150" width="90" height="34" rx="6"/><text class="s-tekst" x="445" y="172" font-size="13" text-anchor="middle">PC4 (VLAN 20)</text>
+        <rect class="v10" x="510" y="150" width="90" height="34" rx="6"/><text class="s-tekst" x="555" y="172" font-size="13" text-anchor="middle">PC5 (VLAN 10)</text>
+        <rect class="v20" x="620" y="150" width="90" height="34" rx="6"/><text class="s-tekst" x="665" y="172" font-size="13" text-anchor="middle">PC6 (VLAN 20)</text>
+        <line class="lv20" x1="445" y1="150" x2="480" y2="96"/><line class="lv10" x1="555" y1="150" x2="510" y2="96"/><line class="lv20" x1="665" y1="150" x2="540" y2="96"/>
+        <text class="s-slaby" x="360" y="212" font-size="12" text-anchor="middle">Porty dostępowe: ramki bez znacznika. Hosty tego samego koloru widzą się, mimo różnych przełączników.</text>
+
+        <!-- Ramka -->
+        <text class="s-tekst" x="10" y="250" font-size="14" font-weight="700">Ramka Ethernet ze znacznikiem 802.1Q</text>
+        <g font-size="13" text-anchor="middle">
+          <rect class="s-pole" x="10" y="262" width="100" height="40"/><text class="s-tekst" x="60" y="280">adres docelowy</text><text class="s-slaby" x="60" y="295" font-size="11">6 B</text>
+          <rect class="s-pole" x="110" y="262" width="100" height="40"/><text class="s-tekst" x="160" y="280">adres źródłowy</text><text class="s-slaby" x="160" y="295" font-size="11">6 B</text>
+          <rect class="s-tag" x="210" y="262" width="120" height="40"/><text class="s-tekst" x="270" y="280" font-weight="700">znacznik 802.1Q</text><text class="s-slaby" x="270" y="295" font-size="11">4 B</text>
+          <rect class="s-pole" x="330" y="262" width="90" height="40"/><text class="s-tekst" x="375" y="280">typ / długość</text><text class="s-slaby" x="375" y="295" font-size="11">2 B</text>
+          <rect class="s-pole" x="420" y="262" width="200" height="40"/><text class="s-tekst" x="520" y="280">dane (ładunek)</text><text class="s-slaby" x="520" y="295" font-size="11">46–1500 B</text>
+          <rect class="s-pole" x="620" y="262" width="90" height="40"/><text class="s-tekst" x="665" y="280">FCS</text><text class="s-slaby" x="665" y="295" font-size="11">4 B</text>
+        </g>
+        <path class="s-lacze" d="M210 302 L 70 340 M330 302 L 454 340" stroke-dasharray="4 3"/>
+        <g font-size="13" text-anchor="middle">
+          <rect class="s-tag" x="70" y="340" width="192" height="40"/><text class="s-tekst" x="166" y="358" font-weight="700">TPID = 0x8100</text><text class="s-slaby" x="166" y="373" font-size="11">16 bitów</text>
+          <rect class="s-tag" x="262" y="340" width="36" height="40"/><text class="s-tekst" x="280" y="358" font-weight="700">PCP</text><text class="s-slaby" x="280" y="373" font-size="11">3 b</text>
+          <rect class="s-tag" x="298" y="340" width="12" height="40"/>
+          <rect class="s-tag" x="310" y="340" width="144" height="40"/><text class="s-tekst" x="382" y="358" font-weight="700">VID (numer VLAN-u)</text><text class="s-slaby" x="382" y="373" font-size="11">12 bitów, użyteczne 1–4094</text>
+        </g>
+        <text class="s-tekst" x="304" y="398" font-size="12" text-anchor="middle">DEI (1 bit)</text>
+        <path class="s-lacze" d="M304 380 V 386"/>
+      </svg></div>
+      <figcaption>Dwa przełączniki, dwa VLAN-y i łącze trunk oraz układ znacznika 802.1Q <a class="cyt" href="#zr-8021q"></a>
+        (układ pól z wiedzy ogólnej, tekstu normy nie sprawdzono). Układ ramki bez znacznika jest taki sam, ale bez czteroczłonowego pola.</figcaption>
+    </figure>
+
+    <h3>Drzewo rozpinające i agregacja łączy</h3>
+    <p>Redundantne łącza w sieci warstwy 2 tworzą pętle, a ramka Ethernet nie ma licznika TTL. Ramka rozgłoszeniowa krąży więc bez końca i się powiela, aż zapycha łącza (burza rozgłoszeniowa).
+      Algorytm drzewa rozpinającego opisał Perlman w 1985 r.: mosty wyznaczają w rozproszony sposób acykliczny podzbiór sieci, korzeń wybierany jest według identyfikatora,
+      a od niego prowadzone są ścieżki o najmniejszym koszcie <a class="cyt" href="#zr-perlman85"></a>. Porty spoza drzewa są blokowane, ale pozostają w rezerwie (rys. 4).
+      Współczesny RSTP zbiega się znacznie szybciej niż pierwotny STP, a MSTP prowadzi osobne drzewa dla grup VLAN-ów, żeby wykorzystać oba łącza
+      (zakres normy 802.1Q <a class="cyt" href="#zr-8021q"></a>, szczegóły z wiedzy ogólnej). Z kolei LACP z normy 802.1AX <a class="cyt" href="#zr-8021ax"></a> łączy kilka kabli w jedno łącze logiczne:
+      rośnie przepustowość i awaria jednego kabla nie przerywa łączności. Ruch rozkłada się po przepływach, a nie po ramkach, żeby nie zmieniać kolejności (wiedza ogólna).</p>
+
+    <figure class="rysunek" data-kroki data-interwal="3000" id="rys-stp">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 270" width="720" role="img" aria-label="Animacja działania protokołu drzewa rozpinającego w trójkącie trzech przełączników: wybór korzenia, role portów, blokowanie jednego portu i reakcja na awarię łącza">
+        <defs>
+          <marker id="s22-grot-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot-akcent"/></marker>
+        </defs>
+        <!-- łącza -->
+        <line class="s-lacze" x1="320" y1="72" x2="160" y2="178" style="stroke-width:3"/>
+        <line class="s-lacze" x1="400" y1="72" x2="560" y2="178" style="stroke-width:3"/>
+        <line class="s-lacze" x1="195" y1="200" x2="525" y2="200" style="stroke-width:3"/>
+        <!-- koszty -->
+        <g data-od="3" font-size="12"><text class="s-slaby" x="212" y="118" text-anchor="end">koszt 1</text><text class="s-slaby" x="360" y="222" text-anchor="middle">koszt 1</text></g><text data-tylko="3 4 5" class="s-slaby" x="508" y="118" font-size="12">koszt 1</text>
+        <!-- przełączniki -->
+        <rect data-od="2" class="s-korzen" x="300" y="24" width="120" height="52" rx="8"/>
+        <rect data-do="1" class="s-pole" x="300" y="24" width="120" height="52" rx="8"/>
+        <rect class="s-pole" x="85" y="178" width="110" height="44" rx="8"/>
+        <rect class="s-pole" x="525" y="178" width="110" height="44" rx="8"/>
+        <text class="s-tekst" x="360" y="48" font-size="15" font-weight="700" text-anchor="middle">S1</text><text class="s-slaby" x="360" y="66" font-size="12" text-anchor="middle">ID = 1</text>
+        <text class="s-tekst" x="140" y="198" font-size="15" font-weight="700" text-anchor="middle">S2</text><text class="s-slaby" x="140" y="214" font-size="12" text-anchor="middle">ID = 2</text>
+        <text class="s-tekst" x="580" y="198" font-size="15" font-weight="700" text-anchor="middle">S3</text><text class="s-slaby" x="580" y="214" font-size="12" text-anchor="middle">ID = 3</text>
+        <text data-od="2" class="s-wynik" x="430" y="42" font-size="13">korzeń (root bridge)</text>
+        <!-- krok 1: pętla -->
+        <g data-tylko="1">
+          <path class="s-strzalka akcent" d="M334 84 L 178 187" marker-end="url(#s22-grot-a)"/>
+          <path class="s-strzalka akcent" d="M200 184 L 520 184" marker-end="url(#s22-grot-a)"/>
+          <path class="s-strzalka akcent" d="M552 186 L 392 82" marker-end="url(#s22-grot-a)"/>
+          <text class="s-blad" x="360" y="150" font-size="13" text-anchor="middle">ramka broadcast krąży w pętli</text>
+        </g>
+        <!-- porty korzeniowe R -->
+        <g data-tylko="3 4 5">
+          <circle cx="180" cy="165" r="11" class="s-ok-pole"/><text class="s-tekst" x="180" y="170" font-size="13" font-weight="700" text-anchor="middle">R</text>
+          <circle cx="540" cy="165" r="11" class="s-ok-pole"/><text class="s-tekst" x="540" y="170" font-size="13" font-weight="700" text-anchor="middle">R</text>
+        </g>
+        <g data-tylko="6">
+          <circle cx="180" cy="165" r="11" class="s-ok-pole"/><text class="s-tekst" x="180" y="170" font-size="13" font-weight="700" text-anchor="middle">R</text>
+          <circle cx="490" cy="200" r="11" class="s-ok-pole"/><text class="s-tekst" x="490" y="205" font-size="13" font-weight="700" text-anchor="middle">R</text>
+        </g>
+        <!-- porty desygnowane D -->
+        <g data-od="4">
+          <circle cx="300" cy="85" r="11" class="s-akcent"/><text class="s-tekst" x="300" y="90" font-size="13" font-weight="700" text-anchor="middle">D</text>
+          <circle cx="230" cy="200" r="11" class="s-akcent"/><text class="s-tekst" x="230" y="205" font-size="13" font-weight="700" text-anchor="middle">D</text>
+        </g>
+        <g data-tylko="4 5">
+          <circle cx="420" cy="85" r="11" class="s-akcent"/><text class="s-tekst" x="420" y="90" font-size="13" font-weight="700" text-anchor="middle">D</text>
+        </g>
+        <!-- port zablokowany -->
+        <g data-tylko="5">
+          <circle cx="490" cy="200" r="11" class="s-uwaga-pole"/><text class="s-blad" x="490" y="205" font-size="14" text-anchor="middle">X</text>
+          <text class="s-blad" x="490" y="248" font-size="13" text-anchor="middle">port zablokowany (alternatywny)</text>
+        </g>
+        <!-- awaria -->
+        <g data-od="6">
+          <line x1="456" y1="106" x2="504" y2="138" style="stroke: var(--blad); stroke-width: 4"/>
+          <text class="s-blad" x="548" y="146" font-size="13">awaria łącza</text>
+          <text class="s-wynik" x="490" y="248" font-size="13" text-anchor="middle">zablokowany port przechodzi do przekazywania</text>
+        </g>
+        <text class="s-slaby" x="10" y="258" font-size="11">R – port korzeniowy, D – port desygnowany, X – port zablokowany</text>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Trzy przełączniki połączone w trójkąt: pętla w warstwie 2. Ramka rozgłoszeniowa krąży bez końca i powiela się, bo nic jej nie zatrzymuje.</p>
+      <p class="krok-opis" data-krok="2">Przełączniki wymieniają komunikaty i wybierają korzeń: ma go zostać przełącznik o najniższym identyfikatorze, czyli S1.</p>
+      <p class="krok-opis" data-krok="3">Każdy pozostały przełącznik wybiera port korzeniowy (R) na najtańszej ścieżce do korzenia. Dla S2 i S3 jest to łącze bezpośrednie do S1 o koszcie 1.</p>
+      <p class="krok-opis" data-krok="4">Na każdym łączu wybierany jest jeden port desygnowany (D), czyli ten, który ma najtańszą drogę do korzenia. Na łączu S2–S3 oba końce mają koszt 1, więc rozstrzyga niższy identyfikator: wygrywa S2.</p>
+      <p class="krok-opis" data-krok="5">Port S3 na łączu S2–S3 nie jest ani korzeniowy, ani desygnowany, więc zostaje zablokowany. Pętla jest przerwana, a ramki rozgłoszeniowe nie krążą.</p>
+      <p class="krok-opis" data-krok="6">Awaria łącza S1–S3: S3 traci port korzeniowy, a zablokowany port zaczyna przekazywać ruch i staje się nowym korzeniowym (ścieżka przez S2, koszt 2). W RSTP trwa to znacznie krócej niż w pierwotnym STP.</p>
+      <figcaption>Uproszczona animacja działania STP w topologii z pętlą; identyfikatory i koszty łączy są poglądowe
+        <a class="cyt" href="#zr-perlman85"></a>.</figcaption>
+    </figure>
+
+    <h3>Bezpieczeństwo, jakość usług i monitorowanie</h3>
+    <p>Port security ogranicza liczbę i listę adresów MAC na porcie. Norma 802.1X <a class="cyt" href="#zr-8021x"></a> wymaga uwierzytelnienia urządzenia lub użytkownika, zwykle przez serwer RADIUS,
+      zanim port zacznie przekazywać ruch. DHCP snooping i dynamic ARP inspection blokują fałszywe serwery DHCP i podszywanie się pod cudzy adres, a listy ACL filtrują ruch. Jakość usług
+      wybiera kolejki według pola PCP lub DSCP z nagłówka IP, więc rozmowy VoIP mają pierwszeństwo przed kopiowaniem dużych plików. Do diagnostyki służą SNMP, port mirroring (SPAN), sFlow lub NetFlow oraz LLDP,
+      które ogłasza sąsiadom parametry portu, a w 802.3bt także negocjację mocy PoE <a class="cyt" href="#zr-ti"></a>. IGMP snooping ogranicza ruch multicast do portów, które go chcą. Całość daje się konfigurować
+      z wiersza poleceń, przez WWW i API, a to umożliwia automatyzację (wiedza ogólna).</p>
+
+    <figure class="tabela">
+      <figcaption>Najważniejsze funkcje przełączników zarządzalnych</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Funkcja</th><th>Problem, który rozwiązuje</th><th>Norma lub protokół</th></tr></thead>
+        <tbody>
+          <tr><td>VLAN, trunk</td><td>segmentacja ruchu, mniejsze domeny rozgłoszeniowe</td><td>IEEE 802.1Q</td></tr>
+          <tr><td>STP, RSTP, MSTP</td><td>pętle i burze rozgłoszeniowe przy redundancji</td><td>Perlman 1985; IEEE 802.1Q</td></tr>
+          <tr><td>Agregacja łączy</td><td>większa przepustowość, odporność na awarię kabla</td><td>LACP, IEEE 802.1AX</td></tr>
+          <tr><td>Kontrola dostępu</td><td>nieuprawnione urządzenia w sieci</td><td>IEEE 802.1X, port security</td></tr>
+          <tr><td>Ochrona przed podszywaniem</td><td>fałszywy DHCP, fałszywe odpowiedzi ARP</td><td>DHCP snooping, DAI, ACL</td></tr>
+          <tr><td>QoS</td><td>opóźnienia głosu i wideo przy dużym ruchu</td><td>PCP (802.1p), DSCP</td></tr>
+          <tr><td>Monitorowanie</td><td>diagnostyka, kontrola ruchu</td><td>SNMP, SPAN, sFlow/NetFlow, LLDP</td></tr>
+          <tr><td>IGMP snooping</td><td>zalewanie multicastu na wszystkie porty</td><td>IGMP</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
   </section>
 
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> W jakich scenariuszach stosuje się konkretne typy przełączników (np. SOHO, korporacje, centra danych)?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Scenariusze zastosowań"><span class="litera">d.</span> W jakich scenariuszach stosuje się konkretne typy przełączników (np. SOHO, korporacje, centra danych)?</h2>
+    <p>Dobór zależy od skali sieci, wymaganej niezawodności i wzorca ruchu (rys. 5).</p>
+
+    <h3>SOHO</h3>
+    <p>W małym biurze lub domu pracuje kilkanaście urządzeń, więc wystarczy niezarządzalny przełącznik na kilka lub kilkanaście portów, często wbudowany w router.
+      Z PoE zasila się kamery i punkty dostępowe bez dodatkowych zasilaczy. VLAN-y bywają potrzebne tylko do odizolowania sieci gości.</p>
+
+    <h3>Korporacja</h3>
+    <p>W sieci kampusowej stosuje się model hierarchiczny: dostęp, dystrybucja, rdzeń. Przełączniki dostępowe są zarządzalne i działają w warstwie 2, mają PoE dla telefonów i punktów dostępowych
+      oraz uwierzytelnianie 802.1X i port security. Przełączniki dystrybucyjne pracują w warstwie 3: routują między VLAN-ami, agregują łącza z dostępu, stosują ACL i są stakowane lub zdublowane,
+      żeby awaria jednego z nich nie przerwała pracy. Rdzeń szybko przekazuje ruch między blokami budynków (wiedza ogólna).</p>
+
+    <h3>Centrum danych</h3>
+    <p>Większość ruchu płynie między serwerami, a nie na zewnątrz. Klasyczne drzewo z drogimi przełącznikami na szczycie dawało według Al-Faresa i współautorów tylko około połowy
+      przepustowości dostępnej na brzegu, a tanie przełączniki ułożone w odpowiednią strukturę mogą ją zapewnić w całości <a class="cyt" href="#zr-alfares"></a>.
+      Rozwinięciem tej idei jest architektura leaf–spine, odmiana sieci Clos: każdy przełącznik leaf łączy się z każdym spine, więc między dowolnymi dwoma leaf istnieje wiele równoległych ścieżek
+      o tej samej długości, a ruch rozkłada ECMP (wiedza ogólna). Przełączniki są warstwy 3 o dużej gęstości portów 25–400 Gb/s, a VXLAN z EVPN przenosi sieci L2 przez routowaną sieć.
+      Architektury centrów danych omawiają Kurose i Ross <a class="cyt" href="#zr-kurose" data-str="rozdz. 6.6.1"></a>.</p>
+
+    <h3>Przemysł</h3>
+    <p>Hale fabryczne wymagają przełączników przemysłowych: montaż na szynie DIN, szeroki zakres temperatur, zasilanie rezerwowe i pierścienie redundantne o krótkim czasie rekonfiguracji.
+      Dla ruchu o twardych wymaganiach czasowych dochodzą rozszerzenia TSN z rodziny IEEE 802.1 (wiedza ogólna).</p>
+
+    <figure class="rysunek" id="rys-topologie">
+      <div class="zakladki" role="group" aria-label="Wybór topologii">
+        <button type="button" class="przycisk" data-top="soho" aria-pressed="true">SOHO</button>
+        <button type="button" class="przycisk" data-top="kampus" aria-pressed="false">Trójwarstwowa (kampus)</button>
+        <button type="button" class="przycisk" data-top="clos" aria-pressed="false">Leaf–spine (centrum danych)</button>
+      </div>
+      <div class="svg-przewijany" data-top-panel="soho"><svg viewBox="0 0 640 250" width="640" role="img" aria-label="Topologia SOHO: router połączony z internetem i jednym niezarządzalnym przełącznikiem PoE, do którego podłączone są komputer, drukarka, kamera IP i punkt dostępowy">
+        <ellipse class="s-pole" cx="62" cy="125" rx="52" ry="32"/><text class="s-tekst" x="62" y="130" font-size="14" text-anchor="middle">Internet</text>
+        <rect class="s-pole" x="140" y="100" width="110" height="50" rx="8"/><text class="s-tekst" x="195" y="122" font-size="13" text-anchor="middle" font-weight="700">Router</text><text class="s-slaby" x="195" y="138" font-size="11" text-anchor="middle">modem, NAT, Wi-Fi</text>
+        <rect class="s-akcent" x="285" y="95" width="160" height="60" rx="8"/><text class="s-tekst" x="365" y="120" font-size="13" text-anchor="middle" font-weight="700">Przełącznik</text><text class="s-slaby" x="365" y="137" font-size="11" text-anchor="middle">niezarządzalny, 8 portów, PoE</text>
+        <line class="s-lacze" x1="114" y1="125" x2="140" y2="125"/><line class="s-lacze" x1="250" y1="125" x2="285" y2="125"/>
+        <g font-size="13" text-anchor="middle">
+          <line class="s-lacze" x1="445" y1="115" x2="490" y2="40"/><rect class="s-pole" x="490" y="22" width="148" height="36" rx="6"/><text class="s-tekst" x="564" y="45">Komputer</text>
+          <line class="s-lacze" x1="445" y1="125" x2="490" y2="95"/><rect class="s-pole" x="490" y="78" width="148" height="36" rx="6"/><text class="s-tekst" x="564" y="101">Drukarka sieciowa</text>
+          <line class="s-lacze" x1="445" y1="135" x2="490" y2="160"/><rect class="s-pole" x="490" y="142" width="148" height="36" rx="6"/><text class="s-tekst" x="564" y="165">Kamera IP (PoE)</text>
+          <line class="s-lacze" x1="445" y1="145" x2="490" y2="212"/><rect class="s-pole" x="490" y="196" width="148" height="36" rx="6"/><text class="s-tekst" x="564" y="219">Punkt dostępowy (PoE)</text>
+        </g>
+      </svg></div>
+      <div class="svg-przewijany" data-top-panel="kampus" hidden><svg viewBox="0 0 680 340" width="680" role="img" aria-label="Trójwarstwowa topologia korporacyjna: dwa przełączniki rdzeniowe, dwa dystrybucyjne i cztery dostępowe, z połączeniami krzyżowymi między warstwami">
+        <g font-size="12" class="s-slaby"><text x="6" y="45" class="s-slaby">Rdzeń</text><text x="6" y="145" class="s-slaby">Dystrybucja</text><text x="6" y="255" class="s-slaby">Dostęp</text></g>
+        <g class="s-lacze">
+          <line x1="260" y1="40" x2="440" y2="40"/>
+          <line x1="260" y1="55" x2="200" y2="125"/><line x1="260" y1="55" x2="500" y2="125"/><line x1="440" y1="55" x2="200" y2="125"/><line x1="440" y1="55" x2="500" y2="125"/>
+          <line x1="200" y1="155" x2="130" y2="235"/><line x1="200" y1="155" x2="290" y2="235"/><line x1="200" y1="155" x2="450" y2="235"/><line x1="200" y1="155" x2="610" y2="235"/>
+          <line x1="500" y1="155" x2="130" y2="235"/><line x1="500" y1="155" x2="290" y2="235"/><line x1="500" y1="155" x2="450" y2="235"/><line x1="500" y1="155" x2="610" y2="235"/>
+        </g>
+        <g font-size="13" text-anchor="middle" font-weight="700">
+          <rect class="s-akcent" x="200" y="25" width="120" height="30" rx="6"/><text class="s-tekst" x="260" y="45">Rdzeń 1 (L3)</text>
+          <rect class="s-akcent" x="380" y="25" width="120" height="30" rx="6"/><text class="s-tekst" x="440" y="45">Rdzeń 2 (L3)</text>
+          <rect class="s-akcent" x="140" y="125" width="120" height="30" rx="6"/><text class="s-tekst" x="200" y="145">Dystrybucja 1 (L3)</text>
+          <rect class="s-akcent" x="440" y="125" width="120" height="30" rx="6"/><text class="s-tekst" x="500" y="145">Dystrybucja 2 (L3)</text>
+          <rect class="s-pole" x="80" y="235" width="100" height="30" rx="6"/><text class="s-tekst" x="130" y="255">Dostęp 1</text>
+          <rect class="s-pole" x="240" y="235" width="100" height="30" rx="6"/><text class="s-tekst" x="290" y="255">Dostęp 2</text>
+          <rect class="s-pole" x="400" y="235" width="100" height="30" rx="6"/><text class="s-tekst" x="450" y="255">Dostęp 3</text>
+          <rect class="s-pole" x="560" y="235" width="100" height="30" rx="6"/><text class="s-tekst" x="610" y="255">Dostęp 4</text>
+        </g>
+        <g font-size="11" text-anchor="middle" class="s-slaby"><text x="130" y="290">PC, telefony IP,</text><text x="130" y="304">punkty dostępowe</text><text x="290" y="290">PC, telefony IP,</text><text x="290" y="304">punkty dostępowe</text><text x="450" y="290">PC, telefony IP,</text><text x="450" y="304">punkty dostępowe</text><text x="610" y="290">PC, telefony IP,</text><text x="610" y="304">punkty dostępowe</text></g>
+      </svg></div>
+      <div class="svg-przewijany" data-top-panel="clos" hidden><svg viewBox="0 0 680 320" width="680" role="img" aria-label="Topologia leaf-spine: cztery przełączniki spine i sześć leaf, każdy leaf połączony z każdym spine, serwery podłączone do leaf">
+        <g class="s-lacze-cienkie" id="clos-lacza"></g>
+        <g font-size="13" text-anchor="middle" font-weight="700" id="clos-spine"></g>
+        <g font-size="13" text-anchor="middle" font-weight="700" id="clos-leaf"></g>
+        <g font-size="11" text-anchor="middle" class="s-slaby" id="clos-serwery"></g>
+        <text class="s-slaby" x="340" y="316" font-size="12" text-anchor="middle">każdy leaf połączony z każdym spine; brak łączy leaf–leaf i spine–spine</text>
+      </svg></div>
+      <figcaption>Topologie: SOHO, trójwarstwowa korporacyjna i leaf–spine w centrum danych. Liczba urządzeń jest poglądowa
+        <a class="cyt" href="#zr-alfares"></a>.</figcaption>
+    </figure>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-perlman-ks" data-rodzaj="podręcznik">R. Perlman, <i>Interconnections: Bridges, Routers, Switches, and Internetworking Protocols</i>, 2nd ed. Addison-Wesley, 1999, ISBN 978-0-201-63448-8.</li>
+      <li id="zr-kurose" data-rodzaj="podręcznik">J. F. Kurose and K. W. Ross, <i>Computer Networking: A Top-Down Approach</i>, 8th ed. Pearson, 2021.</li>
+      <li id="zr-8023bt" data-rodzaj="norma"><i>IEEE Standard for Ethernet – Amendment 2: Physical Layer and Management Parameters for Power over Ethernet over 4 pairs</i>, IEEE Std 802.3bt-2018, 2018, doi: <a href="https://doi.org/10.1109/IEEESTD.2019.8632920">10.1109/IEEESTD.2019.8632920</a>.</li>
+      <li id="zr-ti" data-rodzaj="dokumentacja">D. Abramson, „The new PoE standard: It’s almost here,” Texas Instruments, Technical Article SSZT699, June 2018. Dokumentacja producenta układów PoE (autor współtworzył normę 802.3bt); dostęp: 18.12.2026.</li>
+      <li id="zr-8021q" data-rodzaj="norma"><i>IEEE Standard for Local and Metropolitan Area Networks – Bridges and Bridged Networks</i>, IEEE Std 802.1Q-2022, Dec. 2022, doi: <a href="https://doi.org/10.1109/IEEESTD.2022.10004498">10.1109/IEEESTD.2022.10004498</a>.</li>
+      <li id="zr-perlman85" data-rodzaj="artykuł">R. Perlman, „An algorithm for distributed computation of a spanning tree in an extended LAN,” <i>ACM SIGCOMM Comput. Commun. Rev.</i>, vol. 15, no. 4, pp. 44–53, Sep. 1985, doi: <a href="https://doi.org/10.1145/318951.319004">10.1145/318951.319004</a>.</li>
+      <li id="zr-8021ax" data-rodzaj="norma"><i>IEEE Standard for Local and Metropolitan Area Networks – Link Aggregation</i>, IEEE Std 802.1AX-2020, 2020.</li>
+      <li id="zr-8021x" data-rodzaj="norma"><i>IEEE Standard for Local and Metropolitan Area Networks – Port-Based Network Access Control</i>, IEEE Std 802.1X-2020, 2020, doi: <a href="https://doi.org/10.1109/IEEESTD.2020.9018454">10.1109/IEEESTD.2020.9018454</a>.</li>
+      <li id="zr-alfares" data-rodzaj="artykuł">M. Al-Fares, A. Loukissas, and A. Vahdat, „A scalable, commodity data center network architecture,” in <i>Proc. ACM SIGCOMM Conf. Data Commun. (SIGCOMM ’08)</i>, Aug. 2008, pp. 63–74, doi: <a href="https://doi.org/10.1145/1402958.1402967">10.1145/1402958.1402967</a>.</li>
     </ol>
   </section>
 </article>
@@ -68,7 +445,178 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  function s(nazwa, atr, tekst) {
+    var e = document.createElementNS(NS, nazwa);
+    for (var k in atr) e.setAttribute(k, atr[k]);
+    if (tekst != null) e.textContent = tekst;
+    return e;
+  }
+
+  /* ---------- Rys. 1: uczenie tablicy MAC ---------- */
+  (function () {
+    var fig = document.getElementById("rys-mac");
+    var HOSTY = { A: [320, 55], B: [320, 245], C: [650, 55], D: [650, 245] };
+    var PORTY = { 1: [400, 125], 2: [400, 175], 3: [540, 125], 4: [540, 175] };
+    var PORT_HOSTA = { A: 1, B: 2, C: 3, D: 4 };
+    var ZDARZENIA = { 2: { z: "A", d: "B" }, 3: { z: "B", d: "A" }, 4: { z: "C", d: "A" }, 5: { z: "A", d: "D" }, 6: { z: "D", d: "C" }, 7: { starzenie: "B" } };
+    var gLacza = document.getElementById("mac-lacza"), gHosty = document.getElementById("mac-hosty"),
+        gPorty = document.getElementById("mac-porty"), gWiersze = document.getElementById("mac-wiersze");
+    var liniaWej = {}, liniaWyj = {};
+    Object.keys(HOSTY).forEach(function (h) {
+      var p = PORTY[PORT_HOSTA[h]];
+      gLacza.appendChild(s("line", { "class": "s-lacze", x1: HOSTY[h][0], y1: HOSTY[h][1], x2: p[0], y2: p[1] }));
+    });
+    Object.keys(HOSTY).forEach(function (h) {
+      var p = PORTY[PORT_HOSTA[h]];
+      liniaWej[h] = s("line", { "class": "l-wej", "marker-end": "url(#m22-grot-a)", display: "none" });
+      liniaWyj[h] = s("line", { "class": "l-wyj", "marker-end": "url(#m22-grot-o)", display: "none" });
+      gLacza.appendChild(liniaWej[h]); gLacza.appendChild(liniaWyj[h]);
+      gHosty.appendChild(s("rect", { "class": "s-pole", x: HOSTY[h][0] - 35, y: HOSTY[h][1] - 17, width: 70, height: 34, rx: 6 }));
+      gHosty.appendChild(s("text", { "class": "s-tekst", x: HOSTY[h][0], y: HOSTY[h][1] + 6, "text-anchor": "middle" }, "Stacja " + h));
+    });
+    Object.keys(PORTY).forEach(function (n) {
+      gPorty.appendChild(s("circle", { "class": "s-akcent", cx: PORTY[n][0], cy: PORTY[n][1], r: 11 }));
+      gPorty.appendChild(s("text", { "class": "s-tekst", x: PORTY[n][0], y: PORTY[n][1] + 4.5, "text-anchor": "middle" }, n));
+    });
+    function odcinek(l, a, b, odA, odB) {
+      var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.sqrt(dx * dx + dy * dy);
+      l.setAttribute("x1", a[0] + dx / d * odA); l.setAttribute("y1", a[1] + dy / d * odA);
+      l.setAttribute("x2", b[0] - dx / d * odB); l.setAttribute("y2", b[1] - dy / d * odB);
+    }
+    /* Prawdziwa symulacja przełącznika: uczy się, zalewa, odfiltrowuje. */
+    function stan(krok) {
+      var tab = [], wynik = { ramka: "", wej: null, wyj: [] };
+      function znajdz(a) { for (var i = 0; i < tab.length; i++) if (tab[i].adres === a) return i; return -1; }
+      for (var k = 2; k <= krok; k++) {
+        var ev = ZDARZENIA[k];
+        wynik = { ramka: "", wej: null, wyj: [] };
+        if (ev.starzenie) { var j = znajdz(ev.starzenie); if (j >= 0) tab.splice(j, 1); wynik.ramka = "wpis " + ev.starzenie + " wygasł"; continue; }
+        var wejscie = PORT_HOSTA[ev.z];
+        var i = znajdz(ev.z);
+        if (i < 0) tab.push({ adres: ev.z, port: wejscie }); else tab[i].port = wejscie;
+        var cel = znajdz(ev.d);
+        wynik.wej = ev.z;
+        if (cel < 0) { for (var p = 1; p <= 4; p++) if (p !== wejscie) wynik.wyj.push(p); wynik.ramka = "ramka " + ev.z + " → " + ev.d + ": adres nieznany, zalewanie"; }
+        else if (tab[cel].port === wejscie) { wynik.ramka = "ramka " + ev.z + " → " + ev.d + ": filtrowanie"; }
+        else { wynik.wyj.push(tab[cel].port); wynik.ramka = "ramka " + ev.z + " → " + ev.d + ": przekazanie na port " + tab[cel].port; }
+      }
+      wynik.tab = tab; return wynik;
+    }
+    function rysuj(krok) {
+      var st = stan(krok);
+      while (gWiersze.firstChild) gWiersze.removeChild(gWiersze.firstChild);
+      st.tab.forEach(function (w, i) {
+        gWiersze.appendChild(s("text", { "class": "s-tekst", x: 24, y: 80 + i * 24 }, "MAC " + w.adres));
+        gWiersze.appendChild(s("text", { "class": "s-tekst", x: 138, y: 80 + i * 24 }, String(w.port)));
+      });
+      document.getElementById("mac-pusta").setAttribute("display", st.tab.length ? "none" : "");
+      Object.keys(HOSTY).forEach(function (h) {
+        var p = PORTY[PORT_HOSTA[h]];
+        if (st.wej === h) { odcinek(liniaWej[h], HOSTY[h], p, 38, 12); liniaWej[h].removeAttribute("display"); } else liniaWej[h].setAttribute("display", "none");
+        if (st.wyj.indexOf(PORT_HOSTA[h]) >= 0) { odcinek(liniaWyj[h], p, HOSTY[h], 12, 40); liniaWyj[h].removeAttribute("display"); } else liniaWyj[h].setAttribute("display", "none");
+      });
+      document.getElementById("mac-ramka").textContent = st.ramka;
+      fig.macStan = st;
+    }
+    fig.addEventListener("krok", function (e) { rysuj(e.detail.krok); });
+    rysuj(1);
+    window.Obrona22 = window.Obrona22 || {}; window.Obrona22.mac = stan;
+  })();
+
+  /* ---------- Rys. 2: store-and-forward a cut-through ---------- */
+  (function () {
+    var selR = document.getElementById("tr-rozmiar"), selP = document.getElementById("tr-pred"),
+        btn = document.getElementById("tr-graj"), sw = document.getElementById("tr-suwak"),
+        paski = document.getElementById("tr-paski"), os = document.getElementById("tr-os"),
+        kursor = document.getElementById("tr-kursor"), odczyt = document.getElementById("tr-odczyt");
+    var X0 = 150, SZ = 550, timer = null, M = {};
+    function fmt(us) {
+      var t = us < 1 ? Math.round(us * 1000) + " ns" : us.toLocaleString("pl-PL", { minimumFractionDigits: 1, maximumFractionDigits: us < 10 ? 2 : 1 }) + " µs";
+      return t;
+    }
+    function oblicz() {
+      var bajty = +selR.value, mbps = +selP.value;
+      var tf = bajty * 8 / mbps;            /* µs: bity / (Mb/s) */
+      var tdst = 6 * 8 / mbps;              /* odczyt 6 B adresu docelowego */
+      M = { tf: tf, tdst: tdst, sfStart: tf, ctStart: tdst, tmax: 2 * tf, bajty: bajty, mbps: mbps };
+    }
+    function rysuj() {
+      var t = (+sw.value / 1000) * M.tmax, k = SZ / M.tmax;
+      while (paski.firstChild) paski.removeChild(paski.firstChild);
+      while (os.firstChild) os.removeChild(os.firstChild);
+      function pasek(y, od, dlugosc, klasa) {
+        paski.appendChild(s("rect", { "class": "s-pole", x: X0 + od * k, y: y, width: dlugosc * k, height: 28, rx: 3, "stroke-dasharray": "3 3" }));
+        var wyp = Math.max(0, Math.min(1, (t - od) / dlugosc)) * dlugosc * k;
+        if (wyp > 0) paski.appendChild(s("rect", { "class": klasa, x: X0 + od * k, y: y, width: wyp, height: 28, rx: 3 }));
+      }
+      pasek(30, 0, M.tf, "s-akcent");
+      pasek(90, M.sfStart, M.tf, "s-ok-pole");
+      pasek(150, M.ctStart, M.tf, "s-ok-pole");
+      /* znaczniki */
+      paski.appendChild(s("line", { "class": "s-strzalka", x1: X0 + M.sfStart * k, y1: 62, x2: X0 + M.sfStart * k, y2: 118, "stroke-dasharray": "3 3", "stroke-width": 1.3 }));
+      paski.appendChild(s("text", { "class": "s-tekst", x: X0 + M.sfStart * k - 4, y: 80, "font-size": 11, "text-anchor": "end" }, "koniec odbioru, FCS sprawdzony"));
+      paski.appendChild(s("path", { d: "M" + (X0 + M.ctStart * k) + " 186 l -6 10 l 12 0 z", "class": "s-tekst", fill: "currentColor" }));
+      paski.appendChild(s("text", { "class": "s-tekst", x: X0 + M.ctStart * k + 10, y: 198, "font-size": 11 }, "start po 6 B (adres docelowy); FCS sprawdzany po fakcie"));
+      /* oś czasu */
+      os.appendChild(s("line", { "class": "s-linia", x1: X0, y1: 218, x2: X0 + SZ, y2: 218 }));
+      for (var i = 0; i <= 4; i++) {
+        var x = X0 + SZ * i / 4;
+        os.appendChild(s("line", { "class": "s-linia", x1: x, y1: 214, x2: x, y2: 222 }));
+        os.appendChild(s("text", { "class": "s-slaby", x: x, y: 238, "font-size": 11, "text-anchor": "middle" }, fmt(M.tmax * i / 4)));
+      }
+      kursor.setAttribute("x1", X0 + t * k); kursor.setAttribute("x2", X0 + t * k);
+      odczyt.innerHTML = "Ramka <b>" + M.bajty + " B</b> przy <b>" + (M.mbps >= 1000 ? M.mbps / 1000 + " Gb/s" : M.mbps + " Mb/s") + "</b>: " +
+        "store-and-forward zaczyna wysyłać po <b>" + fmt(M.sfStart) + "</b>, cut-through po <b>" + fmt(M.ctStart) + "</b>. " +
+        "Różnica: <b>" + fmt(M.sfStart - M.ctStart) + "</b>. Czas kursora: " + fmt(t) + ".";
+    }
+    function graj() {
+      if (timer) { clearInterval(timer); timer = null; btn.textContent = "Odtwarzaj"; return; }
+      if (+sw.value >= 1000) sw.value = 0;
+      btn.textContent = "Pauza";
+      timer = setInterval(function () {
+        sw.value = Math.min(1000, +sw.value + 10); rysuj();
+        if (+sw.value >= 1000) { clearInterval(timer); timer = null; btn.textContent = "Odtwarzaj"; }
+      }, 50);
+    }
+    btn.addEventListener("click", graj);
+    sw.addEventListener("input", function () { if (timer) { clearInterval(timer); timer = null; btn.textContent = "Odtwarzaj"; } rysuj(); });
+    [selR, selP].forEach(function (e) { e.addEventListener("change", function () { oblicz(); rysuj(); }); });
+    oblicz(); sw.value = 1000; rysuj();
+    window.Obrona22 = window.Obrona22 || {}; window.Obrona22.tryby = function () { oblicz(); return M; };
+  })();
+
+  /* ---------- Rys. 5: topologie (zakładki) i leaf–spine ---------- */
+  (function () {
+    var spine = [], leaf = [], i, j;
+    for (i = 0; i < 4; i++) spine.push(130 + i * 140);
+    for (j = 0; j < 6; j++) leaf.push(85 + j * 102);
+    var gl = document.getElementById("clos-lacza");
+    spine.forEach(function (sx) { leaf.forEach(function (lx) { gl.appendChild(s("line", { x1: sx, y1: 70, x2: lx, y2: 160 })); }); });
+    var gs = document.getElementById("clos-spine"), gf = document.getElementById("clos-leaf"), gv = document.getElementById("clos-serwery");
+    spine.forEach(function (sx, n) {
+      gs.appendChild(s("rect", { "class": "s-akcent", x: sx - 50, y: 40, width: 100, height: 30, rx: 6 }));
+      gs.appendChild(s("text", { "class": "s-tekst", x: sx, y: 60 }, "Spine " + (n + 1)));
+    });
+    leaf.forEach(function (lx, n) {
+      gf.appendChild(s("rect", { "class": "s-pole", x: lx - 40, y: 160, width: 80, height: 30, rx: 6 }));
+      gf.appendChild(s("text", { "class": "s-tekst", x: lx, y: 180 }, "Leaf " + (n + 1)));
+      gf.appendChild(s("line", { "class": "s-lacze", x1: lx, y1: 190, x2: lx, y2: 230 }));
+      gv.appendChild(s("rect", { "class": "s-pole", x: lx - 38, y: 230, width: 76, height: 30, rx: 6 }));
+      gv.appendChild(s("text", { "class": "s-tekst", x: lx, y: 249 }, "serwery"));
+    });
+    var przyciski = document.querySelectorAll("#rys-topologie [data-top]");
+    var panele = document.querySelectorAll("#rys-topologie [data-top-panel]");
+    Array.prototype.forEach.call(przyciski, function (b) {
+      b.addEventListener("click", function () {
+        var cel = b.getAttribute("data-top");
+        Array.prototype.forEach.call(przyciski, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        Array.prototype.forEach.call(panele, function (p) { p.hidden = p.getAttribute("data-top-panel") !== cel; });
+      });
+    });
+  })();
+})();
 </script>
 </body>
 </html>
