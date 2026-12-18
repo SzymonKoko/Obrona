@@ -7,6 +7,50 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Schematy ideowe rysowane w SVG (kolory z motywu). */
+  svg.usvg { width: 100%; height: auto; display: block; }
+  svg.usvg text { font-size: 12px; }
+  svg.usvg .u-w { stroke-width: 1.6; }
+  svg.usvg .u-dot { fill: var(--tekst); stroke: none; }
+  svg.usvg .u-term { fill: var(--powierzchnia); stroke: var(--tekst-2); stroke-width: 1.6; }
+  svg.usvg .u-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg.usvg .u-blok { fill: var(--powierzchnia); stroke: var(--tekst-2); stroke-width: 1.4; }
+  svg.usvg .u-strzalka { stroke: var(--tekst-2); stroke-width: 1.6; fill: none; }
+  svg.usvg .u-grot { fill: var(--tekst-2); stroke: none; }
+
+  /* Galeria układów. */
+  .uklady { display: grid; grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr)); gap: .9rem; margin: .3rem 0 .6rem; }
+  .uklady .uk { border: 1px solid var(--linia); border-radius: 8px; padding: .5rem .6rem .35rem; background: var(--powierzchnia); min-width: 0; }
+  .uklady .uk.szeroki { grid-column: 1 / -1; }
+  .uklady .uk h4 { margin: 0 0 .2rem; font: 600 .9rem/1.3 var(--font-ui); color: var(--tekst); }
+  .uklady .uk p { margin: .1rem 0 0; font-size: .9rem; text-align: center; overflow-x: auto; }
+  .uklady .uk.szeroki svg.usvg { max-width: 34rem; margin: 0 auto; }
+
+  /* Interaktywne symulatory i wykresy na canvasie. */
+  canvas.plot { display: block; width: 100%; height: 17rem; }
+  canvas.plot.niski { height: 8.5rem; }
+  .sym-uklad { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: .8rem 1.2rem; align-items: start; margin-bottom: .6rem; }
+  .sym-uklad svg.usvg { border: 1px solid var(--linia); border-radius: 8px; background: var(--powierzchnia); padding: .3rem; }
+  .kalk-siatka { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); gap: .5rem 1.2rem; font-family: var(--font-ui); font-size: .85rem; }
+  .kalk-pole { display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; align-items: center; margin-bottom: .35rem; }
+  .kalk-pole[hidden] { display: none; }
+  .kalk-pole > label { grid-column: 1 / -1; color: var(--tekst-2); }
+  .kalk-pole input[type="range"] { width: 100%; min-width: 0; accent-color: var(--akcent); }
+  .kalk-pole output { color: var(--tekst); font-variant-numeric: tabular-nums; min-width: 4.8rem; text-align: right; }
+  .kalk-pole select { grid-column: 1 / -1; width: 100%; font: inherit; font-size: .85rem; color: var(--tekst); background: var(--powierzchnia); border: 1px solid var(--linia); border-radius: 6px; padding: .25rem .35rem; }
+  .kalk-wybor { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center; margin-bottom: .6rem; font-family: var(--font-ui); font-size: .85rem; }
+  .kalk-wybor label { display: inline-flex; gap: .35rem; align-items: center; }
+  .kalk-wybor select { font: inherit; font-size: .85rem; color: var(--tekst); background: var(--powierzchnia); border: 1px solid var(--linia); border-radius: 6px; padding: .25rem .35rem; }
+  .kalk-status { display: block; margin-top: .5rem; padding: .5rem .8rem; border-radius: 8px; border: 1.5px solid var(--linia); font: 500 .88rem/1.45 var(--font-ui); }
+  .kalk-status[data-stan="ok"] { border-color: var(--ok); }
+  .kalk-status[data-stan="granica"] { border-color: var(--ostrzezenie); }
+  .kalk-status[data-stan="blad"] { border-color: var(--blad); }
+  .kalk-status > span { display: block; }
+  .kalk-pole > label { text-align: left; }
+  .sym-przyciski { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; font-family: var(--font-ui); font-size: .85rem; }
+  @media (max-width: 40rem) { .sym-uklad { grid-template-columns: 1fr; } canvas.plot { height: 14rem; } }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="24">
 <main class="uklad">
@@ -20,30 +64,215 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Wzmacniacz operacyjny to wzmacniacz różnicowy o ogromnym wzmocnieniu \(A_{OL}\), z wejściami − i + oraz jednym wyjściem. Prawie zawsze pracuje z ujemnym sprzężeniem zwrotnym, które ustala wzmocnienie elementami zewnętrznymi, a nie samym wzmacniaczem.</li>
+      <li>Model idealny: \(A_{OL}\to\infty\), \(R_{we}\to\infty\), \(R_{wy}\to 0\), pasmo nieskończone, offset zero. „Złote zasady” przy ujemnym sprzężeniu i bez nasycenia: \(U_+=U_-\) oraz prądy wejść równe zero.</li>
+      <li>Parametry rzeczywiste (LM358, typowo): \(A_{OL}\) 100 dB, GBW 0,7 MHz, SR 0,3 V/µs, \(U_{OS}\) 3 mV, \(I_B\) rzędu 20 nA, CMRR 80 dB. Pasmo układu \(f_g\approx \mathrm{GBW}/k\); pasmo mocy \(\mathrm{SR}/(2\pi U_m)\).</li>
+      <li>Układy: odwracający \(k=-R_2/R_1\); nieodwracający \(k=1+R_2/R_1\); wtórnik \(k=1\); sumator \(-R_f\sum U_i/R_i\); różnicowy \(\tfrac{R_2}{R_1}(U_2-U_1)\); pomiarowy \((1+2R/R_G)\tfrac{R_4}{R_3}\).</li>
+      <li>Integrator \(-\tfrac1{RC}\int U\,dt\): stała składowa i offset dają dryf do nasycenia. Różniczkujący \(-RC\,\tfrac{dU}{dt}\): wzmacnia szum i grozi niestabilnością.</li>
+      <li>Komparator działa bez sprzężenia. Przerzutnik Schmitta ma dodatnie sprzężenie: progi \(\pm U_{sat}R_1/R_2\), histereza \(2U_{sat}R_1/R_2\), więc szum mniejszy od histerezy nie przełącza wyjścia.</li>
+      <li>Zastosowania: wzmacniacz pomiarowy dla czujników, transimpedancyjny \(U_{wy}=-I_{ph}R_f\) dla fotodiody, filtry aktywne (Sallen–Key, antyaliasing), prostownik precyzyjny, generator Wiena \(f_0=1/(2\pi RC)\).</li>
     </ol>
   </section>
 
   <!-- Pytanie nie ma podpunktów w oficjalnej liście. Podział na sekcje wzięto z konspektu w issue #24. -->
   <section class="podpunkt" id="s1">
     <h2><span class="nr">1.</span> Właściwości</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+
+    <h3>Budowa i model idealny</h3>
+    <p>Wzmacniacz operacyjny to wzmacniacz napięciowy sprzężony stałoprądowo, z wejściem różnicowym i jednym wyjściem. Ma wejście odwracające (−), nieodwracające (+), wyjście oraz wyprowadzenia zasilania, symetrycznego \(\pm U_{CC}\) albo pojedynczego. Napięcie wyjściowe to \(U_{wy}=A_{OL}(U_+-U_-)\), gdzie \(A_{OL}\) jest wzmocnieniem w otwartej pętli. Nazwa wywodzi się z analogowych maszyn liczących, w których takie wzmacniacze wykonywały operacje matematyczne, jak sumowanie i całkowanie <a class="cyt" href="#zr-ragazzini"></a>. Wewnątrz są trzy bloki: stopień różnicowy, stopień wzmocnienia napięciowego z kondensatorem kompensacyjnym i stopień wyjściowy (wiedza ogólna). Klasyczny μA741 ma kompensację wewnątrz, więc nie potrzebuje zewnętrznych elementów <a class="cyt" href="#zr-ua741"></a>.</p>
+    <p>Model idealny zakłada nieskończone wzmocnienie, nieskończoną rezystancję wejściową, zerową wyjściową, nieskończone pasmo i zerowy offset. Tabela zestawia go z wartościami konkretnego układu, LM358, z noty producenta.</p>
+
+    <figure class="tabela">
+      <figcaption>Wzmacniacz idealny i wartości typowe LM358 (temperatura 25 °C) z tabeli 5.7 noty Texas Instruments <a class="cyt" href="#zr-lm358"></a>. Wartości typowe nie są gwarantowane; nota podaje obok nich minima i maksima. Wzmocnienie \(A_{OL}\) podano dla zasilania 15 V i \(R_L\ge 2\) kΩ, pozostałe wiersze dla 5 V.</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Parametr</th><th>Idealny</th><th>LM358, typowo</th></tr></thead>
+        <tbody>
+          <tr><td>Wzmocnienie w otwartej pętli \(A_{OL}\)</td><td>\(\infty\)</td><td>100 V/mV (100 dB), min. 25 V/mV</td></tr>
+          <tr><td>Iloczyn wzmocnienia i pasma GBW</td><td>\(\infty\)</td><td>0,7 MHz</td></tr>
+          <tr><td>Szybkość narastania SR (G = +1)</td><td>\(\infty\)</td><td>0,3 V/µs</td></tr>
+          <tr><td>Napięcie niezrównoważenia \(U_{OS}\)</td><td>0</td><td>3 mV (maks. 7 mV), dryft 7 µV/°C</td></tr>
+          <tr><td>Prąd polaryzacji \(I_B\)</td><td>0</td><td>rzędu 20 nA (maks. 250 nA)</td></tr>
+          <tr><td>Prąd niezrównoważenia \(I_{OS}\)</td><td>0</td><td>2 nA (maks. 50 nA)</td></tr>
+          <tr><td>CMRR</td><td>\(\infty\)</td><td>80 dB (min. 65 dB)</td></tr>
+          <tr><td>PSRR</td><td>\(\infty\)</td><td>100 dB (min. 65 dB)</td></tr>
+          <tr><td>Szum napięciowy przy 1 kHz</td><td>0</td><td>40 nV/\(\sqrt{\mathrm{Hz}}\)</td></tr>
+          <tr><td>Zakres napięć wejściowych</td><td>dowolny</td><td>od \(U_-\) do \(U_+-1{,}5\) V</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+
+    <h3>Ujemne sprzężenie zwrotne i „złote zasady”</h3>
+    <p>Wzmocnienie w otwartej pętli jest ogromne, ale mało powtarzalne i zależy od temperatury oraz egzemplarza. Dlatego część sygnału wyjściowego zawraca się na wejście odwracające. Ujemne sprzężenie opisał Black w 1934 roku <a class="cyt" href="#zr-black"></a>. Wzmocnienie układu zależy wtedy głównie od elementów zewnętrznych. Dla współczynnika sprzężenia \(\beta\) wynosi</p>
+    <div class="wzor">$$ A_{CL}=\frac{A_{OL}}{1+A_{OL}\,\beta}\approx\frac1\beta \quad\text{gdy}\quad A_{OL}\beta\gg 1. $$</div>
+    <p>Skoro \(U_{wy}\) jest skończone, a \(A_{OL}\) bardzo duże, to \(U_+-U_-=U_{wy}/A_{OL}\) jest znikome. Stąd dwie reguły analizy układów <a class="cyt" href="#zr-hh"></a>: wzmacniacz steruje wyjściem tak, by \(U_+=U_-\), a prądy wejść są zerowe. Obowiązują tylko przy ujemnym sprzężeniu i wyjściu poza nasyceniem.</p>
+
+    <h3>Parametry rzeczywiste</h3>
+    <ul>
+      <li><b>Napięcie niezrównoważenia.</b> Wejście zachowuje się tak, jakby miało szeregowe źródło \(U_{OS}\), które układ wzmacnia jak sygnał. LM358 ma typowo 3 mV, więc przy wzmocnieniu 100 błąd na wyjściu to ok. 0,3 V (obliczenie własne).</li>
+      <li><b>Prądy polaryzacji</b> płyną przez rezystory sprzężenia i dają dodatkowe spadki napięcia. Zmniejsza je wyrównanie rezystancji widzianych z obu wejść.</li>
+      <li><b>CMRR</b> mówi, ile razy sygnał wspólny jest tłumiony względem różnicowego. 80 dB to \(10^4\) razy. Ma znaczenie w układach różnicowych i pomiarowych. PSRR opisuje to samo dla zmian zasilania.</li>
+      <li><b>Zakresy napięć.</b> LM358 przyjmuje wejścia od ujemnej szyny do ok. 1,5 V poniżej dodatniej, a wyjście nie sięga szyn. Pełny rozmach „rail-to-rail” mają dopiero nowsze konstrukcje.</li>
+    </ul>
+
+    <h3>Pasmo, GBW i szybkość narastania</h3>
+    <p>Wzmocnienie \(A_{OL}\) maleje z częstotliwością. Wewnętrzny kondensator kompensacyjny daje jeden dominujący biegun: \(A_{OL}(f)=A_0/(1+jf/f_p)\), a powyżej \(f_p\) wzmocnienie spada o 20 dB na dekadę, więc iloczyn wzmocnienia i częstotliwości jest stały i równy GBW. To standardowy model jednobiegunowy <a class="cyt" href="#zr-sedra"></a>, <a class="cyt" href="#zr-carter"></a>. Dla LM358 \(f_p=\mathrm{GBW}/A_0=0{,}7\,\mathrm{MHz}/10^5=7\) Hz (obliczenie własne z wartości typowych). Układ ze sprzężeniem o wzmocnieniu \(k\) ma więc pasmo \(f_g\approx\mathrm{GBW}/k\): sprzężenie wymienia wzmocnienie na pasmo i dokładność. Stabilność pętli ocenia się zapasem fazy: w punkcie, w którym wzmocnienie pętli \(A_{OL}\beta\) spada do jedności, faza nie powinna zbliżać się do −180°. W modelu jednobiegunowym wynosi tam −90°, więc zapas to 90°; dodatkowe bieguny, na przykład od pojemności obciążenia, go zmniejszają (wiedza ogólna).</p>
+
+    <figure class="rysunek">
+      <div class="kalk-wybor">
+        <label>Wzmocnienie układu nieodwracającego \(k\): <input type="range" id="b-k" min="0" max="300" step="5" value="100" aria-label="Wzmocnienie k w skali logarytmicznej"> <output id="b-k-o"></output></label>
+      </div>
+      <div class="wykres" style="height:20rem"><canvas id="wykres-bode" role="img" aria-label="Wykres Bodego: wzmocnienie w otwartej pętli i w układzie ze sprzężeniem, z częstotliwością graniczną równą GBW podzielonemu przez k"></canvas></div>
+      <p id="b-opis" class="kalk-status" data-stan="ok"></p>
+      <figcaption>Wykres Bodego wzmocnienia (obliczenie własne, model jednobiegunowy z wartości typowych LM358: \(A_0=10^5\), GBW 0,7 MHz <a class="cyt" href="#zr-lm358"></a>). Prosta o nachyleniu −20 dB/dek. to charakterystyka otwartej pętli; poziome odcinki to układ ze sprzężeniem. Obie krzywe spotykają się w pobliżu \(f_g\approx\mathrm{GBW}/k\).</figcaption>
+    </figure>
+
+    <p>Osobnym ograniczeniem jest szybkość narastania SR, czyli maksymalne tempo zmian napięcia wyjścia (wynika z prądu ładującego kondensator kompensacyjny, wiedza ogólna). Sinusoida o amplitudzie \(U_m\) ma maksymalną pochodną \(2\pi f U_m\), więc przejdzie bez zniekształceń, gdy \(f\le f_{FP}=\mathrm{SR}/(2\pi U_m)\), czyli w paśmie mocy. Dla LM358 (0,3 V/µs) i \(U_m=5\) V to ok. 9,5 kHz (obliczenie własne). To mniej niż pasmo małosygnałowe 70 kHz przy \(k=10\): przy dużych sygnałach pierwsza ogranicza szybkość narastania, a wynik jest zniekształcony, nie tylko osłabiony.</p>
+
+    <figure class="rysunek">
+      <div class="sym-przyciski">
+        <button type="button" class="przycisk" id="sw-graj" aria-pressed="false">Odtwarzaj</button>
+        <label>Amplituda \(U_m\): <input type="range" id="sw-a" min="0.5" max="10" step="0.1" value="5" aria-label="Amplituda wyjścia w woltach"> <output id="sw-a-o"></output></label>
+        <label>Częstotliwość: <input type="range" id="sw-f" min="0" max="300" step="5" value="130" aria-label="Częstotliwość w skali logarytmicznej"> <output id="sw-f-o"></output></label>
+        <label>SR: <select id="sw-sr" aria-label="Szybkość narastania">
+          <option value="0.3">LM358, 0,3 V/µs</option>
+          <option value="0.5">μA741, 0,5 V/µs</option>
+          <option value="10">przykład: 10 V/µs</option>
+        </select></label>
+      </div>
+      <canvas class="plot" id="sw-plot" role="img" aria-label="Przebieg wyjściowy wtórnika przy ograniczonej szybkości narastania: sinusoida przechodzi w przebieg trójkątny, gdy częstotliwość lub amplituda są zbyt duże"></canvas>
+      <p id="sw-opis" class="kalk-status" data-stan="ok"></p>
+      <figcaption>Wtórnik napięciowy z ograniczoną szybkością narastania (obliczenie własne). Linia przerywana: sygnał żądany, ciągła: wyjście. SR dla LM358 z noty TI <a class="cyt" href="#zr-lm358"></a>; wartość μA741 z jego noty <a class="cyt" href="#zr-ua741"></a>; wariant 10 V/µs jest poglądowy.</figcaption>
+    </figure>
   </section>
 
   <section class="podpunkt" id="s2">
     <h2><span class="nr">2.</span> Podstawowe układy pracy</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <p>Poza przerzutnikiem Schmitta wszystkie układy mają ujemne sprzężenie, więc analizuje się je regułami \(U_+=U_-\) i zerowych prądów wejść <a class="cyt" href="#zr-hh"></a>. Wzory wyprowadzam z tych reguł (obliczenie własne); to standardowy materiał podręczników <a class="cyt" href="#zr-tietze"></a>. Schematy pomijają zasilanie.</p>
+
+    <figure class="rysunek">
+      <div class="uklady">
+        <div class="uk"><h4>Odwracający</h4><svg class="usvg" data-uklad="odw" viewBox="0 0 300 196" role="img" aria-label="Wzmacniacz odwracający: rezystor R1 na wejściu odwracającym, R2 w sprzężeniu, wejście nieodwracające na masie"></svg><p>\(k=-\dfrac{R_2}{R_1}\)</p></div>
+        <div class="uk"><h4>Nieodwracający</h4><svg class="usvg" data-uklad="nieodw" viewBox="0 0 300 196" role="img" aria-label="Wzmacniacz nieodwracający: sygnał na wejściu nieodwracającym, dzielnik R1 i R2 w sprzężeniu"></svg><p>\(k=1+\dfrac{R_2}{R_1}\)</p></div>
+        <div class="uk"><h4>Wtórnik napięciowy</h4><svg class="usvg" data-uklad="wtor" viewBox="0 0 300 196" role="img" aria-label="Wtórnik napięciowy: wyjście połączone bezpośrednio z wejściem odwracającym"></svg><p>\(k=1\)</p></div>
+        <div class="uk"><h4>Sumator odwracający</h4><svg class="usvg" data-uklad="sum" viewBox="0 0 300 196" role="img" aria-label="Sumator odwracający: dwa wejścia przez rezystory do węzła sumującego, rezystor R2 w sprzężeniu"></svg><p>\(U_{wy}=-R_2\!\left(\dfrac{U_1}{R_1}+\dfrac{U_2}{R_1}\right)\)</p></div>
+        <div class="uk"><h4>Różnicowy</h4><svg class="usvg" data-uklad="roznic" viewBox="0 0 300 196" role="img" aria-label="Wzmacniacz różnicowy z czterema rezystorami R1, R2, R3 i R4"></svg><p>\(U_{wy}=\dfrac{R_2}{R_1}(U_2-U_1)\), gdy \(\dfrac{R_4}{R_3}=\dfrac{R_2}{R_1}\)</p></div>
+        <div class="uk"><h4>Integrator</h4><svg class="usvg" data-uklad="calk" viewBox="0 0 300 196" role="img" aria-label="Integrator: rezystor na wejściu, kondensator w sprzężeniu"></svg><p>\(U_{wy}=-\dfrac1{RC}\displaystyle\int U_{we}\,dt\)</p></div>
+        <div class="uk"><h4>Różniczkujący</h4><svg class="usvg" data-uklad="rozn" viewBox="0 0 300 196" role="img" aria-label="Układ różniczkujący: kondensator na wejściu, rezystor w sprzężeniu"></svg><p>\(U_{wy}=-RC\,\dfrac{dU_{we}}{dt}\)</p></div>
+        <div class="uk"><h4>Komparator</h4><svg class="usvg" data-uklad="kompar" viewBox="0 0 300 196" role="img" aria-label="Komparator: wzmacniacz bez sprzężenia zwrotnego, napięcie wejściowe i odniesienia"></svg><p>\(U_{wy}=\pm U_{sat}\) zależnie od znaku \(U_{we}-U_{ref}\)</p></div>
+        <div class="uk"><h4>Przerzutnik Schmitta</h4><svg class="usvg" data-uklad="schm" viewBox="0 0 300 196" role="img" aria-label="Przerzutnik Schmitta: dodatnie sprzężenie zwrotne rezystorem R2 na wejście nieodwracające"></svg><p>progi \(\pm U_{sat}\dfrac{R_1}{R_2}\)</p></div>
+        <div class="uk szeroki"><h4>Wzmacniacz pomiarowy (trzy wzmacniacze)</h4><svg class="usvg" data-uklad="pomiar" viewBox="0 0 460 232" role="img" aria-label="Wzmacniacz pomiarowy: dwa stopnie nieodwracające ze wspólnym rezystorem RG i stopień różnicowy"></svg><p>\(U_{wy}=\left(1+\dfrac{2R}{R_G}\right)\dfrac{R_4}{R_3}\,(U_2-U_1)\)</p></div>
+      </div>
+      <figcaption>Podstawowe układy ze wzmacniaczem operacyjnym: schematy ideowe własne, bez zasilania. W układach odwracającym, sumatorze i różnicowym węzeł na wejściu „−” jest masą pozorną.</figcaption>
+    </figure>
+
+    <h3>Wzmacniacz odwracający, nieodwracający, wtórnik</h3>
+    <p>W układzie odwracającym wejście + jest na masie, więc według reguły pierwszej węzeł − też jest na zerze (masa pozorna). Prąd \(U_{we}/R_1\) płynie w całości przez \(R_2\), stąd \(U_{wy}=-(R_2/R_1)U_{we}\). Rezystancja wejściowa wynosi \(R_1\), więc układ obciąża źródło. W nieodwracającym sygnał trafia na +, a dzielnik daje na − napięcie \(U_{wy}R_1/(R_1+R_2)=U_{we}\), skąd \(k=1+R_2/R_1\). Rezystancja wejściowa jest bardzo duża. Dla \(R_2=0\) powstaje wtórnik: nie wzmacnia napięcia, ale zamienia źródło o dużej rezystancji wyjściowej w źródło o małej, czyli jest buforem. W odwracającym pasmo wyznacza wzmocnienie szumowe \(1+R_2/R_1\), więc jest nieco węższe, niż wynika z samego \(|k|\).</p>
+
+    <h3>Sumator, różnicowy, pomiarowy</h3>
+    <p>Sumator to odwracający z kilkoma gałęziami wejściowymi: prądy dodają się w masie pozornej i płyną przez \(R_f\), więc \(U_{wy}=-R_f\sum U_i/R_i\). Wejścia nie wpływają na siebie, bo węzeł jest na stałym potencjale, i można im nadać różne wagi. Wzmacniacz różnicowy wzmacnia \(U_2-U_1\) i tłumi sygnał wspólny, ale tylko przy \(R_4/R_3=R_2/R_1\). Tolerancje rezystorów ograniczają wtedy CMRR całego układu, a rezystancje wejściowe są małe i różne dla obu wejść. Wzmacniacz pomiarowy usuwa te wady: dwa stopnie nieodwracające ze wspólnym \(R_G\) mają duże rezystancje wejściowe i wzmacniają sygnał różnicowy \(1+2R/R_G\) razy, a wspólny tylko jednokrotnie. Dalej stoi stopień różnicowy. Wzmocnienie ustawia jeden rezystor \(R_G\).</p>
+
+    <h3>Integrator i układ różniczkujący</h3>
+    <p>Gdy rezystor sprzężenia zamienić na kondensator, powstaje integrator: prąd \(U_{we}/R\) ładuje \(C\), więc \(U_{wy}=-\tfrac1{RC}\int U_{we}\,dt\). Transmitancja \(-1/(j\omega RC)\) oznacza nieskończone wzmocnienie dla stałej, dlatego najmniejszy offset lub stała składowa wejścia powoduje dryf wyjścia aż do nasycenia (widać to w symulatorze poniżej). Pomaga rezystor równolegle do \(C\): ogranicza wzmocnienie dla prądu stałego do \(R_f/R\) i robi z układu filtr dolnoprzepustowy. Układ różniczkujący daje \(U_{wy}=-RC\,dU_{we}/dt\), a jego wzmocnienie rośnie z częstotliwością. Wzmacnia więc szum, a kondensator na wejściu razem z biegunami wzmacniacza grozi oscylacjami; w praktyce dodaje się rezystor szeregowo z \(C\) i mały kondensator równolegle do \(R\) (wiedza ogólna).</p>
+
+    <h3>Komparator i przerzutnik Schmitta</h3>
+    <p>Bez sprzężenia wzmacniacz działa jako komparator: wyjście jest na górnym nasyceniu, gdy \(U_+>U_-\), a na dolnym w przeciwnym razie. Przy wolnym lub zaszumionym sygnale wyjście przełącza się wielokrotnie wokół progu. Dodatnie sprzężenie przez \(R_2\) na wejście + tworzy przerzutnik Schmitta, w którym próg zależy od stanu wyjścia. W układzie z rysunku wynosi on \(\pm U_{sat}R_1/R_2\), więc histereza ma szerokość \(2U_{sat}R_1/R_2\). Szum mniejszy od niej nie przełącza wyjścia. Zwykły wzmacniacz operacyjny wolno wychodzi z nasycenia, więc w szybkich układach stosuje się wyspecjalizowane komparatory (wiedza ogólna).</p>
+
+    <figure class="rysunek">
+      <div class="sym-przyciski">
+        <button type="button" class="przycisk" id="sc-nowy">Nowy szum</button>
+        <label>Szum (amplituda): <input type="range" id="sc-szum" min="0" max="0.6" step="0.01" value="0.3" aria-label="Amplituda szumu w woltach"> <output id="sc-szum-o"></output></label>
+        <label>Stosunek \(R_1/R_2\): <input type="range" id="sc-r" min="0" max="0.2" step="0.01" value="0.06" aria-label="Stosunek rezystorów R1 do R2"> <output id="sc-r-o"></output></label>
+      </div>
+      <canvas class="plot niski" id="sc-we" role="img" aria-label="Wejście: sinusoida z szumem i progi przerzutnika"></canvas>
+      <canvas class="plot niski" id="sc-kom" role="img" aria-label="Wyjście komparatora bez histerezy: wiele przełączeń przy zaszumionym wejściu"></canvas>
+      <canvas class="plot niski" id="sc-sch" role="img" aria-label="Wyjście przerzutnika Schmitta: czysty przebieg prostokątny"></canvas>
+      <p id="sc-opis" class="kalk-status" data-stan="ok"></p>
+      <figcaption>Sinusoida 1 V (2 okresy) z szumem na wejściu komparatora i przerzutnika Schmitta, \(U_{sat}=10\) V (symulacja własna, szum jest losowy i poglądowy). Komparator przełącza się przy każdym przejściu szumu przez zero, przerzutnik Schmitta dopiero po przekroczeniu progu \(\pm U_{sat}R_1/R_2\).</figcaption>
+    </figure>
+
+    <figure class="rysunek" id="sym">
+      <div class="kalk-wybor">
+        <label>Układ: <select id="s-uklad" aria-label="Wybór układu">
+          <option value="odw">Wzmacniacz odwracający</option>
+          <option value="nieodw">Wzmacniacz nieodwracający</option>
+          <option value="wtor">Wtórnik napięciowy</option>
+          <option value="sum">Sumator odwracający (2 wejścia)</option>
+          <option value="roznic">Wzmacniacz różnicowy</option>
+          <option value="calk">Integrator</option>
+          <option value="rozn">Układ różniczkujący</option>
+          <option value="kompar">Komparator</option>
+          <option value="schm">Przerzutnik Schmitta</option>
+        </select></label>
+        <label>Kształt sygnału: <select id="s-ksztalt" aria-label="Kształt sygnału wejściowego">
+          <option value="sin">sinusoida</option>
+          <option value="tri">trójkąt</option>
+          <option value="prost">prostokąt</option>
+        </select></label>
+        <label><input type="checkbox" id="s-real"> Model rzeczywisty: GBW 0,7 MHz i SR 0,3 V/µs</label>
+      </div>
+      <div class="sym-uklad">
+        <svg class="usvg" id="s-schemat" viewBox="0 0 300 196" role="img" aria-label="Schemat wybranego układu z aktualnymi wartościami elementów"></svg>
+        <div class="kalk-siatka">
+          <div class="kalk-pole" data-par="r1"><label for="s-r1">Rezystor \(R_1\)</label><input type="range" id="s-r1" min="0" max="300" step="5" value="100"><output id="s-r1-o"></output></div>
+          <div class="kalk-pole" data-par="r2"><label for="s-r2">Rezystor \(R_2\)</label><input type="range" id="s-r2" min="0" max="300" step="5" value="200"><output id="s-r2-o"></output></div>
+          <div class="kalk-pole" data-par="c"><label for="s-c">Kondensator \(C\)</label><input type="range" id="s-c" min="0" max="300" step="5" value="100"><output id="s-c-o"></output></div>
+          <div class="kalk-pole" data-par="u2"><label for="s-u2">Drugie wejście \(U_2\) (stałe)</label><input type="range" id="s-u2" min="-5" max="5" step="0.1" value="0"><output id="s-u2-o"></output></div>
+          <div class="kalk-pole" data-par="uref"><label for="s-uref">Napięcie odniesienia \(U_{ref}\)</label><input type="range" id="s-uref" min="-5" max="5" step="0.1" value="0"><output id="s-uref-o"></output></div>
+          <div class="kalk-pole"><label for="s-um">Amplituda sygnału \(U_m\)</label><input type="range" id="s-um" min="0.1" max="10" step="0.1" value="0.5"><output id="s-um-o"></output></div>
+          <div class="kalk-pole"><label for="s-f">Częstotliwość sygnału</label><input type="range" id="s-f" min="0" max="500" step="5" value="200"><output id="s-f-o"></output></div>
+          <div class="kalk-pole"><label for="s-udc">Składowa stała wejścia</label><input type="range" id="s-udc" min="-2" max="2" step="0.1" value="0"><output id="s-udc-o"></output></div>
+          <div class="kalk-pole"><label for="s-ucc">Zasilanie \(\pm U_{CC}\)</label><input type="range" id="s-ucc" min="5" max="15" step="1" value="10"><output id="s-ucc-o"></output></div>
+        </div>
+      </div>
+      <canvas class="plot" id="s-plot" role="img" aria-label="Przebiegi wejściowy i wyjściowy wybranego układu"></canvas>
+      <p id="s-opis" class="kalk-status" data-stan="ok"></p>
+      <figcaption>Symulator układów ze wzmacniaczem operacyjnym (symulacja własna). Model idealny wylicza wyjście ze wzorów i obcina je do \(\pm U_{CC}\) (nasycenie na napięciu zasilania, uproszczenie: prawdziwy LM358 nie sięga szyn). Model rzeczywisty dodaje filtr jednobiegunowy o stałej \(\tau=k/(2\pi\,\mathrm{GBW})\) i ograniczenie SR; parametry typowe LM358 <a class="cyt" href="#zr-lm358"></a>. Kondensator integratora jest w \(t=0\) rozładowany.</figcaption>
+    </figure>
   </section>
 
   <section class="podpunkt" id="s3">
     <h2><span class="nr">3.</span> Zastosowania</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+
+    <h3>Kondycjonowanie sygnałów czujników i filtry aktywne</h3>
+    <p>Czujnik, na przykład mostek tensometryczny, daje różnicę rzędu miliwoltów na dużym napięciu wspólnym. Wzmacniacz pomiarowy wzmacnia różnicę i tłumi sygnał wspólny. Potem filtr dolnoprzepustowy ogranicza pasmo przed przetwornikiem ADC, żeby składowe powyżej połowy częstotliwości próbkowania nie zaliczyły się w pasmo użyteczne (filtr antyaliasingowy, pyt. 25). Typowym filtrem aktywnym jest drugiego rzędu układ Sallen–Key na jednym wzmacniaczu o wzmocnieniu 1, z rezystorami \(R_1,R_2\) i kondensatorami \(C_1\) (sprzężenie zwrotne) oraz \(C_2\) (do masy). Jego częstotliwość graniczna to \(f_0=1/(2\pi\sqrt{R_1R_2C_1C_2})\), a dobroć \(Q=\sqrt{R_1R_2C_1C_2}/\bigl(C_2(R_1+R_2)\bigr)\). Przy \(R_1=R_2\) i \(C_1=2C_2\) wychodzi \(Q=1/\sqrt2\), czyli charakterystyka Butterwortha (obliczenie własne). Wzmacniacz musi mieć GBW wielokrotnie większe od \(f_0\). Projektowanie filtrów aktywnych omawia osobny rozdział podręcznika Cartera i Mancini’ego <a class="cyt" href="#zr-carter"></a>.</p>
+
+    <figure class="rysunek">
+      <svg class="usvg" viewBox="0 0 640 110" role="img" aria-label="Tor pomiarowy: czujnik w mostku, wzmacniacz pomiarowy, filtr antyaliasingowy, przetwornik ADC">
+        <defs><marker id="p24-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="u-grot"/></marker></defs>
+        <rect class="u-blok" x="8" y="26" width="120" height="58" rx="6"/><text class="s-tekst" x="68" y="52" text-anchor="middle">Czujnik</text><text class="u-slaby" x="68" y="70" text-anchor="middle" font-size="11">mostek, mV</text>
+        <path class="u-strzalka" d="M128 55 H 168" marker-end="url(#p24-grot)"/>
+        <rect class="u-blok" x="170" y="26" width="132" height="58" rx="6"/><text class="s-tekst" x="236" y="52" text-anchor="middle">Wzmacniacz</text><text class="u-slaby" x="236" y="70" text-anchor="middle" font-size="11">pomiarowy, duże CMRR</text>
+        <path class="u-strzalka" d="M302 55 H 342" marker-end="url(#p24-grot)"/>
+        <rect class="u-blok" x="344" y="26" width="132" height="58" rx="6"/><text class="s-tekst" x="410" y="52" text-anchor="middle">Filtr dolnoprzep.</text><text class="u-slaby" x="410" y="70" text-anchor="middle" font-size="11">antyaliasing, Sallen–Key</text>
+        <path class="u-strzalka" d="M476 55 H 516" marker-end="url(#p24-grot)"/>
+        <rect class="u-blok" x="518" y="26" width="114" height="58" rx="6"/><text class="s-tekst" x="575" y="52" text-anchor="middle">Przetwornik ADC</text><text class="u-slaby" x="575" y="70" text-anchor="middle" font-size="11">próbkowanie</text>
+      </svg>
+      <figcaption>Tor kondycjonowania sygnału z czujnika (schemat blokowy własny).</figcaption>
+    </figure>
+
+    <h3>Wzmacniacz transimpedancyjny</h3>
+    <p>Fotodiodę w odbiorniku światłowodowym (pyt. 8 i 9) wysterowuje prąd rzędu mikroamperów. Układ odwracający z rezystorem \(R_f\) w sprzężeniu zamienia go na napięcie: \(U_{wy}=-I_{ph}R_f\). Prąd 10 µA w 100 kΩ daje 1 V (obliczenie własne). Pojemność fotodiody na wejściu odwracającym razem z \(R_f\) wprowadza dodatkowy biegun w pętli i zmniejsza zapas fazy, więc równolegle do \(R_f\) dodaje się mały kondensator \(C_f\), bo bez niego układ może oscylować (wiedza ogólna).</p>
+
+    <figure class="rysunek">
+      <div class="uklady" style="grid-template-columns:minmax(0,22rem)"><div class="uk"><svg class="usvg" data-uklad="tia" viewBox="0 0 300 196" role="img" aria-label="Wzmacniacz transimpedancyjny: fotodioda na wejściu odwracającym, rezystor Rf i kondensator Cf w sprzężeniu"></svg><p>\(U_{wy}=-I_{ph}R_f\)</p></div></div>
+      <figcaption>Wzmacniacz transimpedancyjny dla fotodiody (schemat własny).</figcaption>
+    </figure>
+
+    <h3>Prostowniki precyzyjne i generatory</h3>
+    <p>W prostowniku precyzyjnym dioda leży w pętli sprzężenia, więc jej spadek napięcia ok. 0,6 V jest dzielony przez \(A_{OL}\). Układ przenosi dzięki temu sygnały milivoltowe, których sama dioda nie przepuści (wiedza ogólna). Generator Wiena to wzmacniacz nieodwracający o wzmocnieniu 3 z dodatnim sprzężeniem przez układ RC, którego transmitancja dla \(f_0=1/(2\pi RC)\) wynosi 1/3, więc warunek oscylacji jest spełniony. Amplitudę stabilizuje nieliniowy element w gałęzi wzmocnienia (wiedza ogólna). Przerzutnik Schmitta z kondensatorem w pętli daje generator przebiegu prostokątnego. Wzmacniacze operacyjne stosuje się też w stabilizatorach napięcia, którym podręcznik Cartera i Mancini’ego poświęca osobne rozdziały <a class="cyt" href="#zr-carter"></a>, oraz w regulatorach PID i torach audio (wiedza ogólna).</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-ragazzini" data-rodzaj="artykuł">J. R. Ragazzini, R. H. Randall, and F. A. Russell, „Analysis of problems in dynamics by electronic circuits,” <i>Proc. IRE</i>, vol. 35, no. 5, pp. 444–452, May 1947, doi: <a href="https://doi.org/10.1109/JRPROC.1947.232616">10.1109/JRPROC.1947.232616</a>.</li>
+      <li id="zr-ua741" data-rodzaj="dokumentacja">Texas Instruments, „µA741 General-Purpose Operational Amplifiers,” nota katalogowa SLOS094H, rev. Feb. 2026. Dostęp: 18 grudnia 2026. <a href="https://www.ti.com/lit/ds/symlink/ua741.pdf">www.ti.com/lit/ds/symlink/ua741.pdf</a>.</li>
+      <li id="zr-lm358" data-rodzaj="dokumentacja">Texas Instruments, „LM158, LM258, LM358, LM2904 (i warianty): Industry-Standard Dual Operational Amplifiers,” nota katalogowa SLOS068AB, rev. Oct. 2024, tab. 5.7 (LM358, LM358A). Dostęp: 18 grudnia 2026. <a href="https://www.ti.com/lit/ds/symlink/lm358.pdf">www.ti.com/lit/ds/symlink/lm358.pdf</a>.</li>
+      <li id="zr-black" data-rodzaj="artykuł">H. S. Black, „Stabilized feedback amplifiers,” <i>Bell Syst. Tech. J.</i>, vol. 13, no. 1, pp. 1–18, Jan. 1934, doi: <a href="https://doi.org/10.1002/j.1538-7305.1934.tb00652.x">10.1002/j.1538-7305.1934.tb00652.x</a>.</li>
+      <li id="zr-hh" data-rodzaj="podręcznik">P. Horowitz and W. Hill, <i>The Art of Electronics</i>, 3rd ed. Cambridge, U.K.: Cambridge Univ. Press, 2015, ISBN 978-0-521-80926-9.</li>
+      <li id="zr-sedra" data-rodzaj="podręcznik">A. S. Sedra, K. C. Smith, T. C. Carusone, and V. Gaudet, <i>Microelectronic Circuits</i>, 8th ed. New York, NY, USA: Oxford Univ. Press, 2020, ISBN 978-0-19-085346-4.</li>
+      <li id="zr-carter" data-rodzaj="podręcznik">B. Carter and R. Mancini, <i>Op Amps for Everyone</i>, 5th ed. Newnes (Elsevier), 2018, ISBN 978-0-12-811648-7.</li>
+      <li id="zr-tietze" data-rodzaj="podręcznik">U. Tietze, Ch. Schenk, and E. Gamm, <i>Electronic Circuits: Handbook for Design and Application</i>, 2nd ed. Berlin, Germany: Springer, 2008, doi: <a href="https://doi.org/10.1007/978-3-540-78655-9">10.1007/978-3-540-78655-9</a>.</li>
     </ol>
   </section>
 </article>
@@ -58,7 +287,475 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+/* Pytanie 24: schematy SVG, symulator układów, wykres Bodego, slew rate, przerzutnik Schmitta.
+   Wszystkie obliczenia własne; wartości parametrów LM358 z noty TI (typowe, 25 °C). */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var GBW = 0.7e6, A0 = 1e5;          /* LM358: GBW 0,7 MHz, A_OL 100 V/mV = 1e5 (typ.) */
+  var SR_LM = 0.3e6;                   /* 0,3 V/µs w V/s */
+
+  /* ---------- formatowanie ---------- */
+  function liczba(x, cyfr) {
+    var s = Number(x.toPrecision(cyfr || 3));
+    return String(s).replace(".", ",").replace("-", "\u2212");
+  }
+  function engCz(x) {
+    var p = [[1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "µ"], [1e-9, "n"]], i;
+    var a = Math.abs(x);
+    for (i = 0; i < p.length; i++) if (a >= p[i][0] * 0.9995) break;
+    if (i === p.length) i = p.length - 1;
+    return [liczba(x / p[i][0], 3), p[i][1]];
+  }
+  function eng(x, jedn) { var c = engCz(x); return c[0] + " " + c[1] + jedn; }
+  /* wersja do wzorów KaTeX: jednostka w mathrm, µ jako mu */
+  function engM(x, jedn) {
+    var c = engCz(x);
+    return c[0] + "\\," + (c[1] === "µ" ? "\\mu\\mathrm{" + jedn + "}" : "\\mathrm{" + c[1] + jedn + "}");
+  }
+
+  /* ---------- schematy SVG ---------- */
+  var SUB = function (a, b) { return a + '<tspan dy="3" font-size="9">' + b + '</tspan>'; };
+  var DEF = { R1: SUB("R", "1"), R2: SUB("R", "2"), R3: SUB("R", "3"), R4: SUB("R", "4"), RG: SUB("R", "G"), Rf: SUB("R", "f"), R: "R", C: "C", Cf: SUB("C", "f"),
+    Uwe: SUB("U", "we"), Uwy: SUB("U", "wy"), U1: SUB("U", "1"), U2: SUB("U", "2"), Uref: SUB("U", "ref"), Iph: SUB("I", "ph") };
+  function nazwa(lab, k) {
+    var d = DEF[k], v = lab && lab[k];
+    if (!v) return d;
+    return d + (d.indexOf("tspan") >= 0 ? '<tspan dy="-3"> ' : "<tspan> ") + v + "</tspan>";
+  }
+  function Wr(p) { return '<path class="s-linia u-w" d="M' + p.map(function (q) { return q[0] + " " + q[1]; }).join(" L") + '"/>'; }
+  function Tx(x, y, h, a) { return '<text class="s-tekst" x="' + x + '" y="' + y + '" text-anchor="' + (a || "middle") + '">' + h + "</text>"; }
+  function Dt(x, y) { return '<circle class="u-dot" cx="' + x + '" cy="' + y + '" r="2.8"/>'; }
+  function Tm(x, y) { return '<circle class="u-term" cx="' + x + '" cy="' + y + '" r="3.2"/>'; }
+  function Rh(x, y, l, pod) {
+    return '<path class="s-linia u-w" d="M' + (x - 18) + " " + y + "H" + (x - 12) + "M" + (x + 12) + " " + y + "H" + (x + 18) + '"/>' +
+      '<rect class="s-pole u-w" x="' + (x - 12) + '" y="' + (y - 5) + '" width="24" height="10"/>' + (l ? Tx(x, pod ? y + 21 : y - 10, l) : "");
+  }
+  function Rv(x, y, l, lewo) {
+    return '<path class="s-linia u-w" d="M' + x + " " + (y - 18) + "V" + (y - 12) + "M" + x + " " + (y + 12) + "V" + (y + 18) + '"/>' +
+      '<rect class="s-pole u-w" x="' + (x - 5) + '" y="' + (y - 12) + '" width="10" height="24"/>' + (l ? (lewo ? Tx(x - 10, y + 4, l, "end") : Tx(x + 10, y + 4, l, "start")) : "");
+  }
+  function Ch(x, y, l, pod) {
+    return '<path class="s-linia u-w" d="M' + (x - 18) + " " + y + "H" + (x - 3) + "M" + (x + 3) + " " + y + "H" + (x + 18) + "M" + (x - 3) + " " + (y - 9) + "V" + (y + 9) + "M" + (x + 3) + " " + (y - 9) + "V" + (y + 9) + '"/>' +
+      (l ? Tx(x, pod ? y + 24 : y - 14, l) : "");
+  }
+  function Gd(x, y) {
+    return '<path class="s-linia u-w" d="M' + x + " " + y + "V" + (y + 6) + "M" + (x - 10) + " " + (y + 6) + "H" + (x + 10) + "M" + (x - 6) + " " + (y + 11) + "H" + (x + 6) + "M" + (x - 2.5) + " " + (y + 16) + "H" + (x + 2.5) + '"/>';
+  }
+  function OA(x, y, flip) {
+    return '<path class="s-akcent u-w" d="M' + x + " " + (y - 30) + "L" + x + " " + (y + 30) + "L" + (x + 52) + " " + y + 'Z"/>' +
+      Tx(x + 8, y - 11, flip ? "+" : "−", "start") + Tx(x + 8, y + 20, flip ? "−" : "+", "start");
+  }
+  function Wyj(x, y, ox, lab) { /* wyjście: przewód, węzeł sprzężenia na ox, zacisk */
+    return Wr([[x + 52, y], [272, y]]) + Dt(ox, y) + Tm(272, y) + Tx(272, y - 13, nazwa(lab, "Uwy"));
+  }
+  var UKL = {
+    odw: function (L) {
+      return Tm(14, 75) + Tx(14, 62, nazwa(L, "Uwe")) + Wr([[17, 75], [42, 75]]) + Rh(60, 75, nazwa(L, "R1")) + Wr([[78, 75], [140, 75]]) + Dt(110, 75) +
+        Wr([[110, 75], [110, 38], [138, 38]]) + Rh(156, 38, nazwa(L, "R2")) + Wr([[174, 38], [225, 38], [225, 90]]) +
+        OA(140, 90, false) + Wr([[140, 105], [118, 105], [118, 142]]) + Gd(118, 142) + Wyj(140, 90, 225, L);
+    },
+    nieodw: function (L) {
+      return Tm(14, 75) + Tx(14, 62, nazwa(L, "Uwe")) + Wr([[17, 75], [140, 75]]) + OA(140, 90, true) +
+        Wr([[140, 105], [100, 105], [100, 132]]) + Dt(100, 132) + Wr([[100, 132], [100, 140]]) + Rv(100, 158, nazwa(L, "R1"), true) + Gd(100, 176) +
+        Wr([[100, 132], [132, 132]]) + Rh(150, 132, nazwa(L, "R2"), true) + Wr([[168, 132], [225, 132], [225, 90]]) + Wyj(140, 90, 225, L);
+    },
+    wtor: function (L) {
+      return Tm(14, 75) + Tx(14, 62, nazwa(L, "Uwe")) + Wr([[17, 75], [140, 75]]) + OA(140, 90, true) +
+        Wr([[140, 105], [110, 105], [110, 150], [225, 150], [225, 90]]) + Wyj(140, 90, 225, L);
+    },
+    sum: function (L) {
+      return Tm(14, 55) + Tx(14, 42, nazwa(L, "U1")) + Wr([[17, 55], [32, 55]]) + Rh(50, 55, nazwa(L, "R1")) + Wr([[68, 55], [112, 55], [112, 85], [150, 85]]) +
+        Tm(14, 85) + Tx(14, 72, nazwa(L, "U2")) + Wr([[17, 85], [32, 85]]) + Rh(50, 85, nazwa(L, "R1")) + Wr([[68, 85], [150, 85]]) + Dt(112, 85) + Dt(130, 85) +
+        Wr([[130, 85], [130, 35], [148, 35]]) + Rh(166, 35, nazwa(L, "R2")) + Wr([[184, 35], [235, 35], [235, 100]]) +
+        OA(150, 100, false) + Wr([[150, 115], [128, 115], [128, 152]]) + Gd(128, 152) + Wyj(150, 100, 235, L);
+    },
+    roznic: function (L) {
+      return Tm(14, 60) + Tx(14, 47, nazwa(L, "U1")) + Wr([[17, 60], [32, 60]]) + Rh(50, 60, nazwa(L, "R1")) + Wr([[68, 60], [110, 60], [110, 85], [150, 85]]) + Dt(110, 60) +
+        Wr([[110, 60], [110, 30], [134, 30]]) + Rh(152, 30, nazwa(L, "R2")) + Wr([[170, 30], [235, 30], [235, 100]]) +
+        Tm(14, 130) + Tx(14, 117, nazwa(L, "U2")) + Wr([[17, 130], [32, 130]]) + Rh(50, 130, nazwa(L, "R3")) + Wr([[68, 130], [110, 130], [110, 115], [150, 115]]) + Dt(110, 130) +
+        Wr([[110, 130], [110, 140]]) + Rv(110, 158, nazwa(L, "R4")) + Gd(110, 176) + OA(150, 100, false) + Wyj(150, 100, 235, L);
+    },
+    calk: function (L) {
+      return Tm(14, 75) + Tx(14, 62, nazwa(L, "Uwe")) + Wr([[17, 75], [42, 75]]) + Rh(60, 75, nazwa(L, "R1")) + Wr([[78, 75], [140, 75]]) + Dt(110, 75) +
+        Wr([[110, 75], [110, 38], [138, 38]]) + Ch(156, 38, nazwa(L, "C")) + Wr([[174, 38], [225, 38], [225, 90]]) +
+        OA(140, 90, false) + Wr([[140, 105], [118, 105], [118, 142]]) + Gd(118, 142) + Wyj(140, 90, 225, L);
+    },
+    rozn: function (L) {
+      return Tm(14, 75) + Tx(14, 62, nazwa(L, "Uwe")) + Wr([[17, 75], [42, 75]]) + Ch(60, 75, nazwa(L, "C")) + Wr([[78, 75], [140, 75]]) + Dt(110, 75) +
+        Wr([[110, 75], [110, 38], [138, 38]]) + Rh(156, 38, nazwa(L, "R2")) + Wr([[174, 38], [225, 38], [225, 90]]) +
+        OA(140, 90, false) + Wr([[140, 105], [118, 105], [118, 142]]) + Gd(118, 142) + Wyj(140, 90, 225, L);
+    },
+    kompar: function (L) {
+      return Tm(14, 85) + Tx(14, 72, nazwa(L, "Uwe")) + Wr([[17, 85], [150, 85]]) + Tm(14, 115) + Tx(14, 134, nazwa(L, "Uref")) + Wr([[17, 115], [150, 115]]) +
+        OA(150, 100, true) + Wr([[202, 100], [272, 100]]) + Tm(272, 100) + Tx(272, 87, nazwa(L, "Uwy"));
+    },
+    schm: function (L) {
+      return Tm(14, 85) + Tx(14, 72, nazwa(L, "Uwe")) + Wr([[17, 85], [32, 85]]) + Rh(50, 85, nazwa(L, "R1")) + Wr([[68, 85], [150, 85]]) + Dt(112, 85) +
+        Wr([[112, 85], [112, 40], [134, 40]]) + Rh(152, 40, nazwa(L, "R2")) + Wr([[170, 40], [235, 40], [235, 100]]) +
+        OA(150, 100, true) + Wr([[150, 115], [128, 115], [128, 152]]) + Gd(128, 152) + Wyj(150, 100, 235, L);
+    },
+    tia: function (L) {
+      var diodaX = 100;
+      var strz = function (x1, y1, x2, y2) { /* strzałka światła */
+        var a = Math.atan2(y2 - y1, x2 - x1), h = 6;
+        return '<path class="s-linia u-w" d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + "M" + (x2 - h * Math.cos(a - 0.45)) + " " + (y2 - h * Math.sin(a - 0.45)) + "L" + x2 + " " + y2 + "L" + (x2 - h * Math.cos(a + 0.45)) + " " + (y2 - h * Math.sin(a + 0.45)) + '"/>';
+      };
+      return OA(140, 100, false) + Wr([[140, 85], [diodaX, 85]]) + Dt(diodaX, 85) + Wr([[diodaX, 85], [diodaX, 117]]) +
+        '<path class="s-linia u-w" d="M' + (diodaX - 8) + " 133L" + (diodaX + 8) + " 133L" + diodaX + " 117Z M" + (diodaX - 8) + " 117H" + (diodaX + 8) + '"/>' +
+        Wr([[diodaX, 133], [diodaX, 150]]) + Dt(diodaX, 150) + Gd(diodaX, 150) + Wr([[140, 115], [124, 115], [124, 150], [diodaX, 150]]) +
+        strz(48, 100, 76, 116) + strz(48, 118, 76, 134) + Tx(40, 112, "światło", "end") + Tx(diodaX - 12, 88, nazwa(L, "Iph"), "end") +
+        Wr([[diodaX, 85], [diodaX, 22], [134, 22]]) + Ch(152, 22, nazwa(L, "Cf")) + Wr([[170, 22], [225, 22], [225, 100]]) +
+        Wr([[diodaX, 55], [134, 55]]) + Rh(152, 55, nazwa(L, "Rf")) + Wr([[170, 55], [225, 55]]) + Dt(diodaX, 55) + Dt(225, 55) +
+        Wyj(140, 100, 225, L);
+    },
+    pomiar: function (L) {
+      return Tm(14, 45) + Tx(14, 32, nazwa(L, "U1")) + Wr([[17, 45], [110, 45]]) + OA(110, 60, true) +
+        Wr([[110, 75], [80, 75], [80, 100]]) + Dt(80, 100) + Wr([[80, 100], [112, 100]]) + Rh(130, 100, "R", false) + Wr([[148, 100], [190, 100], [190, 60]]) + Dt(190, 60) +
+        Rv(80, 115, nazwa(L, "RG")) + Dt(80, 130) + Wr([[80, 130], [80, 155], [110, 155]]) + Wr([[80, 130], [112, 130]]) + Rh(130, 130, "R", true) + Wr([[148, 130], [190, 130], [190, 170]]) + Dt(190, 170) +
+        OA(110, 170, false) + Tm(14, 185) + Tx(14, 172, nazwa(L, "U2")) + Wr([[17, 185], [110, 185]]) +
+        Wr([[162, 60], [240, 60]]) + Rh(258, 60, nazwa(L, "R3")) + Wr([[276, 60], [300, 60], [300, 100], [330, 100]]) + Dt(300, 80) +
+        Wr([[300, 80], [336, 80]]) + Rh(354, 80, nazwa(L, "R4")) + Wr([[372, 80], [410, 80], [410, 115]]) +
+        Wr([[162, 170], [240, 170]]) + Rh(258, 170, nazwa(L, "R3"), true) + Wr([[276, 170], [300, 170], [300, 130], [330, 130]]) + Dt(300, 170) +
+        Wr([[300, 170], [300, 178]]) + Rv(300, 196, nazwa(L, "R4")) + Gd(300, 214) +
+        OA(330, 115, false) + Wr([[382, 115], [440, 115]]) + Dt(410, 115) + Tm(440, 115) + Tx(440, 102, nazwa(L, "Uwy"));
+    }
+  };
+  function rysujSchemat(svg, nazwaU, lab) { svg.innerHTML = UKL[nazwaU](lab || null); }
+  [].forEach.call(document.querySelectorAll("svg.usvg[data-uklad]"), function (s) { rysujSchemat(s, s.getAttribute("data-uklad")); });
+
+  /* ---------- wykres na canvasie ---------- */
+  var rejestr = [];
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function ladne(min, max, n) {
+    var span = max - min, step = Math.pow(10, Math.floor(Math.log10(span / n)));
+    var err = span / n / step;
+    if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+    var t = [], v;
+    for (v = Math.ceil(min / step - 1e-9) * step; v <= max + step * 1e-9; v += step) t.push(Math.abs(v) < step * 1e-6 ? 0 : v);
+    return t;
+  }
+  function rysuj(canvas, s) {
+    var dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+    if (!W || !H) return;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+    var g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var tekst = css("--tekst-2"), linia = css("--linia"), font = css("--font-ui");
+    var L = 46, R = 12, T = 12, B = s.xlabel ? 32 : 10, pw = W - L - R, ph = H - T - B;
+    function X(v) { return L + (v - s.x[0]) / (s.x[1] - s.x[0]) * pw; }
+    function Y(v) { return T + (s.y[1] - v) / (s.y[1] - s.y[0]) * ph; }
+    g.font = "12px " + font; g.lineWidth = 1;
+    g.strokeStyle = linia; g.fillStyle = tekst;
+    g.textAlign = "right"; g.textBaseline = "middle";
+    ladne(s.y[0], s.y[1], Math.max(2, Math.round(ph / 38))).forEach(function (v) {
+      g.beginPath(); g.moveTo(L, Math.round(Y(v)) + .5); g.lineTo(L + pw, Math.round(Y(v)) + .5); g.stroke();
+      g.fillText(liczba(v, 3), L - 6, Y(v));
+    });
+    g.textAlign = "center"; g.textBaseline = "top";
+    ladne(s.x[0], s.x[1], Math.max(3, Math.round(pw / 90))).forEach(function (v) {
+      g.beginPath(); g.moveTo(Math.round(X(v)) + .5, T); g.lineTo(Math.round(X(v)) + .5, T + ph); g.stroke();
+      if (s.xlabel) g.fillText(liczba(v, 3), X(v), T + ph + 4);
+    });
+    if (s.xlabel) { g.textBaseline = "bottom"; g.fillText(s.xlabel, L + pw / 2, H - 1); }
+    g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+    (s.hlines || []).forEach(function (h) {
+      g.strokeStyle = css(h.kolor || "--tekst-3"); g.setLineDash([5, 4]); g.lineWidth = 1.3;
+      g.beginPath(); g.moveTo(L, Y(h.y)); g.lineTo(L + pw, Y(h.y)); g.stroke();
+    });
+    g.setLineDash([]);
+    s.serie.forEach(function (se) {
+      g.strokeStyle = css(se.kolor); g.lineWidth = se.szer || 2; g.setLineDash(se.kres || []);
+      g.beginPath();
+      for (var i = 0; i < se.xs.length; i++) { if (i) g.lineTo(X(se.xs[i]), Y(se.ys[i])); else g.moveTo(X(se.xs[i]), Y(se.ys[i])); }
+      g.stroke();
+    });
+    g.restore();
+    /* legenda */
+    var lx = L + 8, ly = T + 6;
+    g.font = "12px " + font; g.textAlign = "left"; g.textBaseline = "middle"; g.setLineDash([]);
+    (s.legenda || s.serie.map(function (se) { return { kolor: se.kolor, t: se.etykieta, kres: se.kres }; })).forEach(function (e) {
+      if (!e.t) return;
+      var w = g.measureText(e.t).width;
+      g.fillStyle = css("--powierzchnia"); g.globalAlpha = .85; g.fillRect(lx - 3, ly - 8, w + 30, 16); g.globalAlpha = 1;
+      g.strokeStyle = css(e.kolor); g.lineWidth = 2.5; g.setLineDash(e.kres || []);
+      g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 18, ly); g.stroke(); g.setLineDash([]);
+      g.fillStyle = css("--tekst"); g.fillText(e.t, lx + 22, ly);
+      lx += w + 38;
+    });
+  }
+  function podepnij(canvas, fn) { rejestr.push({ c: canvas, f: fn }); fn(); }
+  function odswiezWszystko() { rejestr.forEach(function (r) { r.f(); }); }
+  window.addEventListener("resize", odswiezWszystko);
+  new MutationObserver(odswiezWszystko).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motyw", "data-mermaid-motyw"] });
+  if (window.matchMedia) {
+    var mqC = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mqC.addEventListener) mqC.addEventListener("change", odswiezWszystko);
+  }
+
+  /* ---------- wspólne: sygnały i model wzmacniacza ---------- */
+  function sygnal(kszt, ph) { /* ph w okresach; wartość w [-1; 1], symetryczna względem t = 0 */
+    var p = ph - Math.floor(ph + 0.5);
+    if (kszt === "sin") return Math.cos(2 * Math.PI * ph);
+    if (kszt === "tri") return 1 - 4 * Math.abs(p);
+    var v = (0.25 - Math.abs(p)) / 0.01;   /* prostokąt z zboczami trwającymi 2 % okresu */
+    return Math.max(-1, Math.min(1, v));
+  }
+  function filtr(cel, dt, tau, sr) {
+    var y = new Array(cel.length), cur = cel[0], a = 1 - Math.exp(-dt / tau), lim = sr * dt, i, d;
+    for (i = 0; i < cel.length; i++) {
+      d = (cel[i] - cur) * a;
+      if (d > lim) d = lim; else if (d < -lim) d = -lim;
+      cur += d; y[i] = cur;
+    }
+    return y;
+  }
+  function ogr(x, m) { return x > m ? m : (x < -m ? -m : x); }
+
+  /* ---------- symulator układów ---------- */
+  var PAR = { odw: ["r1", "r2"], nieodw: ["r1", "r2"], wtor: [], sum: ["r1", "r2", "u2"], roznic: ["r1", "r2", "u2"], calk: ["r1", "c"], rozn: ["r2", "c"], kompar: ["uref"], schm: ["r1", "r2"] };
+  var PRESET = {
+    odw: { r1: 100, r2: 200, um: 0.5 }, nieodw: { r1: 100, r2: 200, um: 0.5 }, wtor: { um: 3 },
+    sum: { r1: 100, r2: 100, um: 1, u2: 1 }, roznic: { r1: 100, r2: 200, um: 0.3, u2: 0.1 },
+    calk: { r1: 100, c: 100, f: 200, um: 1 }, rozn: { r2: 100, c: 100, f: 200, um: 2 },
+    kompar: { um: 1, uref: 0 }, schm: { r1: 100, r2: 200, um: 2 }
+  };
+  function wartosci() {
+    return {
+      u: $("s-uklad").value, kszt: $("s-ksztalt").value, real: $("s-real").checked,
+      R1: Math.pow(10, 3 + $("s-r1").value / 100), R2: Math.pow(10, 3 + $("s-r2").value / 100), C: Math.pow(10, -9 + $("s-c").value / 100),
+      f: Math.pow(10, 1 + $("s-f").value / 100), Um: +$("s-um").value, Udc: +$("s-udc").value, U2: +$("s-u2").value, Uref: +$("s-uref").value, Ucc: +$("s-ucc").value
+    };
+  }
+  function symuluj(P) {
+    var N = 1500, T = 3 / P.f, dt = T / (N - 1), i, t = [], u = [], yi = [], kn = 1, x;
+    var k21 = P.R2 / P.R1;
+    for (i = 0; i < N; i++) { t.push(i * dt); u.push(P.Udc + P.Um * sygnal(P.kszt, P.f * i * dt)); }
+    switch (P.u) {
+      case "odw": kn = 1 + k21; yi = u.map(function (x) { return -k21 * x; }); break;
+      case "nieodw": kn = 1 + k21; yi = u.map(function (x) { return (1 + k21) * x; }); break;
+      case "wtor": kn = 1; yi = u.slice(); break;
+      case "sum": kn = 1 + 2 * k21; yi = u.map(function (x) { return -k21 * (x + P.U2); }); break;
+      case "roznic": kn = 1 + k21; yi = u.map(function (x) { return k21 * (P.U2 - x); }); break;
+      case "calk":
+        yi = [0];
+        for (i = 1; i < N; i++) yi.push(ogr(yi[i - 1] - (u[i] + u[i - 1]) / 2 * dt / (P.R1 * P.C), P.Ucc));   /* wartość ograniczona = stan integratora w nasyceniu */
+        break;
+      case "rozn":
+        for (i = 0; i < N; i++) {
+          var a = u[Math.max(0, i - 1)], b = u[Math.min(N - 1, i + 1)];
+          yi.push(-P.R2 * P.C * (b - a) / ((Math.min(N - 1, i + 1) - Math.max(0, i - 1)) * dt));
+        }
+        break;
+      case "kompar": yi = u.map(function (x) { return x > P.Uref ? P.Ucc : -P.Ucc; }); break;
+      case "schm":
+        var th = P.Ucc * P.R1 / P.R2, wys = u[0] > 0;
+        yi = u.map(function (x) { if (wys && x < -th) wys = false; else if (!wys && x > th) wys = true; return wys ? P.Ucc : -P.Ucc; });
+        break;
+    }
+    var maxIdeal = 0; yi.forEach(function (v) { if (Math.abs(v) > maxIdeal) maxIdeal = Math.abs(v); });
+    var cel = yi.map(function (v) { return ogr(v, P.Ucc); }), y = cel;
+    if (P.real) {
+      /* rozgrzewka: sygnał okresowy powtarzamy dwa razy i bierzemy drugi przebieg (stan ustalony); integrator nie jest okresowy */
+      var wej = P.u === "calk" ? cel : cel.concat(cel);
+      y = filtr(wej, dt, kn / (2 * Math.PI * GBW), SR_LM).slice(-N).map(function (v) { return ogr(v, P.Ucc); });
+    }
+    return { t: t, u: u, y: y, yi: yi, kn: kn, k21: k21, nasyc: maxIdeal > P.Ucc * 1.0001, maxIdeal: maxIdeal, T: T };
+  }
+  function opisUkladu(P, S) {
+    var linie = [], stan = "ok", k21 = S.k21, fg = GBW / S.kn;
+    var tw = {
+      odw: "Wzmocnienie \\(k=-R_2/R_1=" + liczba(-k21) + "\\)",
+      nieodw: "Wzmocnienie \\(k=1+R_2/R_1=" + liczba(1 + k21) + "\\)",
+      wtor: "Wzmocnienie \\(k=1\\)",
+      sum: "\\(U_{wy}=-(R_2/R_1)(U_1+U_2)\\), współczynnik " + liczba(-k21),
+      roznic: "\\(U_{wy}=(R_2/R_1)(U_2-U_1)\\), współczynnik " + liczba(k21)
+    };
+    var txt;
+    switch (P.u) {
+      case "calk": txt = "Stała czasowa \\(RC=" + engM(P.R1 * P.C, "s") + "\\). Amplituda wyjścia dla sinusoidy: \\(U_m/(2\\pi f RC)=" + engM(P.Um / (2 * Math.PI * P.f * P.R1 * P.C), "V") + "\\)."; break;
+      case "rozn": txt = "Stała czasowa \\(RC=" + engM(P.R2 * P.C, "s") + "\\). Amplituda wyjścia dla sinusoidy: \\(2\\pi f RC\\,U_m=" + engM(2 * Math.PI * P.f * P.R2 * P.C * P.Um, "V") + "\\)."; break;
+      case "kompar": txt = "Komparator bez histerezy: wyjście \\(\\pm U_{CC}\\), próg \\(U_{ref}=" + liczba(P.Uref) + "\\) V."; break;
+      case "schm": txt = "Progi \\(\\pm U_{CC}R_1/R_2=\\pm" + liczba(P.Ucc * P.R1 / P.R2) + "\\) V, szerokość histerezy " + liczba(2 * P.Ucc * P.R1 / P.R2) + " V."; if (P.Um < P.Ucc * P.R1 / P.R2) stan = "granica"; break;
+      default: txt = tw[P.u];
+    }
+    linie.push(txt);
+    if (P.u === "schm" && P.Um < P.Ucc * P.R1 / P.R2) linie.push("Amplituda wejścia jest mniejsza od progu: wyjście się nie przełącza.");
+    if (P.real) {
+      var s2 = "Model rzeczywisty: pasmo \\(\\approx \\mathrm{GBW}/k_n=" + engM(fg, "Hz") + "\\) (wzmocnienie szumowe \\(k_n=" + liczba(S.kn) + "\\)), częstotliwość sygnału " + eng(P.f, "Hz") + ".";
+      linie.push(s2);
+      if (P.kszt === "sin" && !S.nasyc && ["odw", "nieodw", "wtor", "sum", "roznic"].indexOf(P.u) >= 0) {
+        var wym = 2 * Math.PI * P.f * S.maxIdeal / 1e6;
+        linie.push("Wymagane tempo zmian wyjścia \\(2\\pi f U_{wy,m}=" + liczba(wym) + "\\) V/µs wobec SR = 0,3 V/µs" + (wym > 0.3 ? ": wyjście jest zniekształcone." : "."));
+        if (wym > 0.3 || P.f > fg) stan = "granica";
+      } else if (P.f > fg && ["odw", "nieodw", "wtor", "sum", "roznic"].indexOf(P.u) >= 0) stan = "granica";
+    }
+    if (S.nasyc && P.u !== "kompar" && P.u !== "schm") { linie.push("Nasycenie: wyjście ograniczone do \\(\\pm U_{CC}=\\pm" + P.Ucc + "\\) V (idealnie wyszłoby " + liczba(S.maxIdeal) + " V)."); stan = "blad"; }
+    return { linie: linie, stan: stan };
+  }
+  var symTimer = null;
+  function odswiezSym() {
+    var P = wartosci(), i;
+    var uzyw = PAR[P.u];
+    [].forEach.call(document.querySelectorAll("#sym [data-par]"), function (e) { e.hidden = uzyw.indexOf(e.getAttribute("data-par")) < 0; });
+    $("s-r1-o").textContent = eng(P.R1, "Ω"); $("s-r2-o").textContent = eng(P.R2, "Ω"); $("s-c-o").textContent = eng(P.C, "F");
+    $("s-u2-o").textContent = liczba(P.U2) + " V"; $("s-uref-o").textContent = liczba(P.Uref) + " V"; $("s-um-o").textContent = liczba(P.Um) + " V";
+    $("s-f-o").textContent = eng(P.f, "Hz"); $("s-udc-o").textContent = liczba(P.Udc) + " V"; $("s-ucc-o").textContent = "±" + P.Ucc + " V";
+    var lab = { R1: eng(P.R1, "Ω"), R2: eng(P.R2, "Ω"), R3: eng(P.R1, "Ω"), R4: eng(P.R2, "Ω"), C: eng(P.C, "F"), Uref: liczba(P.Uref) + " V" };
+    rysujSchemat($("s-schemat"), P.u === "schm" ? "schm" : P.u, lab);
+    var S = symuluj(P), op = opisUkladu(P, S);
+    var jed = S.T < 1e-3 ? [1e6, "t [µs]"] : (S.T < 1 ? [1e3, "t [ms]"] : [1, "t [s]"]);
+    var xs = S.t.map(function (v) { return v * jed[0]; });
+    var Y = Math.ceil(P.Ucc * 1.2);
+    var hl = [{ y: P.Ucc, kolor: "--tekst-3" }, { y: -P.Ucc, kolor: "--tekst-3" }];
+    if (P.u === "schm") { var th = P.Ucc * P.R1 / P.R2; if (th <= Y) hl.push({ y: th, kolor: "--wykres-3" }, { y: -th, kolor: "--wykres-3" }); }
+    if (P.u === "kompar") hl.push({ y: P.Uref, kolor: "--wykres-3" });
+    var spec = { x: [0, S.T * jed[0]], y: [-Y, Y], xlabel: jed[1], hlines: hl,
+      serie: [{ xs: xs, ys: S.u, kolor: "--wykres-1", etykieta: "wejście [V]" }, { xs: xs, ys: S.y, kolor: "--wykres-2", etykieta: "wyjście [V]" }] };
+    rejestr = rejestr.filter(function (r) { return r.c.id !== "s-plot"; });
+    podepnij($("s-plot"), function () { rysuj($("s-plot"), spec); });
+    var st = $("s-opis"); st.setAttribute("data-stan", op.stan);
+    st.innerHTML = op.linie.map(function (l) { return "<span>" + l + "</span>"; }).join("");
+    if (window.renderMathInElement) {
+      clearTimeout(symTimer);
+      symTimer = setTimeout(function () { window.renderMathInElement(st, { delimiters: [{ left: "\\(", right: "\\)", display: false }], throwOnError: false }); }, 0);
+    }
+  }
+  $("s-uklad").addEventListener("change", function () {
+    var p = PRESET[this.value], k;
+    var mapa = { r1: "s-r1", r2: "s-r2", c: "s-c", f: "s-f", um: "s-um", u2: "s-u2", uref: "s-uref" };
+    $("s-udc").value = 0; if (!("f" in p)) $("s-f").value = 200; if (!("u2" in p)) $("s-u2").value = 0;
+    for (k in p) $(mapa[k]).value = p[k];
+    odswiezSym();
+  });
+  ["s-ksztalt", "s-real", "s-r1", "s-r2", "s-c", "s-u2", "s-uref", "s-um", "s-f", "s-udc", "s-ucc"].forEach(function (id) {
+    $(id).addEventListener("input", odswiezSym); $(id).addEventListener("change", odswiezSym);
+  });
+
+  /* ---------- wykres Bodego (Chart.js) ---------- */
+  var fp = GBW / A0;
+  function daneBode(k) {
+    var f = [], e, ol = [], cl = [], A0cl = A0 / (1 + A0 / k), fc = fp * (1 + A0 / k);
+    for (e = 0; e <= 7.0001; e += 0.05) f.push(Math.pow(10, e));
+    f.forEach(function (x) {
+      ol.push({ x: x, y: 20 * Math.log10(A0 / Math.sqrt(1 + Math.pow(x / fp, 2))) });
+      cl.push({ x: x, y: 20 * Math.log10(A0cl / Math.sqrt(1 + Math.pow(x / fc, 2))) });
+    });
+    return { ol: ol, cl: cl, fc: fc, ycl: 20 * Math.log10(A0cl) };
+  }
+  function kBode() { return Math.pow(10, +$("b-k").value / 100); }
+  var tickiHz = { 1: "1 Hz", 10: "10 Hz", 100: "100 Hz", 1000: "1 kHz", 10000: "10 kHz", 100000: "100 kHz", 1000000: "1 MHz", 10000000: "10 MHz" };
+  Obrona.wykres("wykres-bode", function (kol) {
+    var k = kBode(), d = daneBode(k);
+    return {
+      type: "scatter",
+      data: { datasets: [
+        { label: "otwarta pętla (A_OL)", data: d.ol, showLine: true, pointRadius: 0, borderWidth: 2.5, borderColor: kol.seria[0] },
+        { label: "ze sprzężeniem (k = " + liczba(k) + ")", data: d.cl, showLine: true, pointRadius: 0, borderWidth: 2.5, borderColor: kol.seria[1] },
+        { label: "f_g (\u22123 dB)", data: [{ x: d.fc, y: d.ycl - 3.0103 }], pointRadius: 6, pointStyle: "rectRot", backgroundColor: kol.seria[3], borderColor: kol.seria[3] },
+        { label: "GBW (0 dB)", data: [{ x: GBW, y: 0 }], pointRadius: 6, pointStyle: "triangle", backgroundColor: kol.seria[2], borderColor: kol.seria[2] }
+      ] },
+      options: {
+        animation: false, parsing: false,
+        scales: {
+          x: { type: "logarithmic", min: 1, max: 1e7, title: { display: true, text: "częstotliwość" }, ticks: { callback: function (v) { return tickiHz[v] || ""; }, autoSkip: false, maxRotation: 0 },
+            afterBuildTicks: function (ax) { ax.ticks = ax.ticks.filter(function (t) { return tickiHz[t.value]; }); } },
+          y: { min: -20, max: 110, title: { display: true, text: "wzmocnienie [dB]" } }
+        },
+        plugins: { tooltip: { enabled: true, callbacks: { label: function (c) { return c.dataset.label + ": " + eng(c.parsed.x, "Hz") + ", " + liczba(c.parsed.y, 3) + " dB"; } } } }
+      }
+    };
+  });
+  function odswiezBode() {
+    var k = kBode(), d = daneBode(k), ch = window.Chart && window.Chart.getChart($("wykres-bode"));
+    $("b-k-o").textContent = liczba(k) + " (" + liczba(20 * Math.log10(k)) + " dB)";
+    $("b-opis").innerHTML = "<span>Przybliżenie \\(\\mathrm{GBW}/k=" + engM(GBW / k, "Hz") + "\\); dokładnie z modelu jednobiegunowego \\(f_g=" + engM(d.fc, "Hz") + "\\). Częstotliwość \\(f_p\\) w otwartej pętli: " + eng(fp, "Hz") + ".</span>";
+    if (window.renderMathInElement) window.renderMathInElement($("b-opis"), { delimiters: [{ left: "\\(", right: "\\)", display: false }], throwOnError: false });
+    if (ch) {
+      ch.data.datasets[1].data = d.cl; ch.data.datasets[1].label = "ze sprzężeniem (k = " + liczba(k) + ")";
+      ch.data.datasets[2].data = [{ x: d.fc, y: d.ycl - 3.0103 }];
+      ch.update("none");
+    }
+  }
+  $("b-k").addEventListener("input", odswiezBode);
+
+  /* ---------- animacja slew rate ---------- */
+  var sw = { faza: 0, gra: false, ost: 0 };
+  function swWart() { return { A: +$("sw-a").value, f: Math.pow(10, 3 + $("sw-f").value / 100), SR: +$("sw-sr").value * 1e6 }; }
+  function swRysuj() {
+    var w = swWart(), T = 1 / w.f, N = 1600, okres = 2.5, dt = okres * T / (N - 1), rozgrz = Math.ceil(1.5 * T / dt), i, y = 0, lim = w.SR * dt;
+    var xs = [], cel = [], wy = [], x0 = sw.faza;
+    for (i = -rozgrz; i < N; i++) {
+      var ty = w.A * Math.sin(2 * Math.PI * (i * dt / T + x0));
+      if (i === -rozgrz) y = ty;
+      var d = ty - y; if (d > lim) d = lim; else if (d < -lim) d = -lim; y += d;
+      if (i >= 0) { xs.push(i * dt * 1e6); cel.push(ty); wy.push(y); }
+    }
+    var Y = Math.ceil(Math.max(w.A, 1) * 1.15);
+    rysuj($("sw-plot"), { x: [0, okres * T * 1e6], y: [-Y, Y], xlabel: "t [µs]",
+      serie: [{ xs: xs, ys: cel, kolor: "--wykres-1", kres: [6, 4], szer: 1.8, etykieta: "sygnał żądany [V]" }, { xs: xs, ys: wy, kolor: "--wykres-2", etykieta: "wyjście [V]" }] });
+    var wym = 2 * Math.PI * w.f * w.A / 1e6, fFP = w.SR / (2 * Math.PI * w.A), st = $("sw-opis");
+    st.setAttribute("data-stan", wym > w.SR / 1e6 ? "blad" : "ok");
+    st.innerHTML = "<span>Wymagane tempo zmian: \\(2\\pi f U_m=" + liczba(wym) + "\\) V/µs, SR = " + liczba(w.SR / 1e6) + " V/µs. Pasmo mocy \\(f_{FP}=\\mathrm{SR}/(2\\pi U_m)=" + engM(fFP, "Hz") + "\\).</span><span>" +
+      (wym > w.SR / 1e6 ? "Sinusoida przechodzi w przebieg trójkątny: wzmacniacz nie nadąża." : "Wyjście nadąża za sygnałem.") + "</span>";
+    if (window.renderMathInElement) window.renderMathInElement(st, { delimiters: [{ left: "\\(", right: "\\)", display: false }], throwOnError: false });
+  }
+  function swOdswiez() {
+    var w = swWart();
+    $("sw-a-o").textContent = liczba(w.A) + " V"; $("sw-f-o").textContent = eng(w.f, "Hz");
+    swRysuj();
+  }
+  var swDziala = false;
+  function swKlatka(ts) {
+    if (!sw.gra) return;
+    var d = sw.ost ? Math.min(0.05, (ts - sw.ost) / 1000) : 0; sw.ost = ts;
+    sw.faza = (sw.faza + d * 0.25) % 1;
+    swRysuj();
+    requestAnimationFrame(swKlatka);
+  }
+  $("sw-graj").addEventListener("click", function () {
+    sw.gra = !sw.gra; sw.ost = 0; this.textContent = sw.gra ? "Pauza" : "Odtwarzaj"; this.setAttribute("aria-pressed", sw.gra ? "true" : "false");
+    if (sw.gra) requestAnimationFrame(swKlatka);
+  });
+  ["sw-a", "sw-f", "sw-sr"].forEach(function (id) { $(id).addEventListener("input", swOdswiez); $(id).addEventListener("change", swOdswiez); });
+  rejestr.push({ c: $("sw-plot"), f: swRysuj });
+
+  /* ---------- przerzutnik Schmitta z szumem ---------- */
+  var ziarno = 12345;
+  function losowa() { ziarno = (ziarno * 1664525 + 1013904223) >>> 0; return ziarno / 4294967296; }
+  var szum = [];
+  function nowySzum() { szum = []; for (var i = 0; i < 700; i++) szum.push(losowa() + losowa() - 1); }
+  function scRysuj() {
+    var A = +$("sc-szum").value, r = +$("sc-r").value, Usat = 10, th = Usat * r, N = szum.length, x = [], u = [], k = [], s = [], i, wK = false, wS = false, nK = 0, nS = 0;
+    for (i = 0; i < N; i++) {
+      var ph = 2 * i / (N - 1); x.push(ph);
+      var v = Math.sin(2 * Math.PI * ph) + A * szum[i]; u.push(v);
+      if (i === 0) { wK = v > 0; wS = false; }
+      var nk = v > 0; if (i && nk !== wK) nK++; wK = nk;
+      if (wS && v < -th) { wS = false; nS++; } else if (!wS && v > th) { wS = true; nS++; }
+      k.push(wK ? Usat : -Usat); s.push(wS ? Usat : -Usat);
+    }
+    $("sc-szum-o").textContent = liczba(A) + " V"; $("sc-r-o").textContent = liczba(r) + " (próg ±" + liczba(th) + " V)";
+    rysuj($("sc-we"), { x: [0, 2], y: [-2, 2], hlines: [{ y: th, kolor: "--wykres-3" }, { y: -th, kolor: "--wykres-3" }, { y: 0, kolor: "--tekst-3" }],
+      serie: [{ xs: x, ys: u, kolor: "--wykres-1", szer: 1.4, etykieta: "wejście [V] (zielone linie: progi)" }] });
+    rysuj($("sc-kom"), { x: [0, 2], y: [-13, 13], serie: [{ xs: x, ys: k, kolor: "--wykres-2", etykieta: "komparator [V]" }] });
+    rysuj($("sc-sch"), { x: [0, 2], y: [-13, 13], xlabel: "czas [okresy sygnału]", serie: [{ xs: x, ys: s, kolor: "--wykres-3", etykieta: "przerzutnik Schmitta [V]" }] });
+    var st = $("sc-opis");
+    st.setAttribute("data-stan", nS <= 4 ? "ok" : "granica");
+    st.innerHTML = "<span>Liczba przełączeń w 2 okresach: komparator " + nK + ", przerzutnik Schmitta " + nS + ". Szerokość histerezy: " + liczba(2 * th) + " V.</span>" +
+      (nS > 4 ? "<span>Szum jest większy od histerezy, więc także przerzutnik się przełącza. Zwiększ \\(R_1/R_2\\).</span>" : "");
+    if (window.renderMathInElement) window.renderMathInElement(st, { delimiters: [{ left: "\\(", right: "\\)", display: false }], throwOnError: false });
+  }
+  nowySzum();
+  $("sc-nowy").addEventListener("click", function () { nowySzum(); scRysuj(); });
+  ["sc-szum", "sc-r"].forEach(function (id) { $(id).addEventListener("input", scRysuj); });
+  rejestr.push({ c: $("sc-we"), f: scRysuj });
+
+  /* ---------- start ---------- */
+  odswiezSym(); odswiezBode(); swOdswiez(); scRysuj();
+  document.addEventListener("DOMContentLoaded", odswiezWszystko);
+  window.addEventListener("load", function () { odswiezSym(); swOdswiez(); scRysuj(); });
+})();
 </script>
 </body>
 </html>
