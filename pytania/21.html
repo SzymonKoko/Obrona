@@ -7,6 +7,79 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków i symulacji tej strony (kolory z motywu). */
+  [hidden] { display: none !important; }
+  svg .q-linia { fill: none; stroke: var(--tekst-2); stroke-width: 1.6; }
+  svg .q-pole { fill: var(--powierzchnia); stroke: var(--tekst-2); stroke-width: 1.6; }
+  svg .q-ciepla { fill: color-mix(in srgb, var(--wykres-2) 45%, var(--powierzchnia)); stroke: var(--tekst-2); stroke-width: 1.6; }
+  svg .q-zywica { fill: color-mix(in srgb, var(--wykres-6) 28%, var(--powierzchnia)); stroke: none; }
+  svg .q-proszek { fill: color-mix(in srgb, var(--wykres-2) 20%, var(--powierzchnia)); stroke: none; }
+  svg .q-czesc { fill: var(--akcent); stroke: var(--akcent-2); stroke-width: 1; }
+  svg .q-czesc-jasna { fill: color-mix(in srgb, var(--akcent) 45%, var(--powierzchnia)); stroke: var(--akcent-2); stroke-width: 1; }
+  svg .q-wiazka { fill: color-mix(in srgb, var(--wykres-4) 35%, transparent); stroke: var(--wykres-4); stroke-width: 1; }
+  svg .q-laser { fill: none; stroke: var(--wykres-4); stroke-width: 2.4; }
+  svg .q-strzalka { fill: none; stroke: var(--tekst-3); stroke-width: 1.5; marker-end: url(#q-grot); }
+  svg .q-t { font-family: var(--font-ui); font-size: 12px; fill: var(--tekst-2); }
+  svg .q-tyt { font-family: var(--font-ui); font-size: 14.5px; font-weight: 700; fill: var(--tekst); }
+  svg .q-grot { fill: var(--tekst-3); }
+
+  /* kinematyki */
+  svg .k-rama { fill: var(--powierzchnia); stroke: var(--linia); stroke-width: 2; }
+  svg .k-pas { fill: none; stroke-width: 2; stroke-linejoin: round; }
+  svg .k-pas-a { stroke: var(--wykres-1); }
+  svg .k-pas-b { stroke: var(--wykres-2); }
+  svg .k-brama { stroke: var(--tekst-2); stroke-width: 5; stroke-linecap: round; }
+  svg .k-silnik { fill: var(--tlo-2); stroke: var(--tekst-2); stroke-width: 2; }
+  svg .k-silnik-a { stroke: var(--wykres-1); stroke-width: 3; }
+  svg .k-silnik-b { stroke: var(--wykres-2); stroke-width: 3; }
+  svg .k-tick { stroke: var(--akcent); stroke-width: 3.5; stroke-linecap: round; }
+  svg .k-glowica { fill: var(--akcent); stroke: var(--akcent-2); stroke-width: 1.5; }
+  svg .k-idler { fill: var(--tlo-2); stroke: var(--tekst-3); stroke-width: 1.5; }
+  svg .k-t { font-family: var(--font-ui); font-size: 12px; font-weight: 600; fill: var(--tekst); }
+  svg .k-s { font-family: var(--font-ui); font-size: 11px; fill: var(--tekst-3); }
+  svg .k-slad { fill: none; stroke: var(--tekst-3); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  svg .k-stol { fill: var(--tlo-2); stroke: var(--tekst-2); stroke-width: 2; }
+  svg .k-szyna { stroke: var(--tekst-2); stroke-width: 4; stroke-linecap: round; }
+  svg .k-ramie-a { stroke: var(--wykres-1); stroke-width: 2.4; }
+  svg .k-ramie-b { stroke: var(--wykres-2); stroke-width: 2.4; }
+  svg .k-ramie-c { stroke: var(--wykres-3); stroke-width: 2.4; }
+  svg .k-wiez { fill: var(--powierzchnia); stroke: var(--tekst-2); stroke-width: 2; }
+  svg .k-wozek-a { fill: var(--wykres-1); } svg .k-wozek-b { fill: var(--wykres-2); } svg .k-wozek-c { fill: var(--wykres-3); }
+  svg .k-poza { stroke: var(--blad) !important; stroke-dasharray: 5 3; }
+  svg .k-poza-t { fill: var(--blad); font-weight: 700; }
+
+  .k21-sterowanie { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: center; margin: 0 0 .8rem; font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); }
+  .k21-sterowanie label { display: inline-flex; gap: .35rem; align-items: center; }
+  .k21-sterowanie select { font: inherit; padding: .2rem .35rem; border: 1px solid var(--linia); border-radius: 6px; background: var(--powierzchnia); color: var(--tekst); }
+  .k21-trzy { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+  @media (max-width: 52rem) { .k21-trzy { grid-template-columns: minmax(0, 1fr); max-width: 24rem; margin: 0 auto; } }
+  .k21-panel { border: 1px solid var(--linia); border-radius: var(--promien); padding: .4rem .5rem .6rem; background: var(--powierzchnia); min-width: 0; }
+  .k21-panel h4 { margin: .2rem 0 .3rem; font-size: .9rem; }
+  .k21-panel svg { display: block; width: 100%; height: auto; }
+  .k21-odczyt { margin: .3rem 0 0; font-family: var(--font-ui); font-size: .8rem; line-height: 1.45; color: var(--tekst-2); text-align: left; font-variant-numeric: tabular-nums; min-height: 3.6em; }
+  .k21-demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; text-align: left; }
+  @media (max-width: 46rem) { .k21-demo { grid-template-columns: minmax(0, 1fr); } }
+  .k21-demo svg { display: block; width: 100%; max-width: 26rem; height: auto; margin: 0 auto; }
+  .k21-reg { display: grid; gap: .55rem; font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); }
+  .k21-reg label { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) 4.6rem; gap: .5rem; align-items: center; }
+  .k21-reg output { font-variant-numeric: tabular-nums; text-align: right; color: var(--tekst); }
+  .k21-reg input[type=range] { width: 100%; min-width: 0; }
+  .k21-opcje { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); margin-bottom: .6rem; }
+  .k21-opcje label { display: inline-flex; gap: .35rem; align-items: center; cursor: pointer; }
+  .k21-przyciski { display: flex; flex-wrap: wrap; gap: .35rem; margin: .7rem 0; }
+  .k21-przyciski .przycisk { min-height: 2rem; font-size: .8rem; }
+  .k21-tab { width: 100%; border-collapse: collapse; font-family: var(--font-ui); font-size: .83rem; font-variant-numeric: tabular-nums; }
+  .k21-tab th, .k21-tab td { padding: .22rem .4rem; border-bottom: 1px solid var(--linia); text-align: right; }
+  .k21-tab th:first-child, .k21-tab td:first-child { text-align: left; }
+  .k21-tab thead th { color: var(--tekst-3); font-weight: 600; }
+  .k21-status { margin: .5rem 0 0; font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); }
+  .k21-status.zle { color: var(--blad); font-weight: 600; }
+  .k21-param { margin: .6rem 0 0; font-family: var(--font-ui); font-size: .8rem; color: var(--tekst-3); }
+  .przewin-wskazowka { display: none; margin: 0 0 .3rem; text-align: center; font-family: var(--font-ui); font-size: .8rem; color: var(--tekst-3); }
+  @media (max-width: 40rem) { .przewin-wskazowka { display: block; } .svg-przewijany > svg { max-width: none; width: 40rem; } }
+  .svg-przewijany > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="21">
 <main class="uklad">
@@ -20,30 +93,331 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Wytwarzanie przyrostowe (AM): łączenie materiału wg modelu 3D, zwykle warstwa po warstwie (ISO/ASTM 52900). Łańcuch: CAD → STL/3MF → slicer → G-code → firmware → drukarka → obróbka końcowa. Norma wyróżnia 7 kategorii procesów.</li>
+      <li>Trzy najpopularniejsze (ocena praktyczna): <b>FDM/FFF</b> (material extrusion: filament topiony w hotendzie), <b>SLA/DLP/MSLA</b> (vat photopolymerization: żywica utwardzana światłem UV), <b>SLS/SLM</b> (powder bed fusion: laser spieka lub stapia proszek).</li>
+      <li>FDM: tanio, dużo materiałów, ale widoczne warstwy i anizotropia. Żywica: najlepsza rozdzielczość, ale mycie i dopalanie. Proszek: bez podpór w SLS, zastosowania przemysłowe, drogie maszyny.</li>
+      <li>Kinematyka FFF to sposób, w jaki ruchy silników dają położenie dyszy. Kartezjańska: <b>bed slinger</b> (stół w Y) albo <b>gantry</b> (głowica XY na bramie). Prosta i sztywna, ale ruchoma masa stołu albo bramy.</li>
+      <li><b>CoreXY</b>: dwa nieruchome silniki, A = x + y, B = x − y; odwrotnie x = (A+B)/2, y = (A−B)/2. Ruch w X: oba silniki zgodnie; w Y: przeciwnie; po przekątnej: jeden stoi. <b>H-bot</b>: te same wzory, prostszy pas, moment skręcający na bramie.</li>
+      <li><b>Delta</b>: trzy wieże, wózki, ramiona stałej długości; h<sub>i</sub> = z + √(L² − (x−x<sub>i</sub>)² − (y−y<sub>i</sub>)²). Bardzo szybka, lekki efektor, ale trudna kalibracja i niejednorodna sztywność.</li>
+      <li>Rzadsze: polarna, SCARA, taśmowa (nieskończony pas), ramię robotyczne. Wybór: masa ruchoma, sztywność, pole robocze, koszt, złożoność firmware (Marlin, Klipper).</li>
     </ol>
   </section>
 
-  <!-- Pytanie nie ma podpunktów w oficjalnej liście. Podział na sekcje wzięto z konspektu w issue #21. -->
-  <section class="podpunkt">
+  <!-- ===================================================================== -->
+  <section class="podpunkt" id="wstep">
     <h2>Wprowadzenie</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <p>Wytwarzanie przyrostowe (ang. <i>additive manufacturing</i>, AM), potocznie druk 3D, polega na łączeniu materiału w celu wykonania części na podstawie danych modelu trójwymiarowego, zwykle warstwa po warstwie.
+      Przeciwstawia się metodom ubytkowym, takim jak skrawanie, i kształtującym, takim jak odlewanie. Terminologię porządkuje norma ISO/ASTM 52900:2021 <a class="cyt" href="#zr-iso"></a>.
+      Brzmienie definicji i opis kategorii procesów przytaczam za zestawieniem terminów normy w pracy przeglądowej <a class="cyt" href="#zr-azlin"></a>; pełnego tekstu normy nie analizowałem.</p>
+    <p>Każdy wydruk przechodzi ten sam łańcuch (rysunek poniżej). Model powstaje w programie CAD i jest eksportowany do siatki trójkątów, na przykład STL albo 3MF.
+      Slicer tnie siatkę na warstwy, planuje ścieżki ruchu, dodaje wypełnienie i podpory, a wynik zapisuje jako G-code: listę poleceń ruchu, temperatur i ekstruzji.
+      Firmware drukarki, na przykład Marlin lub Klipper, zamienia te polecenia na sygnały dla silników i grzałek. Na końcu zwykle potrzebna jest obróbka końcowa.
+      Podręcznik Gibsona i współautorów poświęca temu łańcuchowi osobny rozdział o uogólnionym łańcuchu procesu AM <a class="cyt" href="#zr-gibson" data-str="rozdz. „Generalized Additive Manufacturing Process Chain”"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+flowchart LR
+  A["Model CAD"] --> B["Siatka<br>STL / 3MF"]
+  B --> C["Slicer<br>warstwy, ścieżki,<br>podpory"]
+  C --> D["G-code<br>ruch, temperatura,<br>ekstruzja"]
+  D --> E["Drukarka<br>firmware → silniki"]
+  E --> F["Obróbka<br>końcowa"]
+      </div>
+      <figcaption>Łańcuch procesu wytwarzania przyrostowego od modelu do gotowej części (schemat własny, wg ogólnej wiedzy; zob. <a class="cyt" href="#zr-gibson"></a>).</figcaption>
+    </figure>
+
+    <p>ISO/ASTM 52900 dzieli procesy na siedem kategorii (tabela poniżej). Trzy najpopularniejsze to FDM/FFF z kategorii <i>material extrusion</i>, SLA/DLP/MSLA z <i>vat photopolymerization</i> i SLS/SLM z <i>powder bed fusion</i>.
+      „Najpopularniejsze” oznacza tu ocenę praktyczną (wiedza ogólna): to technologie, które najłatwiej spotkać w pracowni, w firmie prototypowej i w przemyśle. Pozostałe kategorie są bardziej wyspecjalizowane.</p>
+
+    <figure class="tabela">
+      <figcaption>Siedem kategorii procesów AM wg ISO/ASTM 52900. Idea każdej kategorii to moja parafraza definicji przytoczonych w <a class="cyt" href="#zr-azlin"></a>; polskie nazwy i przykłady technologii: wiedza ogólna.</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Kategoria (ISO/ASTM 52900)</th><th>Po polsku (tłum. własne)</th><th>Idea procesu</th><th>Przykładowe technologie</th></tr></thead>
+        <tbody>
+          <tr><td><i>Material extrusion</i></td><td>wytłaczanie materiału</td><td>materiał jest selektywnie wytłaczany przez dyszę lub otwór</td><td>FDM/FFF</td></tr>
+          <tr><td><i>Vat photopolymerization</i></td><td>fotopolimeryzacja w kadzi</td><td>ciekły fotopolimer w kadzi jest selektywnie utwardzany światłem</td><td>SLA, DLP, MSLA</td></tr>
+          <tr><td><i>Powder bed fusion</i></td><td>stapianie w złożu proszku</td><td>energia cieplna selektywnie łączy obszary złoża proszku</td><td>SLS, SLM (L-PBF), EBM</td></tr>
+          <tr><td><i>Material jetting</i></td><td>natryskiwanie materiału</td><td>krople materiału są selektywnie osadzane</td><td>PolyJet, NPJ</td></tr>
+          <tr><td><i>Binder jetting</i></td><td>natryskiwanie spoiwa</td><td>ciekłe spoiwo selektywnie łączy proszek</td><td>druk na piasku, proszkach metali</td></tr>
+          <tr><td><i>Directed energy deposition</i></td><td>osadzanie z kierowaną energią</td><td>skupiona energia cieplna topi materiał w trakcie osadzania</td><td>LMD, WAAM</td></tr>
+          <tr><td><i>Sheet lamination</i></td><td>laminowanie arkuszy</td><td>arkusze materiału są łączone w część</td><td>LOM, UAM</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="s1">
-    <h2><span class="nr">1.</span> Trzy najpopularniejsze metody</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="1. Trzy metody"><span class="nr">1.</span> Trzy najpopularniejsze metody</h2>
+
+    <h3>FDM/FFF: wytłaczanie materiału</h3>
+    <p>W FDM (<i>fused deposition modeling</i>) i FFF (<i>fused filament fabrication</i>) termoplastyczny filament, zwykle o średnicy 1,75 mm, jest wpychany przez ekstruder do hotendu, topiony i wytłaczany przez dyszę, najczęściej 0,4 mm.
+      Głowica kreśli ścieżki jednej warstwy, potem odległość od stołu rośnie o wysokość warstwy i powstaje następna. FDM to znak towarowy, a FFF termin neutralny (wiedza ogólna).
+      Turner i współautorzy opisują kluczowe elementy takiego procesu: mechanizm podawania, ciekłownik z dyszą, powierzchnię roboczą i środowisko wydruku, a także wiązanie ścieżek ze sobą <a class="cyt" href="#zr-turner"></a>.
+      Według niej FDM i podobne procesy należą do najpowszechniej stosowanych w szybkim prototypowaniu. Tanie maszyny rozpowszechnił projekt RepRap; w jego opisie podano około 4500 zbudowanych maszyn w dwa i pół roku <a class="cyt" href="#zr-jones"></a>.</p>
+    <p>Typowe materiały to PLA, PETG, ABS, poliamidy oraz kompozyty z włóknami (wiedza ogólna). Zalety: niski koszt, prostota, szeroki wybór materiałów. Wady: widoczne warstwy, konieczność podpór dla nawisów i anizotropia, czyli inna wytrzymałość wzdłuż ścieżki niż między warstwami.
+      Przegląd Ngo i współautorów wymienia wśród głównych wyzwań AM pustki, anizotropię i warstwową strukturę wyrobu <a class="cyt" href="#zr-ngo"></a>.</p>
+
+    <h3>SLA/DLP/MSLA: fotopolimeryzacja w kadzi</h3>
+    <p>Tu ciekła żywica fotoutwardzalna jest utwardzana światłem w wybranych miejscach. W SLA wiązka lasera UV kreśli kontur i wypełnienie warstwy punkt po punkcie. W DLP projektor naświetla całą warstwę naraz. W MSLA światło diod przechodzi przez matrycę LCD, która działa jak maska (wiedza ogólna).
+      W popularnym układzie model wisi na platformie, a światło pada od dołu przez przezroczyste dno kadzi; po utwardzeniu warstwy platforma się unosi. Zalety: bardzo dobra rozdzielczość i gładka powierzchnia.
+      Wady: ograniczony wybór materiałów, drażniące żywice, mycie w rozpuszczalniku, dodatkowe utwardzanie światłem i podpory. Podręcznik Gibsona ma dla tej kategorii osobny rozdział <a class="cyt" href="#zr-gibson" data-str="rozdz. „Vat Photopolymerization”"></a>.</p>
+
+    <h3>SLS/SLM: stapianie w złożu proszku</h3>
+    <p>W <i>powder bed fusion</i> laser selektywnie spieka (SLS) albo całkowicie stapia (SLM, także L-PBF) cienką warstwę proszku. Potem platforma opada, a rakla lub wałek rozprowadza świeży proszek. SLS stosuje się głównie do poliamidów, SLM do metali, na przykład stali, tytanu i stopów aluminium, w atmosferze gazu ochronnego (wiedza ogólna).
+      Nieskonsolidowany proszek podpiera część, więc w SLS nie trzeba podpór; w metalu podpory nadal służą do odprowadzania ciepła i ograniczania odkształceń. Zastosowania to lotnictwo, medycyna i małe serie.
+      Rozdział o tej kategorii znajduje się w podręczniku <a class="cyt" href="#zr-gibson" data-str="rozdz. „Powder Bed Fusion”"></a>.</p>
+
+    <figure class="rysunek">
+      <p class="przewin-wskazowka">Schemat jest szerszy niż ekran: przewiń go w bok.</p>
+      <div class="svg-przewijany"><svg viewBox="0 0 980 330" width="980" role="img" aria-label="Przekroje trzech metod. FDM: filament przechodzi między kołami podającymi do bloku grzewczego i dyszy, która układa warstwę na stole. SLA/DLP: platforma z modelem zanurzona w żywicy w kadzi, światło UV od dołu przez przezroczyste dno utwardza cienką warstwę. SLS/SLM: laser przez skaner skanuje złoże proszku, rakla rozprowadza proszek z komory zasilającej, platforma budowy opada.">
+        <defs><marker id="q-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="q-grot"/></marker></defs>
+        <!-- FDM -->
+        <text class="q-tyt" x="150" y="22" text-anchor="middle">FDM / FFF</text>
+        <line class="q-linia" x1="150" y1="40" x2="150" y2="142" stroke-width="3"/>
+        <circle class="q-pole" cx="136" cy="85" r="9"/><circle class="q-pole" cx="164" cy="85" r="9"/>
+        <path class="q-strzalka" d="M105 70 V100"/>
+        <rect class="q-ciepla" x="130" y="142" width="40" height="46"/>
+        <polygon class="q-ciepla" points="138,188 162,188 154,210 146,210"/>
+        <rect class="q-pole" x="40" y="270" width="220" height="14"/>
+        <rect class="q-czesc-jasna" x="90" y="258" width="120" height="12"/>
+        <rect class="q-czesc-jasna" x="90" y="246" width="120" height="12"/>
+        <rect class="q-czesc-jasna" x="90" y="234" width="120" height="12"/>
+        <rect class="q-czesc" x="90" y="222" width="62" height="12"/>
+        <text class="q-t" x="172" y="52">filament</text>
+        <text class="q-t" x="182" y="82">koła podające</text>
+        <text class="q-t" x="178" y="168">blok grzewczy</text>
+        <text class="q-t" x="168" y="206">dysza</text>
+        <text class="q-t" x="222" y="244">warstwy</text>
+        <text class="q-t" x="150" y="302" text-anchor="middle">stół (zwykle grzany)</text>
+                <text class="q-t" x="150" y="322" text-anchor="middle" style="font-size:11px">głowica jedzie w płaszczyźnie warstwy</text>
+        <g transform="translate(30 0)">
+        <text class="q-tyt" x="450" y="22" text-anchor="middle">SLA / DLP / MSLA</text>
+        <line class="q-linia" x1="450" y1="42" x2="450" y2="140" stroke-width="3"/>
+        <path class="q-strzalka" d="M474 120 V62"/>
+        <path class="q-linia" d="M330 100 V250 H570 V100"/>
+        <rect class="q-zywica" x="331" y="125" width="238" height="124"/>
+        <rect class="q-pole" x="395" y="140" width="110" height="9"/>
+        <rect class="q-czesc-jasna" x="415" y="149" width="70" height="78"/>
+        <rect class="q-czesc" x="415" y="227" width="70" height="10"/>
+        <line class="q-linia" x1="331" y1="250" x2="569" y2="250" stroke-width="4" stroke-dasharray="7 3"/>
+        <polygon class="q-wiazka" points="420,284 480,284 505,252 395,252"/>
+        <rect class="q-pole" x="410" y="284" width="80" height="22"/>
+        <text class="q-t" x="450" y="299" text-anchor="middle">źródło UV</text>
+        <text class="q-t" x="492" y="56">platforma w górę</text>
+        <text class="q-t" x="338" y="115">kadź z żywicą</text>
+        <text class="q-t" x="574" y="254">okno UV</text>
+        <text class="q-t" x="508" y="190">model</text>
+        <text class="q-t" x="508" y="224">utwardzana</text>
+        <text class="q-t" x="508" y="238">warstwa</text>
+        <text class="q-t" x="450" y="322" text-anchor="middle" style="font-size:11px">laser + lustra (SLA), projektor (DLP) albo LED + LCD (MSLA)</text>
+        </g>
+        <g transform="translate(60 0)">
+        <text class="q-tyt" x="750" y="22" text-anchor="middle">SLS / SLM</text>
+        <rect class="q-pole" x="765" y="34" width="50" height="18"/>
+        <text class="q-t" x="790" y="47" text-anchor="middle">laser</text>
+        <line class="q-linia" x1="790" y1="52" x2="790" y2="82" stroke-width="2"/>
+        <rect class="q-pole" x="778" y="82" width="24" height="10" transform="rotate(20 790 87)"/>
+        <line class="q-laser" x1="790" y1="90" x2="781" y2="196"/>
+        <text class="q-t" x="812" y="90">skaner (lustra)</text>
+        <path class="q-linia" d="M615 200 V285 H685 V200 M705 200 V300 H880 V200"/>
+        <rect class="q-proszek" x="616" y="224" width="68" height="60"/>
+        <rect class="q-proszek" x="706" y="200" width="173" height="98"/>
+        <rect class="q-pole" x="616" y="282" width="68" height="6"/>
+        <rect class="q-pole" x="706" y="296" width="173" height="6"/>
+        <rect class="q-czesc" x="755" y="200" width="70" height="14"/>
+        <rect class="q-czesc-jasna" x="755" y="214" width="70" height="62"/>
+        <circle class="q-pole" cx="692" cy="193" r="7"/>
+        <path class="q-strzalka" d="M700 178 H650"/>
+        <path class="q-strzalka" d="M650 262 V232"/>
+        <path class="q-strzalka" d="M890 262 V290"/>
+        <text class="q-t" x="615" y="168">rakla / wałek</text>
+        <text class="q-t" x="615" y="305">komora zasilania</text>
+        <text class="q-t" x="790" y="320" text-anchor="middle">komora budowy</text>
+        <text class="q-t" x="718" y="250">złoże proszku</text>
+        <text class="q-t" x="832" y="207">świeża warstwa</text>
+        <text class="q-t" x="838" y="221">stapiana</text>
+        </g>
+      </svg></div>
+      <figcaption>Przekroje działania trzech metod (schematy poglądowe, bez skali; własne, wg ogólnej wiedzy i opisów w <a class="cyt" href="#zr-gibson"></a>). FDM: filament, koła podające, hotend, dysza i stół. SLA/DLP: kadź z żywicą, platforma z modelem wiszącym nad dnem, światło UV od dołu. SLS/SLM: laser ze skanerem, złoże proszku, komora zasilania z raklą i opadająca platforma budowy.</figcaption>
+    </figure>
+
+    <figure class="tabela">
+      <figcaption>Porównanie trzech metod. Oceny względne (wiedza ogólna, zależą od konkretnej maszyny i materiału), bez liczb pomiarowych.</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th></th><th>FDM/FFF</th><th>SLA/DLP/MSLA</th><th>SLS/SLM</th></tr></thead>
+        <tbody>
+          <tr><td>Kategoria ISO/ASTM</td><td>material extrusion</td><td>vat photopolymerization</td><td>powder bed fusion</td></tr>
+          <tr><td>Mechanizm</td><td>topienie i wytłaczanie filamentu</td><td>utwardzanie światłem UV</td><td>spiekanie lub stapianie laserem</td></tr>
+          <tr><td>Materiały</td><td>termoplasty i kompozyty (PLA, PETG, ABS, PA)</td><td>fotopolimery (żywice)</td><td>poliamidy (SLS), metale (SLM)</td></tr>
+          <tr><td>Rozdzielczość i powierzchnia</td><td>średnia, widoczne warstwy</td><td>wysoka, gładka</td><td>średnia lub wysoka, chropowata</td></tr>
+          <tr><td>Podpory</td><td>potrzebne dla nawisów</td><td>potrzebne</td><td>SLS: nie; SLM: tak</td></tr>
+          <tr><td>Koszt maszyny</td><td>niski</td><td>niski do średniego</td><td>wysoki</td></tr>
+          <tr><td>Typowe zastosowania</td><td>prototypy, oprzyrządowanie, hobby</td><td>modele szczegółowe, stomatologia, biżuteria</td><td>części funkcjonalne, lotnictwo, implanty</td></tr>
+          <tr><td>Główne kłopoty</td><td>anizotropia, warstwy</td><td>mycie, dopalanie, żywica</td><td>koszt, proszek, obróbka końcowa</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="s2">
-    <h2><span class="nr">2.</span> Kinematyka drukarek FDM/FFF</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="2. Kinematyka FDM/FFF"><span class="nr">2.</span> Kinematyka drukarek FDM/FFF</h2>
+
+    <p>Kinematyka drukarki mówi, jak ruchy silników składają się na położenie dyszy względem stołu. Firmware planuje ruch w milimetrach i we współrzędnych kartezjańskich, a osobna klasa kinematyczna przelicza je na położenia silników <a class="cyt" href="#zr-klipper" data-str="Kinematics"></a>.
+      Dlatego ten sam G-code działa na różnych konstrukcjach. Poniżej trzy podstawowe rodziny i kilka rzadszych.</p>
+
+    <figure class="rysunek" id="fig-anim">
+      <div class="k21-sterowanie">
+        <button type="button" class="przycisk" id="anim-graj">Odtwarzaj</button>
+        <button type="button" class="przycisk" id="anim-reset">Reset</button>
+        <label>Tor głowicy
+          <select id="anim-tor"><option value="kwadrat">kwadrat</option><option value="okrag">okrąg</option></select></label>
+        <label>Kartezjańska
+          <select id="anim-kart"><option value="bed">stół w Y (bed slinger)</option><option value="gantry">głowica na bramie (gantry)</option></select></label>
+      </div>
+      <div class="k21-trzy">
+        <div class="k21-panel"><h4>Kartezjańska</h4><svg id="svg-kart" role="img" aria-label="Animacja kinematyki kartezjańskiej"></svg><p class="k21-odczyt" id="od-kart"></p></div>
+        <div class="k21-panel"><h4>CoreXY</h4><svg id="svg-corexy-a" role="img" aria-label="Animacja kinematyki CoreXY"></svg><p class="k21-odczyt" id="od-corexy"></p></div>
+        <div class="k21-panel"><h4>Delta</h4><svg id="svg-delta-a" role="img" aria-label="Animacja kinematyki delta"></svg><p class="k21-odczyt" id="od-delta"></p></div>
+      </div>
+      <figcaption>Ta sama ścieżka głowicy na trzech konstrukcjach (animacja poglądowa, schematy własne). Kartezjańska: jeden silnik na oś, w wariancie bed slinger jedzie stół. CoreXY: dwa nieruchome silniki, pasy sprzężone. Delta: trzy wózki na wieżach (współrzędne względem środka, grubość warstwy z = 0). Tor oznaczono przerywaną linią.</figcaption>
+    </figure>
+
+    <h3>Kartezjańska: bed slinger i gantry</h3>
+    <p>W układzie kartezjańskim każda oś ma własny silnik i prowadnicę, a położenie silnika po prostu równa się współrzędnej <a class="cyt" href="#zr-klipper" data-str="Kinematics"></a>.
+      W wariancie <i>bed slinger</i> (typowym dla konstrukcji w stylu i3) stół jedzie w osi Y, głowica w X, a oś Z podnosi bramę lub stół. Konstrukcja jest prosta, tania i łatwa w kalibracji, ale ruchoma jest masa stołu z modelem, co ogranicza przyspieszenia przy ciężkich wydrukach.
+      W wariancie <i>gantry</i> stół porusza się tylko w Z, a głowica jeździ w XY na bramie nad nieruchomym modelem. To dobre dla wysokich i ciężkich wydruków, lecz ruchome są głowica i brama.
+      Kopets i współautorzy proponują metodę szacowania częstotliwości drgań własnych konstrukcji kartezjańskiej już ze schematu kinematycznego, z weryfikacją MES i eksperymentem (wg streszczenia) <a class="cyt" href="#zr-kopets"></a>.</p>
+
+    <h3>CoreXY i H-bot</h3>
+    <p>W CoreXY dwa silniki A i B stoją nieruchomo na ramie, a każdy ruch głowicy w płaszczyźnie XY angażuje oba. Pasy prowadzone są tak, że długości pasa po stronie silników wynoszą <a class="cyt" href="#zr-klipper" data-str="Kinematics"></a>:</p>
+    <div class="wzor">$$ A = x + y, \qquad B = x - y, \qquad\text{a odwrotnie}\qquad x = \frac{A+B}{2}, \quad y = \frac{A-B}{2}. $$</div>
+    <p>Ruch w X obraca oba silniki w tę samą stronę, ruch w Y w przeciwne, a ruch po przekątnej pod kątem 45° wymaga obrotu tylko jednego silnika, drugi stoi.
+      Zalety: silniki nie jadą z głowicą, więc ruchoma masa jest mała, a przyspieszenia mogą być duże. Wady: długie pasy, wrażliwość na ich naciąg i sprzężenie osi, bo błąd jednego silnika psuje obie współrzędne (wiedza inżynierska).
+      Układ H-bot ma te same zależności, ale prostszą drogę pasa w kształcie litery H. Siły pasa nie są wtedy symetryczne i na bramie powstaje moment skręcający, który ją odkształca i psuje prostopadłość osi (wiedza inżynierska).
+      Firmware, na przykład Klipper, obsługuje obie konstrukcje tym samym trybem <i>corexy</i> <a class="cyt" href="#zr-klipper" data-str="Configuration reference"></a>.</p>
+
+    <div class="ramka uwaga" data-tytul="Konwencja znaków">
+      <p>Wzory opisują względne zmiany długości pasa. Dodatni kierunek obrotu każdego silnika zależy od jego montażu i od odwrócenia kierunku w konfiguracji firmware, więc fizycznie liczą się tylko relacje \( \Delta A = \Delta x + \Delta y \) i \( \Delta B = \Delta x - \Delta y \).
+        W symulatorze przyjęto, że dodatnie \( A \) i \( B \) oznaczają wydłużenie odcinków pasa przechodzących przez lewy koniec bramy, a dodatni kąt na rysunku to obrót zgodny ze wskazówkami zegara (umowa tego rysunku).</p>
+    </div>
+
+    <figure class="rysunek" id="fig-corexy">
+      <div class="k21-demo">
+        <svg id="svg-corexy" role="img" aria-label="Interaktywny model CoreXY: głowica, brama, dwa pasy i dwa silniki A i B z kątami obrotu"></svg>
+        <div>
+          <div class="k21-opcje">
+            <label><input type="radio" name="cx-tryb" value="xy" checked> zadaj ruch XY → silniki</label>
+            <label><input type="radio" name="cx-tryb" value="ab"> zadaj obroty silników → XY</label>
+          </div>
+          <div class="k21-reg" id="cx-xy">
+            <label>X docelowe <input type="range" id="cx-x" min="0" max="200" step="1" value="150"><output id="cx-xo"></output></label>
+            <label>Y docelowe <input type="range" id="cx-y" min="0" max="200" step="1" value="100"><output id="cx-yo"></output></label>
+          </div>
+          <div class="k21-reg" id="cx-ab" hidden>
+            <label>obrót A <input type="range" id="cx-a" min="-720" max="720" step="5" value="90"><output id="cx-ao"></output></label>
+            <label>obrót B <input type="range" id="cx-b" min="-720" max="720" step="5" value="90"><output id="cx-bo"></output></label>
+          </div>
+          <div class="k21-przyciski">
+            <button type="button" class="przycisk" data-cx="50,0">tylko X +50</button>
+            <button type="button" class="przycisk" data-cx="0,50">tylko Y +50</button>
+            <button type="button" class="przycisk" data-cx="50,50">przekątna +50, +50</button>
+            <button type="button" class="przycisk" data-cx="50,-50">przekątna +50, −50</button>
+            <button type="button" class="przycisk" data-cx="0,0">środek</button>
+          </div>
+          <table class="k21-tab" aria-live="polite">
+            <thead><tr><th>Ruch od środka (100, 100)</th><th>wartość</th></tr></thead>
+            <tbody>
+              <tr><td>położenie głowicy (x, y)</td><td id="cx-r-xy"></td></tr>
+              <tr><td>przesunięcie (Δx, Δy)</td><td id="cx-r-d"></td></tr>
+              <tr><td>ΔA = Δx + Δy, ΔB = Δx − Δy</td><td id="cx-r-ab"></td></tr>
+              <tr><td>obrót silnika A</td><td id="cx-r-ta"></td></tr>
+              <tr><td>obrót silnika B</td><td id="cx-r-tb"></td></tr>
+            </tbody>
+          </table>
+          <p class="k21-status" id="cx-status"></p>
+        </div>
+      </div>
+      <figcaption>Interaktywny model CoreXY. Pole 200 × 200 mm, punkt odniesienia w środku (100, 100). Do przeliczenia na kąty przyjęto pasek GT2 o podziałce 2 mm i koło o 20 zębach, czyli 40 mm paska na obrót: \( \theta = 360^\circ \cdot \Delta s / 40\,\mathrm{mm} = 9^\circ/\mathrm{mm} \cdot \Delta s \) (parametry przykładowe). Przebieg pasów jest schematyczny, ale zachowuje sumę długości każdego pasa.</figcaption>
+    </figure>
+
+    <h3>Delta</h3>
+    <p>Delta to mechanizm równoległy. Trzy pionowe wieże stoją co 120°, na każdej jedzie wózek, a wózki łączą się z efektorem trzema ramionami o stałej długości \( L \). Silniki przesuwają wózki w górę i w dół, a położenie efektora wynika z przecięcia trzech sfer. Kinematyka odwrotna jest prosta i wynika z twierdzenia Pitagorasa <a class="cyt" href="#zr-klipper" data-str="Kinematics"></a>:</p>
+    <div class="wzor">$$ h_i = z + \sqrt{L^2 - (x - x_i)^2 - (y - y_i)^2}, \qquad i \in \{A, B, C\}, $$</div>
+    <p>gdzie \( (x_i, y_i) \) to położenie wieży i, a \( h_i \) wysokość wózka. Wzór pomija odsunięcia efektora i wózka; w praktyce włącza się je do promienia efektywnego. Wartość ujemna pod pierwiastkiem oznacza punkt poza zasięgiem ramion.
+      Zalety: lekki efektor, bardzo szybkie ruchy, wysokie, okrągłe pole robocze i nieruchomy stół. Wady: trudniejsza kalibracja (długości ramion, promień, pochylenie wież), niejednorodna sztywność i rozdzielczość w polu oraz ruchy w osi Z wymagające wyższej częstotliwości kroków, dlatego firmware pozwala ograniczyć prędkość takich ruchów <a class="cyt" href="#zr-klipper" data-str="Configuration reference"></a>.
+      W jednym badaniu dwóch maszyn drukujących te same części kalibracyjne w tolerancji mieściło się 15 z 23 wymiarów na maszynie kartezjańskiej i 9 z 23 na delcie <a class="cyt" href="#zr-incekar"></a>. To wynik dla dwóch konkretnych urządzeń, a nie reguła.</p>
+
+    <figure class="rysunek" id="fig-delta">
+      <div class="k21-demo">
+        <svg id="svg-delta" role="img" aria-label="Interaktywny model delty: widok z góry z trzema wieżami i ramionami oraz wysokości trzech wózków"></svg>
+        <div>
+          <div class="k21-reg">
+            <label>X <input type="range" id="dl-x" min="-100" max="100" step="1" value="40"><output id="dl-xo"></output></label>
+            <label>Y <input type="range" id="dl-y" min="-100" max="100" step="1" value="-30"><output id="dl-yo"></output></label>
+            <label>Z <input type="range" id="dl-z" min="0" max="150" step="1" value="20"><output id="dl-zo"></output></label>
+          </div>
+          <div class="k21-przyciski">
+            <button type="button" class="przycisk" data-dl="0,0,0">środek, z = 0</button>
+            <button type="button" class="przycisk" data-dl="-86,-50,0">pod wieżą A</button>
+            <button type="button" class="przycisk" data-dl="0,0,150">środek, z = 150</button>
+            <button type="button" class="przycisk" data-dl="100,100,0">poza zasięgiem</button>
+          </div>
+          <table class="k21-tab" aria-live="polite">
+            <thead><tr><th>Wieża (kąt)</th><th>położenie (x<sub>i</sub>, y<sub>i</sub>) [mm]</th><th>h<sub>i</sub> [mm]</th></tr></thead>
+            <tbody>
+              <tr><td>A (210°)</td><td id="dl-pa"></td><td id="dl-ha"></td></tr>
+              <tr><td>B (330°)</td><td id="dl-pb"></td><td id="dl-hb"></td></tr>
+              <tr><td>C (90°)</td><td id="dl-pc"></td><td id="dl-hc"></td></tr>
+            </tbody>
+          </table>
+          <p class="k21-status" id="dl-status"></p>
+          <p class="k21-param">Parametry (przykładowe, jawne): promień efektywny wież R = 100 mm, długość ramienia L = 200 mm, zakres wózka 0…400 mm, wieże pod kątami 210°, 330°, 90°. Gwarantowany zasięg w XY: okrąg o promieniu L − R = 100 mm.</p>
+        </div>
+      </div>
+      <figcaption>Interaktywna kinematyka odwrotna delty według wzoru z tekstu. Widok z góry: wieże (kółka obwiedzione kolorem wieży), rzuty ramion i efektor (niebieski punkt); przerywany okrąg to gwarantowany zasięg. Poniżej wysokości trzech wózków na wieżach. Po wyjściu poza zasięg ramiona zostają zaznaczone na czerwono.</figcaption>
+    </figure>
+
+    <h3>Konstrukcje rzadsze</h3>
+    <p>W drukarce polarnej stół obraca się, a głowica porusza się wzdłuż promienia i w pionie. Jest mało ruchomych części, ale współrzędne kartezjańskie wymagają przeliczenia na kąt i promień. SCARA to ramię z przegubami obrotowymi w płaszczyźnie: jest szybkie i zwarte, a dokładność zależy od kątów przegubów.
+      W drukarce taśmowej stołem jest nieskończony pas, a głowica jest pochylona; pas wysuwa wydruk, więc można drukować części dłuższe niż pole robocze, także seryjnie. Ramiona robotyczne o wielu osiach umożliwiają druk nieplanarny i duże obiekty (wiedza ogólna).</p>
+
+    <div class="ramka uwaga" data-tytul="Stan źródeł do kinematyk">
+      <p>Szukałem recenzowanej pracy przeglądowej, która porównuje wszystkie kinematyki FFF, i takiej nie znalazłem. Opisy CoreXY, H-bota, delty i konstrukcji rzadszych opieram więc na dokumentacji Klippera i na wiedzy inżynierskiej. Recenzowane są tylko prace o pojedynczych aspektach <a class="cyt" href="#zr-kopets"></a>, <a class="cyt" href="#zr-incekar"></a>.</p>
+    </div>
+
+    <figure class="tabela">
+      <figcaption>Porównanie kinematyk drukarek FDM/FFF (oceny jakościowe, wiedza inżynierska, nie pomiary).</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Kinematyka</th><th>Co jedzie</th><th>Zalety</th><th>Wady</th></tr></thead>
+        <tbody>
+          <tr><td>Kartezjańska, bed slinger</td><td>stół (Y), głowica (X), Z: stół lub brama</td><td>prosta, tania, łatwa kalibracja</td><td>ruchoma masa stołu z modelem</td></tr>
+          <tr><td>Kartezjańska, gantry</td><td>głowica XY na bramie; stół tylko w Z</td><td>nieruchomy model, wysokie wydruki</td><td>masa głowicy i bramy</td></tr>
+          <tr><td>CoreXY</td><td>głowica na bramie; silniki nieruchome</td><td>mała masa ruchoma, duże przyspieszenia</td><td>długie pasy, sprzężenie osi, naciąg</td></tr>
+          <tr><td>H-bot</td><td>głowica na bramie; silniki nieruchome</td><td>najprostszy układ pasów, mała masa</td><td>moment skręcający na bramie</td></tr>
+          <tr><td>Delta</td><td>efektor na trzech ramionach</td><td>bardzo szybka, lekki efektor, wysokie pole</td><td>kalibracja, niejednorodna sztywność</td></tr>
+          <tr><td>Polarna, SCARA</td><td>obrót stołu lub ramienia + oś liniowa</td><td>mało części, zwartość</td><td>przeliczenia, rzadkie w użyciu</td></tr>
+          <tr><td>Taśmowa</td><td>pas jako stół, pochylona głowica</td><td>nieograniczona długość, seria</td><td>nietypowa kalibracja, pochylona dysza</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+
+    <p>Wybór konstrukcji to kompromis kilku kryteriów: masy ruchomej, sztywności, pola roboczego, kosztu i złożoności firmware. Do dużych i ciężkich wydruków pasuje gantry, do szybkiego druku CoreXY lub delta, a do prostych i tanich zastosowań bed slinger.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-iso" data-rodzaj="norma">ISO/ASTM 52900:2021, <i>Additive manufacturing — General principles — Fundamentals and vocabulary</i>, 2nd ed., ISO/ASTM International, Nov. 2021, nr katalogowy ISO 74514. Dane katalogowe wg strony ISO (iso.org); pełnego tekstu normy nie czytałem.</li>
+      <li id="zr-azlin" data-rodzaj="artykuł">M. Azlin <i>et al.</i>, „3D printing and shaping polymers, composites, and nanocomposites: A review,” <i>Polymers</i>, vol. 14, no. 1, p. 180, Jan. 2022, doi: <a href="https://doi.org/10.3390/polym14010180">10.3390/polym14010180</a>. (Tab. 2 tej pracy zestawia terminy ISO/ASTM 52900.)</li>
+      <li id="zr-gibson" data-rodzaj="podręcznik">I. Gibson, D. Rosen, B. Stucker, and M. Khorasani, <i>Additive Manufacturing Technologies</i>, 3rd ed. Cham, Switzerland: Springer, 2021, ISBN 978-3-030-56126-0, doi: <a href="https://doi.org/10.1007/978-3-030-56127-7">10.1007/978-3-030-56127-7</a>. (Odwołania do tytułów rozdziałów wg spisu treści na stronie wydawcy.)</li>
+      <li id="zr-turner" data-rodzaj="artykuł">B. N. Turner, R. Strong, and S. A. Gold, „A review of melt extrusion additive manufacturing processes: I. Process design and modeling,” <i>Rapid Prototyping J.</i>, vol. 20, no. 3, pp. 192–204, 2014, doi: <a href="https://doi.org/10.1108/RPJ-01-2013-0012">10.1108/RPJ-01-2013-0012</a>.</li>
+      <li id="zr-jones" data-rodzaj="artykuł">R. Jones <i>et al.</i>, „RepRap – the replicating rapid prototyper,” <i>Robotica</i>, vol. 29, no. 1, pp. 177–191, Jan. 2011, doi: <a href="https://doi.org/10.1017/S026357471000069X">10.1017/S026357471000069X</a>.</li>
+      <li id="zr-ngo" data-rodzaj="artykuł">T. D. Ngo, A. Kashani, G. Imbalzano, K. T. Q. Nguyen, and D. Hui, „Additive manufacturing (3D printing): A review of materials, methods, applications and challenges,” <i>Compos. B, Eng.</i>, vol. 143, pp. 172–196, Jun. 2018, doi: <a href="https://doi.org/10.1016/j.compositesb.2018.02.012">10.1016/j.compositesb.2018.02.012</a>.</li>
+      <li id="zr-klipper" data-rodzaj="dokumentacja">Klipper Project, „Kinematics” oraz „Configuration reference”, dokumentacja oprogramowania Klipper, <i>docs/Kinematics.md</i> i <i>docs/Config_Reference.md</i>, repozytorium github.com/Klipper3d/klipper. Dostęp: 18 grudnia 2026.</li>
+      <li id="zr-kopets" data-rodzaj="artykuł">E. Kopets, A. Karimov, L. Scalera, and D. Butusov, „Estimating natural frequencies of Cartesian 3D printer based on kinematic scheme,” <i>Appl. Sci.</i>, vol. 12, no. 9, Art. no. 4514, Apr. 2022, doi: <a href="https://doi.org/10.3390/app12094514">10.3390/app12094514</a>. (Streszczenie.)</li>
+      <li id="zr-incekar" data-rodzaj="artykuł">E. İncekar, H. Kaygısız, and S. Babur, „Dimensional accuracy analysis of samples printed in delta and Cartesian kinematic three dimensional printers,” <i>Politeknik Dergisi</i>, vol. 24, no. 2, pp. 529–537, Jun. 2021, doi: <a href="https://doi.org/10.2339/politeknik.582410">10.2339/politeknik.582410</a>. (Streszczenie.)</li>
     </ol>
   </section>
 </article>
@@ -58,7 +432,282 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  function S(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function T(parent, x, y, s, cls, anchor) {
+    var t = S("text", { x: x, y: y, "class": cls || "k-s", "text-anchor": anchor || "middle" }, parent);
+    t.textContent = s; return t;
+  }
+  function $(id) { return document.getElementById(id); }
+  function f0(v) { return String(Math.round(v)).replace("-", "−"); }
+  function f1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace(".", ",").replace("-", "−"); }
+
+  /* ---------------- kinematyka (czyste funkcje, bez DOM) ---------------- */
+  var MM_NA_OBROT = 40;               // GT2: podziałka 2 mm × 20 zębów (parametr przykładowy)
+  var REF = { x: 100, y: 100 };       // punkt odniesienia CoreXY
+  var DELTA = { R: 100, L: 200, HMAX: 400, katy: [210, 330, 90] };
+  function corexyFwd(dx, dy) { return { a: dx + dy, b: dx - dy }; }                 // przesunięcia pasa [mm]
+  function corexyInv(a, b) { return { dx: (a + b) / 2, dy: (a - b) / 2 }; }
+  function mmNaKat(s) { return 360 * s / MM_NA_OBROT; }
+  function katNaMm(k) { return k * MM_NA_OBROT / 360; }
+  function wieza(i) {
+    var k = DELTA.katy[i] * Math.PI / 180;
+    return { x: DELTA.R * Math.cos(k), y: DELTA.R * Math.sin(k) };
+  }
+  function deltaIK(x, y, z) {
+    var h = [], ok = true, i, w, s;
+    for (i = 0; i < 3; i++) {
+      w = wieza(i);
+      s = DELTA.L * DELTA.L - (x - w.x) * (x - w.x) - (y - w.y) * (y - w.y);
+      if (s < 0) { h.push(NaN); ok = false; } else { h.push(z + Math.sqrt(s)); if (h[i] > DELTA.HMAX || h[i] < 0) ok = false; }
+    }
+    return { h: h, ok: ok };
+  }
+
+  /* ---------------- tor głowicy ---------------- */
+  function punktToru(rodzaj, t) {
+    if (rodzaj === "okrag") { var a = 2 * Math.PI * t; return { x: 100 + 50 * Math.cos(a), y: 100 + 50 * Math.sin(a) }; }
+    var c = [[50, 50], [150, 50], [150, 150], [50, 150], [50, 50]];
+    var s = (t % 1) * 4, i = Math.min(3, Math.floor(s)), f = s - i;
+    return { x: c[i][0] + (c[i + 1][0] - c[i][0]) * f, y: c[i][1] + (c[i + 1][1] - c[i][1]) * f };
+  }
+  function punktyToru(rodzaj) {
+    var p = [], n = rodzaj === "okrag" ? 72 : 4, i, q;
+    if (rodzaj === "okrag") { for (i = 0; i <= n; i++) { q = punktToru("okrag", i / n); p.push([q.x, q.y]); } }
+    else { p = [[50, 50], [150, 50], [150, 150], [50, 150], [50, 50]]; }
+    return p;
+  }
+
+  /* ---------------- CoreXY: rysunek ---------------- */
+  function rysujCoreXY(svg) {
+    svg.setAttribute("viewBox", "0 0 320 330");
+    var X0 = 40, Y0 = 290, sc = 1.2;
+    function px(x) { return X0 + sc * x; }
+    function py(y) { return Y0 - sc * y; }
+    S("rect", { "class": "k-rama", x: px(0), y: py(200), width: 240, height: 240 }, svg);
+    var pasA = S("polyline", { "class": "k-pas k-pas-a" }, svg);
+    var pasB = S("polyline", { "class": "k-pas k-pas-b" }, svg);
+    var brama = S("line", { "class": "k-brama" }, svg);
+    var idl = [[0, 200], [200, 200]].map(function (p) { return S("circle", { "class": "k-idler", cx: px(p[0]), cy: py(p[1]), r: 6 }, svg); });
+    var idBL = S("circle", { "class": "k-idler", r: 5 }, svg), idBR = S("circle", { "class": "k-idler", r: 5 }, svg);
+    function silnik(x, y, kl, nazwa, dx) {
+      var g = S("g", { transform: "translate(" + px(x) + " " + py(y) + ")" }, svg);
+      S("circle", { "class": "k-silnik " + kl, r: 14 }, g);
+      var tick = S("line", { "class": "k-tick", x1: 0, y1: 0, x2: 0, y2: -12 }, g);
+      T(g, dx, 30, nazwa, "k-t");
+      return tick;
+    }
+    var tickA = silnik(0, 0, "k-silnik-a", "silnik A", 0);
+    var tickB = silnik(200, 0, "k-silnik-b", "silnik B", 0);
+    var glowica = S("rect", { "class": "k-glowica", width: 16, height: 16, rx: 3 }, svg);
+    T(svg, px(100), 24, "tył", "k-s"); T(svg, px(100), 318, "przód", "k-s");
+    T(svg, 20, py(100) - 6, "X →", "k-s").setAttribute("style", "display:none");
+    return function (x, y, katA, katB) {
+      var hx = px(x), hy = py(y);
+      var L = px(0), R = px(200), TOP = py(200), BOT = py(0);
+      pasA.setAttribute("points", [[L, BOT], [L, hy], [hx, hy], [R, hy], [R, TOP], [L, TOP], [L, BOT]].map(function (p) { return (p[0] + 3) + "," + (p[1] + 3); }).join(" "));
+      pasB.setAttribute("points", [[R, BOT], [R, hy], [hx, hy], [L, hy], [L, TOP], [R, TOP], [R, BOT]].map(function (p) { return (p[0] - 3) + "," + (p[1] - 3); }).join(" "));
+      brama.setAttribute("x1", L); brama.setAttribute("x2", R); brama.setAttribute("y1", hy); brama.setAttribute("y2", hy);
+      idBL.setAttribute("cx", L); idBL.setAttribute("cy", hy); idBR.setAttribute("cx", R); idBR.setAttribute("cy", hy);
+      glowica.setAttribute("x", hx - 8); glowica.setAttribute("y", hy - 8);
+      tickA.setAttribute("transform", "rotate(" + katA + ")");
+      tickB.setAttribute("transform", "rotate(" + katB + ")");
+    };
+  }
+
+  /* ---------------- kartezjańska: rysunek ---------------- */
+  function rysujKartezjanska(svg) {
+    svg.setAttribute("viewBox", "0 0 320 330");
+    var sc = 0.7;
+    var tor = null, tryb = "bed";
+    S("rect", { "class": "k-rama", x: 20, y: 14, width: 280, height: 302 }, svg);
+    var szyna = S("line", { "class": "k-szyna", x1: 34, x2: 286 }, svg);
+    var stol = S("g", {}, svg);
+    S("rect", { "class": "k-stol", x: 0, y: 0, width: 140, height: 140, rx: 3 }, stol);
+    var slad = S("polyline", { "class": "k-slad" }, stol);
+    var glowica = S("rect", { "class": "k-glowica", width: 16, height: 16, rx: 3 }, svg);
+    var silX = S("rect", { "class": "k-silnik k-silnik-a", x: 22, width: 14, height: 14 }, svg);
+    var ety = T(svg, 160, 326, "", "k-s");
+    return {
+      tor: function (p) { slad.setAttribute("points", p.map(function (q) { return (sc * q[0]) + "," + (140 - sc * q[1]); }).join(" ")); },
+      tryb: function (t) { tryb = t; ety.textContent = t === "bed" ? "stół jedzie w Y, głowica w X" : "stół stoi, brama jedzie w Y, głowica w X"; },
+      ustaw: function (x, y) {
+        var hx = 90 + sc * x, ry;
+        if (tryb === "bed") { ry = 170; stol.setAttribute("transform", "translate(90 " + (30 + sc * y) + ")"); }
+        else { ry = 240 - sc * y; stol.setAttribute("transform", "translate(90 100)"); }
+        szyna.setAttribute("y1", ry); szyna.setAttribute("y2", ry);
+        glowica.setAttribute("x", hx - 8); glowica.setAttribute("y", ry - 8);
+        silX.setAttribute("y", ry - 7);
+      }
+    };
+  }
+
+  /* ---------------- delta: rysunek ---------------- */
+  function rysujDelta(svg) {
+    svg.setAttribute("viewBox", "0 0 320 392");
+    var cx = 160, cy = 108, ps = 0.75, kl = ["a", "b", "c"], nazwy = ["A", "B", "C"];
+    var railX = [70, 160, 250], gora = 208, dol = 348, sk = (dol - gora) / DELTA.HMAX;
+    S("circle", { "class": "k-slad", cx: cx, cy: cy, r: ps * (DELTA.L - DELTA.R) }, svg);
+    var ramiona = [], wozki = [], wartosci = [], i, w;
+    for (i = 0; i < 3; i++) {
+      w = wieza(i);
+      ramiona.push(S("line", { "class": "k-ramie-" + kl[i], x1: cx + ps * w.x, y1: cy - ps * w.y }, svg));
+    }
+    for (i = 0; i < 3; i++) {
+      w = wieza(i);
+      S("circle", { "class": "k-wiez", cx: cx + ps * w.x, cy: cy - ps * w.y, r: 8, style: "stroke:var(--wykres-" + (i + 1) + ");stroke-width:3" }, svg);
+      T(svg, cx + ps * w.x + (w.x < 0 ? -16 : (w.x > 0 ? 16 : 0)), cy - ps * w.y + (w.y > 0 ? -14 : 18), nazwy[i], "k-t");
+    }
+    var efektor = S("circle", { "class": "k-glowica", r: 6 }, svg);
+    T(svg, 160, 192, "wysokość wózków na wieżach (0 … 400 mm)", "k-s");
+    for (i = 0; i < 3; i++) {
+      S("line", { "class": "k-szyna", x1: railX[i], x2: railX[i], y1: gora, y2: dol }, svg);
+      wozki.push(S("rect", { "class": "k-wozek-" + kl[i], x: railX[i] - 13, width: 26, height: 9, rx: 2 }, svg));
+      T(svg, railX[i], dol + 16, "wieża " + nazwy[i], "k-t");
+      wartosci.push(T(svg, railX[i], dol + 31, "", "k-s"));
+    }
+    return function (x, y, z) {
+      var r = deltaIK(x, y, z), j;
+      efektor.setAttribute("cx", cx + ps * x); efektor.setAttribute("cy", cy - ps * y);
+      for (j = 0; j < 3; j++) {
+        w = wieza(j);
+        ramiona[j].setAttribute("x2", cx + ps * x); ramiona[j].setAttribute("y2", cy - ps * y);
+        ramiona[j].setAttribute("class", "k-ramie-" + kl[j] + (isNaN(r.h[j]) || !r.ok ? " k-poza" : ""));
+        if (isNaN(r.h[j])) { wozki[j].setAttribute("y", gora - 4); wartosci[j].textContent = "poza zasięgiem"; wartosci[j].setAttribute("class", "k-s k-poza-t"); }
+        else {
+          wozki[j].setAttribute("y", dol - sk * Math.min(r.h[j], DELTA.HMAX + 40) - 4.5);
+          wartosci[j].textContent = f1(r.h[j]) + " mm"; wartosci[j].setAttribute("class", r.ok ? "k-s" : "k-s k-poza-t");
+        }
+      }
+      return r;
+    };
+  }
+
+  /* ---------------- animacja trzech kinematyk ---------------- */
+  var animKart = rysujKartezjanska($("svg-kart")), animCore = rysujCoreXY($("svg-corexy-a")), animDelta = rysujDelta($("svg-delta-a"));
+  var rodzajToru = "kwadrat", fazaT = 0, grajAnim = false, tPoprz = null;
+  function klatkaAnim() {
+    var p = punktToru(rodzajToru, fazaT), d = corexyFwd(p.x - REF.x, p.y - REF.y);
+    animKart.ustaw(p.x, p.y);
+    animCore(p.x, p.y, mmNaKat(d.a), mmNaKat(d.b));
+    var r = animDelta(p.x - 100, p.y - 100, 0);
+    $("od-kart").innerHTML = "silnik X: x = " + f0(p.x) + " mm<br>silnik Y: y = " + f0(p.y) + " mm<br>jeden silnik na oś";
+    $("od-corexy").innerHTML = "A = x + y: " + f0(mmNaKat(d.a)) + "°<br>B = x − y: " + f0(mmNaKat(d.b)) + "°<br>oba silniki w każdym ruchu";
+    $("od-delta").innerHTML = "h<sub>A</sub> = " + f1(r.h[0]) + " mm<br>h<sub>B</sub> = " + f1(r.h[1]) + " mm<br>h<sub>C</sub> = " + f1(r.h[2]) + " mm";
+  }
+  function ustawTor() {
+    var p = punktyToru(rodzajToru);
+    animKart.tor(p);
+    var sl = $("svg-corexy-a"), stary = sl.querySelector(".k-slad-tor");
+    if (stary) stary.remove();
+    var pl = S("polyline", { "class": "k-slad k-slad-tor", points: p.map(function (q) { return (40 + 1.2 * q[0]) + "," + (290 - 1.2 * q[1]); }).join(" ") }, sl);
+    sl.insertBefore(pl, sl.querySelector(".k-pas"));
+    var sd = $("svg-delta-a"), stary2 = sd.querySelector(".k-slad-tor");
+    if (stary2) stary2.remove();
+    var pd = S("polyline", { "class": "k-slad k-slad-tor", points: p.map(function (q) { return (160 + 0.75 * (q[0] - 100)) + "," + (108 - 0.75 * (q[1] - 100)); }).join(" ") }, sd);
+    sd.insertBefore(pd, sd.querySelector("line"));
+    klatkaAnim();
+  }
+  function petla(ts) {
+    if (!grajAnim) return;
+    if (tPoprz !== null) fazaT = (fazaT + (ts - tPoprz) / 9000) % 1;
+    tPoprz = ts; klatkaAnim(); requestAnimationFrame(petla);
+  }
+  $("anim-graj").addEventListener("click", function () {
+    grajAnim = !grajAnim; this.textContent = grajAnim ? "Pauza" : "Odtwarzaj";
+    tPoprz = null; if (grajAnim) requestAnimationFrame(petla);
+  });
+  $("anim-reset").addEventListener("click", function () { fazaT = 0; klatkaAnim(); });
+  $("anim-tor").addEventListener("change", function () { rodzajToru = this.value; fazaT = 0; ustawTor(); });
+  $("anim-kart").addEventListener("change", function () { animKart.tryb(this.value); klatkaAnim(); });
+  animKart.tryb("bed"); ustawTor();
+
+  /* ---------------- demo CoreXY ---------------- */
+  var cxUstaw = rysujCoreXY($("svg-corexy"));
+  var cxTryb = "xy";
+  function cxOdswiez() {
+    var x, y, a, b, ok = true, st = $("cx-status");
+    if (cxTryb === "xy") {
+      x = +$("cx-x").value; y = +$("cx-y").value;
+      var d = corexyFwd(x - REF.x, y - REF.y); a = d.a; b = d.b;
+      $("cx-a").value = Math.max(-720, Math.min(720, Math.round(mmNaKat(a) / 5) * 5));
+      $("cx-b").value = Math.max(-720, Math.min(720, Math.round(mmNaKat(b) / 5) * 5));
+    } else {
+      var ka = +$("cx-a").value, kb = +$("cx-b").value;
+      a = katNaMm(ka); b = katNaMm(kb);
+      var p = corexyInv(a, b); x = REF.x + p.dx; y = REF.y + p.dy;
+      ok = x >= 0 && x <= 200 && y >= 0 && y <= 200;
+      $("cx-x").value = Math.max(0, Math.min(200, Math.round(x))); $("cx-y").value = Math.max(0, Math.min(200, Math.round(y)));
+    }
+    var xs = Math.max(-5, Math.min(205, x)), ys = Math.max(-5, Math.min(205, y));
+    cxUstaw(xs, ys, mmNaKat(a), mmNaKat(b));
+    $("cx-xo").textContent = f0(+$("cx-x").value) + " mm"; $("cx-yo").textContent = f0(+$("cx-y").value) + " mm";
+    $("cx-ao").textContent = f0(+$("cx-a").value) + "°"; $("cx-bo").textContent = f0(+$("cx-b").value) + "°";
+    $("cx-r-xy").textContent = "(" + f1(x) + "; " + f1(y) + ") mm";
+    $("cx-r-d").textContent = "(" + f1(x - REF.x) + "; " + f1(y - REF.y) + ") mm";
+    $("cx-r-ab").textContent = f1(a) + " mm; " + f1(b) + " mm";
+    $("cx-r-ta").textContent = f1(mmNaKat(a)) + "° (" + f1(mmNaKat(a) / 360) + " obr.)";
+    $("cx-r-tb").textContent = f1(mmNaKat(b)) + "° (" + f1(mmNaKat(b) / 360) + " obr.)";
+    var dx = x - REF.x, dy = y - REF.y, opis;
+    if (Math.abs(dx) < 1e-9 && Math.abs(dy) < 1e-9) opis = "Głowica w środku: oba silniki w położeniu odniesienia.";
+    else if (Math.abs(a) < 1e-9 || Math.abs(b) < 1e-9) opis = "Ruch po przekątnej 45°: obraca się tylko jeden silnik, drugi stoi.";
+    else if (Math.abs(dy) < 1e-9) opis = "Ruch w samym X: oba silniki kręcą się w tę samą stronę o tyle samo.";
+    else if (Math.abs(dx) < 1e-9) opis = "Ruch w samym Y: silniki kręcą się w przeciwne strony o tyle samo.";
+    else opis = "Ruch ogólny: oba silniki obracają się o różne kąty.";
+    st.textContent = ok ? opis : "Poza polem roboczym 0…200 mm (głowica pokazana na brzegu).";
+    st.className = "k21-status" + (ok ? "" : " zle");
+  }
+  ["cx-x", "cx-y", "cx-a", "cx-b"].forEach(function (id) { $(id).addEventListener("input", cxOdswiez); });
+  document.querySelectorAll('input[name="cx-tryb"]').forEach(function (r) {
+    r.addEventListener("change", function () {
+      cxTryb = this.value; $("cx-xy").hidden = cxTryb !== "xy"; $("cx-ab").hidden = cxTryb !== "ab"; cxOdswiez();
+    });
+  });
+  document.querySelectorAll("[data-cx]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var v = this.getAttribute("data-cx").split(",").map(Number);
+      if (cxTryb === "xy") { $("cx-x").value = REF.x + v[0]; $("cx-y").value = REF.y + v[1]; }
+      else { var d = corexyFwd(v[0], v[1]); $("cx-a").value = Math.round(mmNaKat(d.a) / 5) * 5; $("cx-b").value = Math.round(mmNaKat(d.b) / 5) * 5; }
+      cxOdswiez();
+    });
+  });
+  cxOdswiez();
+
+  /* ---------------- demo delta ---------------- */
+  var dlUstaw = rysujDelta($("svg-delta"));
+  function dlOdswiez() {
+    var x = +$("dl-x").value, y = +$("dl-y").value, z = +$("dl-z").value;
+    var r = dlUstaw(x, y, z), i, w, kl = ["a", "b", "c"];
+    $("dl-xo").textContent = f0(x) + " mm"; $("dl-yo").textContent = f0(y) + " mm"; $("dl-zo").textContent = f0(z) + " mm";
+    for (i = 0; i < 3; i++) {
+      w = wieza(i);
+      $("dl-p" + kl[i]).textContent = "(" + f1(w.x) + "; " + f1(w.y) + ")";
+      $("dl-h" + kl[i]).textContent = isNaN(r.h[i]) ? "brak" : f1(r.h[i]);
+    }
+    var st = $("dl-status");
+    if (r.ok) { st.textContent = "Punkt osiągalny: h = z + √(L² − Δx² − Δy²) dla każdej wieży."; st.className = "k21-status"; }
+    else if (r.h.some(isNaN)) { st.textContent = "Poza zasięgiem: pod pierwiastkiem wychodzi liczba ujemna (ramię za krótkie)."; st.className = "k21-status zle"; }
+    else { st.textContent = "Poza zakresem wózka (0…400 mm)."; st.className = "k21-status zle"; }
+  }
+  ["dl-x", "dl-y", "dl-z"].forEach(function (id) { $(id).addEventListener("input", dlOdswiez); });
+  document.querySelectorAll("[data-dl]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var v = this.getAttribute("data-dl").split(",").map(Number);
+      $("dl-x").value = v[0]; $("dl-y").value = v[1]; $("dl-z").value = v[2]; dlOdswiez();
+    });
+  });
+  dlOdswiez();
+
+  /* uchwyt do testów */
+  window.Obrona21 = { corexyFwd: corexyFwd, corexyInv: corexyInv, mmNaKat: mmNaKat, deltaIK: deltaIK, wieza: wieza, klatka: function (t) { fazaT = t; klatkaAnim(); }, tor: function (r) { rodzajToru = r; ustawTor(); }, tryb: function (t) { animKart.tryb(t); klatkaAnim(); } };
+})();
 </script>
 </body>
 </html>
