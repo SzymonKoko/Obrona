@@ -7,6 +7,34 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków SVG i panelu FIR tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 1.8; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-krzywa { stroke: var(--tekst-3); fill: none; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  svg .s-magistrala { fill: var(--tlo-2); stroke: var(--linia); }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.4; stroke-dasharray: 6 4; }
+
+  .fir-panel { text-align: left; border: 1px solid var(--linia); border-radius: var(--promien); background: var(--powierzchnia); padding: .9rem 1rem; font-family: var(--font-ui); font-size: .92rem; }
+  .fir-panel label { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; color: var(--tekst-2); }
+  .fir-panel input[type="range"] { flex: 1 1 10rem; max-width: 22rem; accent-color: var(--akcent); }
+  .fir-panel output { font-weight: 700; color: var(--tekst); min-width: 2.2rem; }
+  .fir-wiersz { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr; gap: .15rem .8rem; align-items: center; margin-top: .65rem; }
+  .fir-nazwa { font-size: .85rem; color: var(--tekst-2); }
+  .fir-pasek-tlo { background: var(--tlo-2); border: 1px solid var(--linia); border-radius: 6px; height: 1.55rem; overflow: hidden; }
+  .fir-pasek { height: 100%; background: var(--akcent); min-width: 2px; transition: width .25s ease; }
+  .fir-wiersz:last-of-type .fir-pasek { background: var(--ok); }
+  .fir-wynik { grid-column: 2; font-size: .82rem; color: var(--tekst-2); margin-top: -.05rem; }
+  .fir-wynik b { color: var(--tekst); }
+  @media (max-width: 40rem) {
+    .fir-wiersz { grid-template-columns: 1fr; }
+    .fir-wynik { grid-column: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fir-pasek { transition: none; } }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="26">
 <main class="uklad">
@@ -25,29 +53,298 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>ASIP (<i>Application-Specific Instruction-set Processor</i>) to procesor programowalny, którego rozkazy i mikroarchitekturę dopasowano do klasy aplikacji.
+        Leży między procesorem ogólnym i DSP a FPGA i ASIC: program zostaje do zmiany, a wydajność i energia zbliżają się do układu dedykowanego.</li>
+      <li>Skąd zysk: rozkazy specjalizowane (MAC, SIMD, operacje bitowe, adresowanie modułowe i z odwróceniem bitów, rozkazy dla Viterbiego i kryptografii),
+        wiele jednostek wykonawczych (często VLIW), dopasowane rejestry i pamięci. W modelu dydaktycznym pętla FIR spada z \(6N+3\) do \(N+7\) cykli.</li>
+      <li>Dwie drogi powstania: konfigurowalny i rozszerzalny rdzeń (Xtensa) albo projekt od zera z opisu w języku architektury (LISA), z którego generuje się narzędzia i RTL.</li>
+      <li>Zalety: sprawność bliższa ASIC, mniejsze ryzyko i krótszy czas wprowadzenia niż ASIC, poprawki programowe. Wady: koszt projektu i własnego toolchainu,
+        ryzyko przeszpecjalizowania, niestandardowa lista rozkazów.</li>
+      <li>Zastosowania: pasmo podstawowe i modemy, kodeki audio i wideo, obraz, kryptografia, procesory sieciowe, sieci neuronowe na brzegu, IoT i urządzenia ubieralne.</li>
+      <li>Etapy według Jaina i in.: analiza aplikacji, eksploracja architektury, generacja rozkazów, synteza kodu (narzędzia), synteza sprzętu.
+        Do tego ocena i pętla powrotna: proces jest iteracyjny, a sprzęt i oprogramowanie projektuje się razem (HW/SW co-design).</li>
+      <li>Opłaca się specjalizować gorące fragmenty (prawo Amdahla: \(p=0{,}8\), \(s=5\) daje tylko 2,8×). Zysk w cyklach to nie zysk w czasie: liczy się też zegar, powierzchnia i moc.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Czym się charakteryzują?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Charakterystyka ASIP"><span class="litera">a.</span> Czym się charakteryzują?</h2>
+
+    <h3>Definicja</h3>
+    <p>ASIP to procesor programowalny, w którym zestaw rozkazów i mikroarchitekturę dobrano do określonej klasy zastosowań, a nie do dowolnych programów.
+      Nadal wykonuje program zapisany w pamięci, ale zadania ze swojej klasy realizuje znacznie sprawniej niż procesor ogólnego przeznaczenia.</p>
+    <div class="ramka definicja">
+      <p><strong>ASIP</strong>: procesor programowalny z listą rozkazów i architekturą zaprojektowanymi pod kątem wybranej aplikacji lub rodziny aplikacji
+        (przetwarzanie sygnałów, kryptografia, obsługa pakietów). Kompromis między elastycznością programu a sprawnością sprzętu dedykowanego.</p>
+    </div>
+
+    <h3>Miejsce w spektrum rozwiązań</h3>
+    <p>Programowalność kosztuje. Keutzer i współautorzy piszą, że elastyczność platformy programowalnej oznacza narzut wydajności i mocy,
+      który można znacząco zmniejszyć, stosując platformy dopasowane do aplikacji, czyli ASIP-y. Jednocześnie projektowanie i produkcja klasycznych układów ASIC jest coraz trudniejsze i droższe,
+      więc rośnie znaczenie rozwiązań programowalnych <a class="cyt" href="#zr-keutzer"></a>. Ali i Göhringer ujmują to jako lukę:
+      akceleratory sprzętowe są wydajne i oszczędne, ale mało elastyczne, procesory ogólne są elastyczne, ale słabsze pod względem wydajności, powierzchni i mocy,
+      a ASIP wypełnia przestrzeń pomiędzy nimi <a class="cyt" href="#zr-ali"></a>. Rysunek 1 pokazuje to jakościowo.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 640 400" width="640" role="img" aria-label="Wykres jakościowy: oś pozioma to elastyczność, oś pionowa to wydajność i energooszczędność. Od prawej dołu: GPP, DSP, ASIP, a na lewo i wyżej ASIC. FPGA leży poniżej krzywej, w środku. Bez skali liczbowej.">
+        <defs>
+          <marker id="p26-grot1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+        </defs>
+        <path class="s-strzalka" d="M70 350 H 620" marker-end="url(#p26-grot1)"/>
+        <path class="s-strzalka" d="M70 350 V 22" marker-end="url(#p26-grot1)"/>
+        <text class="s-tekst" x="345" y="382" text-anchor="middle" font-size="13">Elastyczność: łatwość zmiany funkcji po wyprodukowaniu układu →</text>
+        <text class="s-tekst" transform="translate(22 190) rotate(-90)" text-anchor="middle" font-size="13">Wydajność i energooszczędność na zadanie →</text>
+        <text class="s-slaby" x="618" y="30" text-anchor="end" font-size="11">rysunek jakościowy, bez skali liczbowej</text>
+        <path class="s-krzywa" d="M110 60 Q 400 120 565 300"/>
+        <g font-size="14">
+          <circle class="s-pole" cx="110" cy="60" r="9"/>
+          <text class="s-tekst" x="101" y="30" font-weight="600">ASIC</text><text class="s-slaby" x="101" y="45" font-size="11">funkcja stała w krzemie</text>
+          <circle class="s-akcent" cx="368" cy="150" r="12" stroke-width="2.5"/>
+          <text class="s-tekst" x="388" y="136" font-weight="700">ASIP</text><text class="s-slaby" x="388" y="151" font-size="11">rozkazy dopasowane do aplikacji</text>
+          <circle class="s-pole" cx="475" cy="218" r="9"/>
+          <text class="s-tekst" x="458" y="244" text-anchor="end" font-weight="600">DSP</text><text class="s-slaby" x="458" y="259" text-anchor="end" font-size="11">rozkazy dla sygnałów</text>
+          <circle class="s-pole" cx="565" cy="300" r="9"/>
+          <text class="s-tekst" x="548" y="326" text-anchor="end" font-weight="600">GPP</text><text class="s-slaby" x="548" y="341" text-anchor="end" font-size="11">dowolne programy</text>
+          <circle class="s-pole" cx="250" cy="205" r="9"/>
+          <text class="s-tekst" x="266" y="203" font-weight="600">FPGA</text><text class="s-slaby" x="266" y="218" font-size="11">położenie zależy od zadania</text>
+        </g>
+      </svg></div>
+      <figcaption>Jakościowe położenie rozwiązań na osiach elastyczność i sprawność. Rysunek poglądowy własny: kolejność i odstępy nie wynikają z pomiarów.
+        Trend (programowalność kosztuje sprawność, ASIP leży pośrodku) opisują <a class="cyt" href="#zr-keutzer"></a> i <a class="cyt" href="#zr-ali"></a>.
+        Położenie FPGA względem ASIP zależy od zadania.</figcaption>
+    </figure>
+
+    <h3>Co jest „specjalizowane”</h3>
+    <p><strong>Rozkazy.</strong> Najczęściej łączą kilka prostych operacji w jedną. Klasyczny przykład to MAC, czyli pomnożenie i dodanie do akumulatora, którego potrzebują filtry i transformaty.
+      Inne to operacje SIMD na kilku danych naraz, operacje bitowe (permutacje, rotacje), adresowanie modułowe i z odwróceniem bitów dla FFT oraz rozkazy dla dekodera Viterbiego i szyfrów (wiedza ogólna).
+      W literaturze nazywa się to rozszerzaniem listy rozkazów: intensywne obliczeniowo fragmenty aplikacji realizuje się w sprzęcie jako nowe rozkazy,
+      a zadanie dzieli się na generację kandydatów i wybór ich podzbioru <a class="cyt" href="#zr-galuzzi"></a>.</p>
+    <p><strong>Mikroarchitektura.</strong> Dobiera się liczbę i rodzaj jednostek wykonawczych, szerokość danych, liczbę portów pamięci i głębokość potoku. Często stosuje się VLIW:
+      jedno długie słowo zawiera kilka operacji, które kompilator zaplanował statycznie (wiedza ogólna, szerzej w <a class="cyt" href="#zr-fisher"></a>).
+      Zamiast jednego dużego pliku rejestrów i pamięci podręcznej używa się wyspecjalizowanych rejestrów i bankowanych pamięci lokalnych.</p>
+    <p><strong>Programowalność zostaje.</strong> Ten sam układ obsłuży inny algorytm z tej klasy, np. inny standard kodowania, po zmianie programu. Hoffmann i współautorzy przypominają,
+      że procesory programowalne pozwalają przenosić funkcje ze sprzętu do oprogramowania, co zwiększa elastyczność i możliwość ponownego użycia projektu
+      <a class="cyt" href="#zr-hoffmann"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 760 440" width="760" role="img" aria-label="Schemat blokowy przykładowego ASIP: rdzeń bazowy (pamięć programu, pobieranie i dekodowanie, plik rejestrów, ALU, jednostka ładowania i zapisu, pamięci danych) oraz jednostki rozszerzeń (sekwencer pętli sprzętowych, rejestry specjalizowane, MAC, jednostka bitowa i kryptograficzna, generator adresów).">
+        <defs>
+          <marker id="p26-grot2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+        </defs>
+        <g font-size="12.5" text-anchor="middle">
+          <rect class="s-pole" x="20" y="20" width="150" height="56" rx="8"/>
+          <text class="s-tekst" x="95" y="45" font-weight="600">Pamięć programu</text><text class="s-slaby" x="95" y="62" font-size="11">długie słowo rozkazu</text>
+          <rect class="s-pole" x="230" y="20" width="260" height="56" rx="8"/>
+          <text class="s-tekst" x="360" y="45" font-weight="600">Pobieranie i dekodowanie</text><text class="s-slaby" x="360" y="62" font-size="11">dekoder z rozkazami specjalizowanymi</text>
+          <rect class="s-akcent" x="550" y="20" width="190" height="56" rx="8"/>
+          <text class="s-tekst" x="645" y="45" font-weight="600">Sekwencer pętli</text><text class="s-slaby" x="645" y="62" font-size="11">pętla sprzętowa bez narzutu</text>
+
+          <rect class="s-pole" x="20" y="130" width="220" height="56" rx="8"/>
+          <text class="s-tekst" x="130" y="155" font-weight="600">Plik rejestrów ogólnych</text><text class="s-slaby" x="130" y="172" font-size="11">rdzeń bazowy</text>
+          <rect class="s-akcent" x="270" y="130" width="250" height="56" rx="8"/>
+          <text class="s-tekst" x="395" y="155" font-weight="600">Rejestry specjalizowane</text><text class="s-slaby" x="395" y="172" font-size="11">szerokie akumulatory, rejestry adresowe</text>
+
+          <rect class="s-magistrala" x="20" y="212" width="720" height="22" rx="6"/>
+          <text class="s-slaby" x="380" y="228" font-size="11">wewnętrzne magistrale operandów i wyników</text>
+
+          <rect class="s-pole" x="20" y="262" width="120" height="56" rx="8"/>
+          <text class="s-tekst" x="80" y="287" font-weight="600">ALU</text><text class="s-slaby" x="80" y="304" font-size="11">rdzeń bazowy</text>
+          <rect class="s-pole" x="155" y="262" width="150" height="56" rx="8"/>
+          <text class="s-tekst" x="230" y="287" font-weight="600">Ładowanie / zapis</text><text class="s-slaby" x="230" y="304" font-size="11">rdzeń bazowy</text>
+          <rect class="s-akcent" x="322" y="262" width="115" height="56" rx="8"/>
+          <text class="s-tekst" x="379" y="287" font-weight="600">Generator</text><text class="s-slaby" x="379" y="304" font-size="11">adresów (AGU)</text>
+          <rect class="s-akcent" x="452" y="262" width="125" height="56" rx="8"/>
+          <text class="s-tekst" x="514" y="287" font-weight="600">Jednostka MAC</text><text class="s-slaby" x="514" y="304" font-size="11">rozkaz specjalizowany</text>
+          <rect class="s-akcent" x="592" y="262" width="148" height="56" rx="8"/>
+          <text class="s-tekst" x="666" y="287" font-weight="600">Bity / kryptografia</text><text class="s-slaby" x="666" y="304" font-size="11">rozkazy własne</text>
+
+          <rect class="s-pole" x="60" y="360" width="190" height="52" rx="8"/>
+          <text class="s-tekst" x="155" y="383" font-weight="600">Pamięć danych X</text><text class="s-slaby" x="155" y="399" font-size="11">osobny port</text>
+          <rect class="s-pole" x="285" y="360" width="190" height="52" rx="8"/>
+          <text class="s-tekst" x="380" y="383" font-weight="600">Pamięć danych Y</text><text class="s-slaby" x="380" y="399" font-size="11">osobny port</text>
+          <rect class="s-pole" x="510" y="360" width="230" height="52" rx="8"/>
+          <text class="s-tekst" x="625" y="383" font-weight="600">Interfejs do układu zewnętrznego</text><text class="s-slaby" x="625" y="399" font-size="11">magistrala, przerwania</text>
+        </g>
+        <path class="s-strzalka" d="M170 48 H 228" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M490 48 H 548" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M360 76 V 100 H 130 V 128" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M360 100 H 395 V 128" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M130 186 V 210" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M395 186 V 210" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M80 234 V 260" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M230 234 V 260" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M379 234 V 260" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M514 234 V 260" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M666 234 V 260" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M205 318 V 340 H 155 V 358" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M255 318 V 340 H 380 V 358" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka akcent" d="M322 290 H 307" marker-end="url(#p26-grot2)"/>
+        <path class="s-strzalka" d="M477 386 H 508" marker-start="url(#p26-grot2)" marker-end="url(#p26-grot2)"/>
+        <rect class="s-pole" x="20" y="421" width="14" height="10" rx="2"/><text class="s-slaby" x="40" y="430" font-size="11">rdzeń bazowy</text>
+        <rect class="s-akcent" x="140" y="421" width="14" height="10" rx="2"/><text class="s-slaby" x="160" y="430" font-size="11">rozszerzenia specjalizowane</text>
+      </svg></div>
+      <figcaption>Schemat poglądowy własny: rdzeń bazowy (białe bloki) i jednostki rozszerzeń (niebieskie). To przykład ogólny, nie opis konkretnego produktu.
+        W rdzeniach konfigurowalnych projektant dobiera cechy i dodaje nowe rozkazy <a class="cyt" href="#zr-gonzalez"></a>.</figcaption>
+    </figure>
+
+    <h3>Ilustracja: pętla filtru FIR</h3>
+    <p>Filtr FIR to suma iloczynów:</p>
+    <div class="wzor">$$ y[n] = \sum_{k=0}^{N-1} h[k]\,x[n-k] $$</div>
+    <p>Rysunek 3 liczy cykle jednej próbki wyjściowej w <strong>uproszczonym modelu dydaktycznym</strong>: każdy rozkaz trwa jeden cykl, nie ma opóźnień pamięci ani wstrzymań potoku,
+      a rozszerzenia dodajemy kolejno. To obliczenie własne, nie pomiar na prawdziwym procesorze. Najpierw rozkaz MAC scala mnożenie z dodawaniem.
+      Potem adresowanie z postinkrementacją zwalnia z osobnej zmiany wskaźnika, pętla sprzętowa usuwa skok, a na końcu słowo VLIW wykonuje dwa ładowania i MAC w jednym cyklu.</p>
+
+    <figure class="rysunek">
+      <div class="fir-panel" id="fir-panel">
+        <label for="fir-n">Liczba współczynników filtru \(N\):
+          <input type="range" id="fir-n" min="4" max="128" step="1" value="16"> <output id="fir-n-wyj" for="fir-n">16</output></label>
+        <div id="fir-wiersze" aria-live="polite"></div>
+      </div>
+      <figcaption>Liczba cykli na jedną próbkę wyjściową filtru FIR w modelu dydaktycznym (zasady w tabeli 1). Zielony pasek to wariant ze wszystkimi rozszerzeniami.
+        Przesuń suwak, aby zmienić \(N\). Wartości wynikają z modelu, nie z pomiarów.</figcaption>
+    </figure>
+
+    <figure class="tabela">
+      <figcaption>Założenia modelu dydaktycznego FIR: operacje w jednej iteracji pętli i narzut stały (obliczenie własne)</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Wariant</th><th>Operacje na jeden współczynnik</th><th>Cykle na współczynnik</th><th>Narzut stały</th><th>Razem dla \(N=16\)</th></tr></thead>
+        <tbody>
+          <tr><td>0. Rdzeń bazowy</td><td>LD x, LD h, MUL, ADD, INC, BLT</td><td>6</td><td>3 (zerowanie akumulatora i indeksu, zapis wyniku)</td><td>99</td></tr>
+          <tr><td>1. + MAC</td><td>LD x, LD h, MAC, INC, BLT</td><td>5</td><td>3</td><td>83</td></tr>
+          <tr><td>2. + postinkrementacja</td><td>LD x+, LD h+, MAC, BLT</td><td>4</td><td>4 (dwa wskaźniki zamiast indeksu)</td><td>68</td></tr>
+          <tr><td>3. + pętla sprzętowa</td><td>LD x+, LD h+, MAC</td><td>3</td><td>5 (ładowanie licznika pętli)</td><td>53</td></tr>
+          <tr><td>4. + słowo VLIW</td><td>jedno słowo: LD x+ ‖ LD h+ ‖ MAC</td><td>1</td><td>7 (prolog potoku programowego: 2 cykle)</td><td>23</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+    <p>Dla \(N=16\) wychodzi 99 cykli kontra 23, czyli 4,3-krotne przyspieszenie, a przy dużym \(N\) granica to 6×, bo z sześciu operacji zostaje jedna.
+      To przyspieszenie liczby cykli. Dodatkowe porty pamięci, szersze słowo rozkazu i większy układ mogą obniżyć częstotliwość zegara lub zwiększyć moc,
+      więc zysk w czasie i energii trzeba osobno ocenić.</p>
+
+    <h3>Dwie drogi powstania</h3>
+    <p>Pierwsza to <strong>konfigurowalny i rozszerzalny rdzeń</strong>. Na przykładzie Xtensa projektant optymalizuje procesor pod swoją aplikację, wybierając cechy rdzenia i dodając nowe rozkazy,
+      a środowisko zapewnia spójne dostosowanie sprzętu i oprogramowania <a class="cyt" href="#zr-gonzalez"></a>. Druga to <strong>projekt od zera</strong> na podstawie opisu w języku opisu architektury, np. LISA:
+      z jednego modelu powstaje eksploracja architektury i jej implementacja <a class="cyt" href="#zr-hoffmann"></a>. Do tej drugiej grupy zaliczają się też rozszerzenia dokładane do otwartych rdzeni (wiedza ogólna).</p>
+
+    <h3>Zalety i wady</h3>
+    <p>Zalety: sprawność bliska układom dedykowanym, a przy tym mniejsze ryzyko i krótszy czas wdrożenia niż w ASIC, bo ta sama platforma obsługuje kilka powiązanych aplikacji
+      i wolumen pozwala rozłożyć koszty <a class="cyt" href="#zr-keutzer"></a>. Funkcje można poprawiać oprogramowaniem. Wady: wysoki koszt projektu i potrzeba własnych narzędzi (kompilator, symulator, debugger),
+      ryzyko zbytniego dopasowania do jednego wariantu algorytmu oraz niestandardowa lista rozkazów, więc kod nie jest przenośny (wiedza ogólna).
+      Przeglądy podkreślają też konieczność ścisłego powiązania podzadań syntezy ASIP <a class="cyt" href="#zr-jain"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Gdzie się stosuje?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Zastosowania"><span class="litera">b.</span> Gdzie się stosuje?</h2>
+
+    <p>ASIP opłaca się tam, gdzie jądro obliczeń jest znane i wykonuje się ogromną liczbę razy, a ograniczenia mocy, powierzchni i kosztu wykluczają procesor ogólny.
+      Jednocześnie potrzebna jest zmienność: nowe wersje standardów, poprawki algorytmów, kilka wariantów produktu. Tabela 2 zestawia domeny z typowymi jądrami obliczeń i rozkazami, które się tam dodaje.</p>
+
+    <figure class="tabela">
+      <figcaption>Zastosowania ASIP: jądra obliczeń i typowe rozszerzenia (zestawienie własne na podstawie wiedzy ogólnej, bez pomiarów)</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Dziedzina</th><th>Jądro obliczeń</th><th>Typowe rozszerzenia</th></tr></thead>
+        <tbody>
+          <tr><td>Telekomunikacja, pasmo podstawowe</td><td>filtry, FFT, korelacje, dekodowanie Viterbiego i turbo</td><td>MAC, adresowanie z odwróceniem bitów, rozkazy ACS</td></tr>
+          <tr><td>Audio i wideo (kodeki)</td><td>transformaty DCT, estymacja ruchu, filtry</td><td>SIMD, sumy różnic bezwzględnych, saturacja</td></tr>
+          <tr><td>Kryptografia</td><td>szyfry blokowe i strumieniowe, funkcje skrótu</td><td>rotacje, permutacje bitów, rozkazy rundy szyfru</td></tr>
+          <tr><td>Procesory sieciowe</td><td>analiza nagłówków, klasyfikacja, sumy kontrolne</td><td>operacje na polach bitowych, wyszukiwanie, CRC</td></tr>
+          <tr><td>Sieci neuronowe na brzegu</td><td>konwolucje, mnożenie macierzy</td><td>wektorowe MAC na krótkich liczbach, lokalne pamięci</td></tr>
+          <tr><td>IoT i urządzenia ubieralne</td><td>filtracja czujników, krótkie algorytmy ciągłe</td><td>małe rdzenie o niskim poborze mocy, rozkazy dla jednego algorytmu</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+
+    <p><strong>Telekomunikacja.</strong> To klasyczny obszar: pasmo podstawowe modemów łączy filtry, transformaty i dekodowanie korekcyjne, a standardy zmieniają się szybciej niż cykl produkcji układu.
+      W książce pod redakcją Ienne i Leupersa jest rozdział o ASIP dla wyszukiwania komórki w UMTS-FDD <a class="cyt" href="#zr-ienne" data-str="rozdz. Puusaari i in."></a>,
+      czyli o zadaniu synchronizacji telefonu z siecią. Opieram się tu wyłącznie na tytule rozdziału.</p>
+    <p><strong>Multimedia i kryptografia.</strong> Kodeki mają powtarzalne pętle na blokach pikseli lub próbek, a szyfry operują na bitach i rotacjach,
+      których ogólny procesor nie wykonuje w jednym rozkazie. Oba przypadki dobrze wchodzą w model „kilka prostych operacji w jednym rozkazie” (wiedza ogólna).</p>
+    <p><strong>Procesory sieciowe.</strong> Przy obsłudze pakietów liczy się przepustowość na wat. Typowe operacje, czyli wyciągnięcie pola nagłówka, klasyfikacja i suma kontrolna,
+      są krótkie i bitowe, a protokoły się zmieniają, więc sztywne ASIC bywa za mało elastyczne (wiedza ogólna).</p>
+    <p><strong>Uczenie maszynowe na brzegu.</strong> Ali i Göhringer w przeglądzie ASIP dla głębokich sieci neuronowych wskazują, że akceleratory sprzętowe mają dużą wydajność i mały pobór,
+      lecz brakuje im elastyczności, procesory ogólne są elastyczne, ale słabsze pod względem wydajności, powierzchni i mocy, a głównym celem projektu ASIP jest maksymalizacja stosunku wydajności do mocy
+      dla konkretnej aplikacji <a class="cyt" href="#zr-ali"></a>.</p>
+    <p><strong>IoT i motoryzacja.</strong> Urządzenia bateryjne potrzebują niskiego poboru mocy, a ich nieliczne funkcje zmieniają się w czasie życia produktu (wiedza ogólna).</p>
+    <div class="ramka uwaga">
+      <p>Granice stosowania: przy ogromnym wolumenie i funkcji, która się nie zmieni, wygra ASIC. Przy małym wolumenie i ciągłych zmianach algorytmu wystarczy procesor ogólny albo FPGA.
+        ASIP jest wyborem pośrednim i opłaca się, gdy koszt projektu rdzenia i narzędzi da się rozłożyć na wiele egzemplarzy lub produktów (wiedza ogólna).</p>
+    </div>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Etapy projektowania ASIP.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Etapy projektowania"><span class="litera">c.</span> Etapy projektowania ASIP.</h2>
+
+    <p>Jain, Balakrishnan i Kumar w przeglądzie metodologii wyróżniają pięć kluczowych kroków: analizę aplikacji, eksplorację przestrzeni architektur, generację listy rozkazów, syntezę kodu i syntezę sprzętu.
+      Zwracają też uwagę, że podzadania trzeba ściśle ze sobą wiązać, a przestrzeń badanych architektur rozszerzać <a class="cyt" href="#zr-jain"></a>.
+      Rysunek 4 pokazuje przepływ z pętlą iteracji. Krok 5, ocenę, dodaję od siebie: to on zamyka pętlę.</p>
+
+    <figure class="rysunek">
+      <div class="mermaid">
+flowchart TD
+  A["1. Analiza aplikacji<br>profilowanie, gorące fragmenty"] --> B["2. Eksploracja architektury<br>jednostki, rejestry, potok, pamięci"]
+  B --> C["3. Generacja i wybór rozkazów<br>kandydaci, selekcja"]
+  C --> D["4. Generacja narzędzi<br>kompilator, asembler, symulator"]
+  D --> E{"5. Ocena<br>cykle, moc, powierzchnia:<br>czy spełnia wymagania?"}
+  E -- "nie: zmień architekturę" --> B
+  E -- "nie: zmień rozkazy" --> C
+  E -- "tak" --> F["6. Synteza sprzętu<br>RTL, synteza logiczna, FPGA lub ASIC"]
+  F --> G["Weryfikacja i oprogramowanie końcowe"]
+      </div>
+      <figcaption>Przepływ projektowania ASIP z pętlą iteracji (opracowanie własne na podstawie pięciu kroków z <a class="cyt" href="#zr-jain"></a>;
+        krok 5 dodany jako ocena zamykająca pętlę).</figcaption>
+    </figure>
+
+    <h3>1. Analiza aplikacji</h3>
+    <p>Punktem wyjścia jest kod referencyjny aplikacji, zwykle w C, i reprezentatywne dane. Profilowanie pokazuje, które fragmenty zajmują większość czasu i jakie wzorce operacji się w nich powtarzają.
+      Ma to sens ilościowy. Jeśli ułamek \(p\) czasu da się przyspieszyć \(s\) razy, całość przyspieszy według prawa Amdahla (wiedza ogólna):</p>
+    <div class="wzor">$$ S = \frac{1}{(1-p) + p/s} $$</div>
+    <p>Dla \(p = 0{,}8\) i \(s = 5\) wychodzi \(S = 1/(0{,}2 + 0{,}16) \approx 2{,}8\) (obliczenie własne). Reszta programu, której nie przyspieszono, ogranicza zysk.</p>
+
+    <h3>2. Eksploracja przestrzeni projektowej</h3>
+    <p>Dobiera się liczbę jednostek wykonawczych, rejestrów, szerokość danych, głębokość potoku i organizację pamięci. Przestrzeń jest duża, więc szuka się kompromisu między wydajnością, mocą i powierzchnią.
+      W podejściu z językiem opisu architektury kolejne warianty opisuje się modelem, z którego da się szybko wygenerować narzędzia <a class="cyt" href="#zr-hoffmann"></a>.</p>
+
+    <h3>3. Generacja i wybór rozkazów</h3>
+    <p>W literaturze o rozszerzaniu listy rozkazów rozróżnia się generację rozkazów, czyli znalezienie kandydatów w gorących fragmentach, oraz ich wybór <a class="cyt" href="#zr-galuzzi"></a>.
+      Wybór odbywa się przy ograniczeniach, np. powierzchni. Można to robić ręcznie, na podstawie wiedzy o algorytmie, albo automatycznie.</p>
+
+    <h3>4. Generacja narzędzi</h3>
+    <p>Bez narzędzi nie da się ani programować, ani ocenić architektury. Potrzebny jest retargetowalny kompilator, asembler, linker, debugger i symulator zgodny co do cyklu.
+      W metodykach opartych na opisie architektury powstają z modelu <a class="cyt" href="#zr-hoffmann"></a>. To istotna część kosztu całego projektu.</p>
+
+    <h3>5. Ocena i iteracja</h3>
+    <p>Skompilowaną aplikację uruchamia się w symulatorze i mierzy cykle, a moc i powierzchnię szacuje. Gdy wymagania nie są spełnione, wraca się do kroku 2 lub 3.
+      Dlatego projekt prowadzi się współbieżnie dla sprzętu i oprogramowania (HW/SW co-design): zmiana architektury zmienia kod, a zmiana kodu zmienia ocenę architektury.</p>
+
+    <h3>6. Synteza sprzętu i weryfikacja</h3>
+    <p>Gdy architektura jest stabilna, generuje się opis RTL, przeprowadza syntezę logiczną i implementację w FPGA lub ASIC. Weryfikuje się zgodność sprzętu z symulatorem, a następnie kończy oprogramowanie.
+      Gotowy ASIP można dalej aktualizować programowo.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-keutzer" data-rodzaj="artykuł">K. Keutzer, S. Malik, and A. R. Newton, „From ASIC to ASIP: The next design discontinuity,” in <i>Proc. IEEE Int. Conf. Computer Design: VLSI in Computers and Processors (ICCD)</i>, 2002, pp. 84–90,
+        doi: <a href="https://doi.org/10.1109/ICCD.2002.1106752">10.1109/ICCD.2002.1106752</a>. (Dane bibliograficzne i abstrakt sprawdzone w Crossref i OpenAlex.)</li>
+      <li id="zr-ali" data-rodzaj="artykuł">M. Ali and D. Göhringer, „Application-specific instruction-set processors (ASIPs) for deep neural networks: A survey,” <i>IEEE Access</i>, vol. 14, pp. 34545–34563, 2026,
+        doi: <a href="https://doi.org/10.1109/ACCESS.2026.3668964">10.1109/ACCESS.2026.3668964</a>. (Dane z Crossref, treść: abstrakt z OpenAlex.)</li>
+      <li id="zr-galuzzi" data-rodzaj="artykuł">C. Galuzzi and K. Bertels, „The instruction-set extension problem: A survey,” <i>ACM Trans. Reconfigurable Technol. Syst.</i>, vol. 4, no. 2, May 2011,
+        doi: <a href="https://doi.org/10.1145/1968502.1968509">10.1145/1968502.1968509</a>. (Dane z Crossref, treść: abstrakt z OpenAlex.)</li>
+      <li id="zr-fisher" data-rodzaj="podręcznik">J. A. Fisher, P. Faraboschi, and C. Young, <i>Embedded Computing: A VLIW Approach to Architecture, Compilers and Tools</i>. Morgan Kaufmann, 2005,
+        ISBN 978-1-55860-766-8. (Dane z Crossref i Open Library. Treść książki nie była czytana; wskazana jako lektura o VLIW w systemach wbudowanych.)</li>
+      <li id="zr-hoffmann" data-rodzaj="podręcznik">A. Hoffmann, H. Meyr, and R. Leupers, <i>Architecture Exploration for Embedded Processors with LISA</i>. Kluwer Academic Publishers, 2002,
+        doi: <a href="https://doi.org/10.1007/978-1-4757-4538-2">10.1007/978-1-4757-4538-2</a>. (Dane z Crossref; tekst wstępu z opisu wydawcy Springer oraz tytuły rozdziałów „Architecture Exploration” i „Architecture Implementation”.)</li>
+      <li id="zr-gonzalez" data-rodzaj="artykuł">R. E. Gonzalez, „Xtensa: A configurable and extensible processor,” <i>IEEE Micro</i>, vol. 20, no. 2, pp. 60–70, 2000,
+        doi: <a href="https://doi.org/10.1109/40.848473">10.1109/40.848473</a>. (Dane z Crossref, treść: abstrakt z OpenAlex.)</li>
+      <li id="zr-jain" data-rodzaj="artykuł">M. K. Jain, M. Balakrishnan, and A. Kumar, „ASIP design methodologies: Survey and issues,” in <i>Proc. 14th Int. Conf. VLSI Design</i>, 2001, pp. 76–81,
+        doi: <a href="https://doi.org/10.1109/ICVD.2001.902643">10.1109/ICVD.2001.902643</a>. (Dane z Crossref, treść: abstrakt z OpenAlex.)</li>
+      <li id="zr-ienne" data-rodzaj="podręcznik">P. Ienne and R. Leupers, Eds., <i>Customizable Embedded Processors: Design Technologies and Applications</i>. Morgan Kaufmann (Elsevier), 2007, ISBN 978-0-12-369526-0;
+        rozdział: K. Puusaari, T. Yli-Pietilä, and K. Rounioja, „Application specific instruction set processor for UMTS-FDD cell search,” pp. 339–360,
+        doi: <a href="https://doi.org/10.1016/B978-012369526-0/50015-2">10.1016/B978-012369526-0/50015-2</a>. (Dane z Crossref i Open Library; treść rozdziału nie była czytana.)</li>
     </ol>
   </section>
 </article>
@@ -62,7 +359,44 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+  /* Model dydaktyczny FIR: cykle = narzut stały + cykle na współczynnik × N.
+     Założenia: każdy rozkaz = 1 cykl, bez opóźnień pamięci i wstrzymań potoku (obliczenie własne). */
+  (function () {
+    var WARIANTY = [
+      { nazwa: "0. Rdzeń bazowy", operacje: "LD x, LD h, MUL, ADD, INC, BLT", tap: 6, stale: 3 },
+      { nazwa: "1. + MAC", operacje: "LD x, LD h, MAC, INC, BLT", tap: 5, stale: 3 },
+      { nazwa: "2. + postinkrementacja", operacje: "LD x+, LD h+, MAC, BLT", tap: 4, stale: 4 },
+      { nazwa: "3. + pętla sprzętowa", operacje: "LD x+, LD h+, MAC", tap: 3, stale: 5 },
+      { nazwa: "4. + słowo VLIW", operacje: "LD x+ ‖ LD h+ ‖ MAC w jednym słowie", tap: 1, stale: 7 }
+    ];
+    window.firCykle = function (w, n) { return WARIANTY[w].stale + WARIANTY[w].tap * n; };
+    var suwak = document.getElementById("fir-n");
+    var wyj = document.getElementById("fir-n-wyj");
+    var kont = document.getElementById("fir-wiersze");
+    if (!suwak || !kont) return;
+    var wiersze = WARIANTY.map(function (w) {
+      var el = document.createElement("div");
+      el.className = "fir-wiersz";
+      el.innerHTML = '<div class="fir-nazwa"></div><div class="fir-pasek-tlo"><div class="fir-pasek"></div></div><div class="fir-wynik"></div>';
+      el.firstChild.textContent = w.nazwa;
+      kont.appendChild(el);
+      return el;
+    });
+    function przelicz() {
+      var n = +suwak.value;
+      wyj.textContent = n;
+      var maks = window.firCykle(0, n);
+      var baza = maks;
+      WARIANTY.forEach(function (w, i) {
+        var c = window.firCykle(i, n);
+        wiersze[i].querySelector(".fir-pasek").style.width = (100 * c / maks) + "%";
+        var przysp = (baza / c).toFixed(2).replace(".", ",");
+        wiersze[i].querySelector(".fir-wynik").innerHTML = "<b>" + c + "</b> cykli (" + w.stale + " + " + w.tap + "·" + n + "), przyspieszenie " + przysp + "×. Operacje: " + w.operacje;
+      });
+    }
+    suwak.addEventListener("input", przelicz);
+    przelicz();
+  })();
 </script>
 </body>
 </html>
