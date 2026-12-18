@@ -229,7 +229,7 @@ window.PYTANIA = [
   },
   {
     n: 19,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "bezpieczeństwo",
     krotki: "Techniki kryptograficzne zapewniające poufność, integralność i autentyczność",
     tytul: "Techniki kryptograficzne do zapewniania poufności, integralności i autentyczności danych.",
@@ -242,7 +242,7 @@ window.PYTANIA = [
   },
   {
     n: 20,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "bezpieczeństwo",
     krotki: "Metody wymiany kluczy kryptograficznych – możliwości i ograniczenia",
     tytul: "Metody wymiany kluczy kryptograficznych – możliwości i ewentualne ograniczenia ich zastosowania.",
@@ -250,7 +250,7 @@ window.PYTANIA = [
   },
   {
     n: 21,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "druk 3D",
     krotki: "Metody produkcji przyrostowej i kinematyka drukarek FDM/FFF",
     tytul: "Najpopularniejsze metody produkcji przyrostowej (podaj 3) oraz rodzaje konstrukcji kinematyki dla drukarek osadzających topiony materiał.",
@@ -258,7 +258,7 @@ window.PYTANIA = [
   },
   {
     n: 22,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "sieci",
     krotki: "Przełączniki sieciowe – rodzaje, zasada działania, funkcjonalności",
     tytul: "Przełączniki sieciowe – rodzaje, zasada działania, najważniejsze funkcjonalności.",
@@ -271,7 +271,7 @@ window.PYTANIA = [
   },
   {
     n: 23,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "zarządzanie",
     krotki: "Zarządzanie projektami – podejście klasyczne a zwinne",
     tytul: "Zarządzanie projektami klasyczne a zwinne – podstawowe różnice.",
@@ -284,7 +284,7 @@ window.PYTANIA = [
   },
   {
     n: 24,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "elektronika",
     krotki: "Wzmacniacz operacyjny – właściwości, układy pracy, zastosowania",
     tytul: "Wzmacniacz operacyjny – właściwości, podstawowe układy pracy, zastosowania.",
@@ -292,7 +292,7 @@ window.PYTANIA = [
   },
   {
     n: 25,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "sygnały i multimedia",
     krotki: "Twierdzenie o próbkowaniu Shannona-Nyquista",
     tytul: "Twierdzenie o próbkowaniu Shannona-Nyquista.",
@@ -305,7 +305,7 @@ window.PYTANIA = [
   },
   {
     n: 26,
-    status: "w-przygotowaniu",
+    status: "opracowane",
     obszar: "systemy wbudowane",
     krotki: "Specyfika rozwiązań ASIP",
     tytul: "Specyfika rozwiązań ASIP.",
