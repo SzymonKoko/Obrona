@@ -7,6 +7,63 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Rysunki SVG i demonstracje tej strony (kolory z motywu). */
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-k { fill: var(--wykres-2); }
+  svg .b { fill: var(--powierzchnia); stroke: var(--tekst-2); stroke-width: 1.5; }
+  svg .b.dane { fill: var(--akcent-tlo); stroke: var(--akcent); }
+  svg .b.klucz { fill: color-mix(in srgb, var(--wykres-2) 18%, var(--powierzchnia)); stroke: var(--wykres-2); }
+  svg .b.ok { fill: var(--def-tlo); stroke: var(--def-linia); }
+  svg .b.zle { fill: var(--uwaga-tlo); stroke: var(--uwaga-linia); }
+  svg .b.strefa { fill: color-mix(in srgb, var(--akcent) 7%, transparent); stroke: var(--akcent); stroke-dasharray: 5 4; stroke-width: 1.2; }
+  svg .t { fill: var(--tekst); font-family: var(--font-ui); font-size: 13.5px; }
+  svg .t.m { fill: var(--tekst-3); font-size: 12px; }
+  svg .t.w { font-weight: 700; }
+  svg .t.n { fill: var(--akcent); font-weight: 600; font-size: 12.5px; }
+  svg .a { fill: none; stroke: var(--tekst-2); stroke-width: 2; }
+  svg .a.k { stroke: var(--wykres-2); }
+  svg .a.kr { stroke-dasharray: 5 4; }
+  svg .os { stroke: var(--linia); stroke-width: 2; stroke-dasharray: 3 5; }
+  svg .podswietlony .b { stroke-width: 2.5; }
+
+  /* macierz technika × własność */
+  .macierz td, .macierz th { text-align: center; vertical-align: middle; }
+  .macierz td:first-child, .macierz th:first-child { text-align: left; }
+  .macierz td.tak { color: var(--ok); font-weight: 700; }
+  .macierz td.nie { color: var(--tekst-3); }
+  .macierz td.cz { color: var(--ostrzezenie); font-weight: 700; }
+  .macierz td small { display: block; font-weight: 400; color: var(--tekst-3); }
+  .macierz tr.synteza td { background: var(--akcent-tlo); }
+
+  /* demonstracje */
+  figure.rysunek.demo19 { text-align: left; font-family: var(--font-ui); }
+  .demo19 label { display: block; font-size: .85rem; color: var(--tekst-2); margin: .5rem 0 .2rem; }
+  .demo19 input[type="text"] {
+    width: 100%; box-sizing: border-box; font: inherit; font-family: var(--font-kod); font-size: .9rem;
+    padding: .4rem .6rem; color: var(--tekst); background: var(--powierzchnia);
+    border: 1px solid var(--linia); border-radius: 6px;
+  }
+  .demo19 .przyciski { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0; }
+  .demo19 .skrot { font-family: var(--font-kod); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; margin: .1rem 0; }
+  .demo19 .skrot mark { background: color-mix(in srgb, var(--wykres-2) 40%, transparent); color: inherit; border-radius: 2px; }
+  .demo19 .siatki { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; justify-content: center; margin: .8rem 0; }
+  .demo19 .siatka-opis { font-size: .8rem; color: var(--tekst-2); text-align: center; margin-bottom: .25rem; }
+  .demo19 .bity { display: grid; grid-template-columns: repeat(16, 1fr); gap: 1px; width: 10.5rem; max-width: 100%; background: var(--linia); border: 1px solid var(--linia); }
+  .demo19 .bity span { aspect-ratio: 1; background: var(--tlo-2); }
+  .demo19 .bity span.j { background: var(--akcent); }
+  .demo19 .bity.roznice span.j { background: var(--wykres-2); }
+  .demo19 .wynik { font-size: .95rem; margin: .4rem 0; }
+  .demo19 .wynik strong { font-variant-numeric: tabular-nums; }
+  .demo19 .autotest { font-size: .8rem; color: var(--tekst-3); margin-top: .6rem; }
+  .demo19 .autotest.zle { color: var(--blad); }
+  .obrazy { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: .8rem 0; }
+  .obrazy figure { margin: 0; text-align: center; }
+  .obrazy canvas { width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--linia); background: #fff; }
+  .obrazy .opis { font-size: .8rem; color: var(--tekst-2); margin-top: .2rem; }
+  .demo19 .klucze { font-family: var(--font-kod); font-size: .78rem; color: var(--tekst-2); word-break: break-all; }
+  .demo19 .stat { font-size: .88rem; margin: .5rem 0 0; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="19">
 <main class="uklad">
@@ -26,34 +83,411 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Cztery cele: poufność (tylko uprawnieni czytają), integralność (zmianę da się wykryć), autentyczność (wiadomo, kto jest nadawcą) i niezaprzeczalność (nadawca nie wyprze się swojego działania). W CIA „A” to dostępność, tu „A” to autentyczność.</li>
+      <li>Poufność: szyfr symetryczny AES w trybie CBC lub CTR albo ChaCha20, nigdy ECB. Klucz sesji przesyła się szyfrowaniem asymetrycznym (RSA-OAEP, ECIES) lub uzgadnia przez Diffiego–Hellmana: to schemat hybrydowy.</li>
+      <li>Samo szyfrowanie nie chroni integralności: przeciwnik może zmienić szyfrogram (przykład z XOR w szyfrze strumieniowym).</li>
+      <li>Integralność: funkcja skrótu (SHA-256, SHA-3) wykrywa zmianę, ale aktywny przeciwnik policzy nowy skrót. Dlatego potrzebny jest klucz: HMAC lub AEAD (AES-GCM, ChaCha20-Poly1305). Przy osobnym szyfrze i MAC: Encrypt-then-MAC.</li>
+      <li>Autentyczność: MAC (klucz wspólny, brak niezaprzeczalności) albo podpis cyfrowy (RSA-PSS, ECDSA, EdDSA: klucz prywatny podpisuje, publiczny weryfikuje, jest niezaprzeczalność).</li>
+      <li>Certyfikat X.509 podpisany przez urząd certyfikacji wiąże klucz publiczny z tożsamością. Bez tego podpis dowodzi tylko posiadania klucza.</li>
+      <li>TLS 1.3 łączy wszystko: (EC)DHE daje klucze, certyfikat i CertificateVerify uwierzytelniają serwer, Finished (MAC) chroni cały handshake, a dane idą w AEAD.</li>
     </ol>
   </section>
 
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Wytłumacz pojęcia poufności, autentyczności i integralności.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Poufność, integralność, autentyczność"><span class="litera">a.</span> Wytłumacz pojęcia poufności, autentyczności i integralności.</h2>
+
+    <h3>Cztery cele kryptografii</h3>
+    <p>Dane trzeba chronić przed dwoma rodzajami przeciwnika. Przeciwnik pasywny tylko odczytuje informacje z kanału, aktywny może je też wysyłać, zmieniać i usuwać
+      <a class="cyt" href="#zr-hac" data-str="s. 15"></a>. Z tego wynikają cele, które podręcznik Menezesa, van Oorschota i Vanstone’a uznaje za podstawę wszystkich pozostałych
+      <a class="cyt" href="#zr-hac" data-str="s. 4"></a>:</p>
+    <ul>
+      <li><strong>Poufność</strong>: treść jest dostępna tylko dla uprawnionych. Chroni przed przeciwnikiem pasywnym.</li>
+      <li><strong>Integralność</strong>: da się wykryć nieuprawnioną zmianę danych, czyli wstawienie, usunięcie albo podmianę. Integralność niczego nie blokuje, tylko pozwala zauważyć zmianę.</li>
+      <li><strong>Autentyczność</strong>: potwierdzenie pochodzenia. Rozróżnia się uwierzytelnienie podmiotu (kto jest po drugiej stronie) i uwierzytelnienie pochodzenia danych (kto wysłał tę wiadomość).
+        Zmieniona wiadomość ma już innego autora, więc uwierzytelnienie pochodzenia obejmuje integralność i odwrotnie <a class="cyt" href="#zr-hac" data-str="s. 359"></a>.</li>
+      <li><strong>Niezaprzeczalność</strong>: nadawca nie może wyprzeć się wcześniejszego działania, a dowód można przedstawić osobie trzeciej <a class="cyt" href="#zr-hac" data-str="s. 4"></a>.</li>
+    </ul>
+
+    <div class="ramka uwaga" data-tytul="„A” w CIA to nie „A” w tym pytaniu">
+      <p>W popularnej triadzie CIA litera A oznacza dostępność (<i>availability</i>): system działa wtedy, gdy jest potrzebny. To własność całego systemu, której samą kryptografią nie zapewnimy (wiedza ogólna).
+        W tym pytaniu A to autentyczność. Dlatego dodaję też niezaprzeczalność, której w CIA nie ma.</p>
+    </div>
+
+    <figure class="tabela">
+      <figcaption>Zagrożenie, naruszana własność i podstawowy mechanizm obrony (opracowanie własne na podstawie omówionych niżej źródeł).</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Zagrożenie</th><th>Co zostaje naruszone</th><th>Czym się bronimy</th></tr></thead>
+        <tbody>
+          <tr><td>Podsłuch (przeciwnik pasywny)</td><td>poufność</td><td>szyfrowanie</td></tr>
+          <tr><td>Zmiana, wstawienie lub usunięcie danych</td><td>integralność</td><td>skrót chroniony kluczem (MAC), AEAD, podpis</td></tr>
+          <tr><td>Podszycie się pod nadawcę lub serwer</td><td>autentyczność</td><td>MAC, podpis cyfrowy, certyfikat</td></tr>
+          <tr><td>Wyparcie się wysłanej wiadomości</td><td>niezaprzeczalność</td><td>podpis cyfrowy</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+
+    <p>Przyjmuję zasadę Kerckhoffsa z 1883 roku: ujawnienie szczegółów systemu nie powinno szkodzić jego użytkownikom, więc bezpieczeństwo opiera się wyłącznie na tajności klucza
+      <a class="cyt" href="#zr-hac" data-str="s. 14"></a>. Dlatego używa się publicznych, długo analizowanych standardów, a nie własnych szyfrów.</p>
   </section>
 
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Jakich technik kryptograficznych użyjesz, aby zapewnić poufność danych?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Poufność"><span class="litera">b.</span> Jakich technik kryptograficznych użyjesz, aby zapewnić poufność danych?</h2>
+
+    <h3>Szyfrowanie symetryczne</h3>
+    <p>Same dane szyfruję szyfrem symetrycznym, bo tylko on jest dość szybki dla dużych ilości danych. Standardem jest AES: szyfr blokowy o bloku 128 bitów i kluczu 128, 192 lub 256 bitów
+      <a class="cyt" href="#zr-fips197" data-str="rozdz. 1"></a>. Szyfr przekształca tylko jeden blok, więc o bezpieczeństwie dłuższych danych decyduje tryb pracy
+      <a class="cyt" href="#zr-sp80038a"></a>:</p>
+    <ul>
+      <li><strong>ECB</strong> szyfruje każdy blok osobno, więc ten sam blok jawny zawsze daje ten sam szyfrogram. Norma mówi wprost, że gdy ta własność jest niepożądana, nie należy stosować ECB
+        <a class="cyt" href="#zr-sp80038a" data-str="s. 9–10"></a>. Ujawnia ona strukturę danych (demonstracja niżej).</li>
+      <li><strong>CBC</strong> łączy każdy blok jawny (XOR) z poprzednim szyfrogramem. Wektor początkowy IV nie musi być tajny, ale musi być nieprzewidywalny
+        <a class="cyt" href="#zr-sp80038a" data-str="s. 10"></a>.</li>
+      <li><strong>CTR</strong> zamienia szyfr blokowy w strumieniowy: szyfruje kolejne wartości licznika i dodaje je (XOR) do danych. Wszystkie liczniki muszą być różne
+        <a class="cyt" href="#zr-sp80038a" data-str="s. 15"></a>; powtórzenie ujawnia XOR dwóch tekstów jawnych (wiedza ogólna).</li>
+    </ul>
+    <p>Szyfrem strumieniowym jest ChaCha20, używany razem z Poly1305 <a class="cyt" href="#zr-rfc8439"></a>. TLS 1.3 zaleca go obok AES-GCM
+      <a class="cyt" href="#zr-rfc8446" data-str="§ 9.1"></a>; bywa szybszy na urządzeniach bez sprzętowego AES (wiedza ogólna).</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 170" width="720" role="img" aria-label="Szyfrowanie symetryczne: tekst jawny P szyfrowany kluczem K daje szyfrogram C, który przechodzi przez kanał, gdzie podsłuchujący widzi tylko C; odbiorca deszyfruje C tym samym kluczem K i odzyskuje P">
+        <defs>
+          <marker id="p19a-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p19a-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot-k"/></marker>
+        </defs>
+        <rect class="b klucz" x="290" y="6" width="140" height="34" rx="6"/><text class="t w" x="360" y="28" text-anchor="middle">tajny klucz K</text>
+        <path class="a k" d="M330 40 V56 H215 V70" marker-end="url(#p19a-k)"/>
+        <path class="a k" d="M390 40 V56 H525 V70" marker-end="url(#p19a-k)"/>
+        <rect class="b dane" x="6" y="80" width="100" height="44" rx="6"/><text class="t" x="56" y="107" text-anchor="middle">tekst jawny P</text>
+        <path class="a" d="M106 102 H150" marker-end="url(#p19a-g)"/>
+        <rect class="b" x="150" y="72" width="130" height="60" rx="6"/><text class="t w" x="215" y="98" text-anchor="middle">szyfrowanie</text><text class="t m" x="215" y="117" text-anchor="middle">AES (CBC, CTR)</text>
+        <path class="a" d="M280 102 H320" marker-end="url(#p19a-g)"/>
+        <rect class="b dane" x="320" y="80" width="100" height="44" rx="6"/><text class="t" x="370" y="107" text-anchor="middle">szyfrogram C</text>
+        <path class="a" d="M420 102 H460" marker-end="url(#p19a-g)"/>
+        <rect class="b" x="460" y="72" width="130" height="60" rx="6"/><text class="t w" x="525" y="98" text-anchor="middle">deszyfrowanie</text><text class="t m" x="525" y="117" text-anchor="middle">ten sam klucz K</text>
+        <path class="a" d="M590 102 H610" marker-end="url(#p19a-g)"/>
+        <rect class="b dane" x="610" y="80" width="104" height="44" rx="6"/><text class="t" x="662" y="107" text-anchor="middle">tekst jawny P</text>
+        <text class="t m" x="370" y="152" text-anchor="middle">kanał: podsłuchujący widzi tylko C</text>
+      </svg></div>
+      <figcaption>Szyfrowanie symetryczne: obie strony znają ten sam tajny klucz.</figcaption>
+    </figure>
+
+    <h3>Szyfrowanie asymetryczne i schemat hybrydowy</h3>
+    <p>Problemem szyfrów symetrycznych jest ustalenie wspólnego klucza. Pomagają klucze publiczne: nadawca szyfruje kluczem publicznym odbiorcy, a odczytać może tylko właściciel klucza prywatnego.
+      Operacje na kluczach publicznych są jednak wolniejsze, więc w praktyce klucz symetryczny ustanawia się techniką klucza publicznego, a dane szyfruje szybkim szyfrem symetrycznym
+      <a class="cyt" href="#zr-hac" data-str="s. 32"></a>. To <strong>szyfrowanie hybrydowe</strong>. Do przesłania klucza służy RSA-OAEP
+      <a class="cyt" href="#zr-rfc8017" data-str="§ 7.1"></a> albo ECIES; można też uzgodnić klucz protokołem Diffiego–Hellmana na krzywych eliptycznych (wiedza ogólna).
+      TLS 1.3 stosuje (EC)DHE <a class="cyt" href="#zr-rfc8446" data-str="§ 2"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 270" width="720" role="img" aria-label="Szyfrowanie hybrydowe: nadawca losuje klucz sesji K, szyfruje go kluczem publicznym odbiorcy (RSA-OAEP lub ECIES), a dane szyfruje szybkim szyfrem AES-GCM kluczem K; odbiorca odszyfrowuje K kluczem prywatnym i dopiero nim odszyfrowuje dane">
+        <defs>
+          <marker id="p19b-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p19b-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot-k"/></marker>
+        </defs>
+        <text class="t n" x="6" y="14">1. klucz sesji: szyfrowanie asymetryczne (wolne, mało danych)</text>
+        <rect class="b klucz" x="6" y="30" width="100" height="44" rx="6"/><text class="t" x="56" y="49" text-anchor="middle">losowy klucz</text><text class="t w" x="56" y="66" text-anchor="middle">sesji K</text>
+        <path class="a" d="M106 52 H146" marker-end="url(#p19b-g)"/>
+        <rect class="b" x="146" y="22" width="190" height="60" rx="6"/><text class="t w" x="241" y="46" text-anchor="middle">RSA-OAEP lub ECIES</text><text class="t m" x="241" y="66" text-anchor="middle">klucz publiczny odbiorcy</text>
+        <path class="a" d="M336 52 H376" marker-end="url(#p19b-g)"/>
+        <rect class="b dane" x="376" y="30" width="100" height="44" rx="6"/><text class="t" x="426" y="49" text-anchor="middle">zaszyfrowany</text><text class="t" x="426" y="66" text-anchor="middle">klucz K</text>
+        <path class="a" d="M476 52 H516" marker-end="url(#p19b-g)"/>
+        <rect class="b" x="516" y="22" width="198" height="60" rx="6"/><text class="t w" x="615" y="46" text-anchor="middle">odszyfrowanie</text><text class="t m" x="615" y="66" text-anchor="middle">klucz prywatny odbiorcy</text>
+        <path class="a k" d="M75 74 V140 H196 V178" marker-end="url(#p19b-k)"/>
+        <path class="a k kr" d="M615 82 V140 H516 V178" marker-end="url(#p19b-k)"/>
+        <text class="t m" x="535" y="132">odzyskany K</text>
+        <text class="t n" x="208" y="170">2. dane: szyfr symetryczny (szybki)</text>
+        <rect class="b dane" x="6" y="200" width="90" height="44" rx="6"/><text class="t" x="51" y="227" text-anchor="middle">wiadomość M</text>
+        <path class="a" d="M96 222 H126" marker-end="url(#p19b-g)"/>
+        <rect class="b" x="126" y="192" width="140" height="60" rx="6"/><text class="t w" x="196" y="216" text-anchor="middle">AES-GCM</text><text class="t m" x="196" y="236" text-anchor="middle">szyfruje kluczem K</text>
+        <path class="a" d="M266 222 H296" marker-end="url(#p19b-g)"/>
+        <rect class="b dane" x="296" y="200" width="120" height="44" rx="6"/><text class="t" x="356" y="219" text-anchor="middle">szyfrogram</text><text class="t" x="356" y="236" text-anchor="middle">i tag</text>
+        <path class="a" d="M416 222 H446" marker-end="url(#p19b-g)"/>
+        <rect class="b" x="446" y="192" width="140" height="60" rx="6"/><text class="t w" x="516" y="216" text-anchor="middle">AES-GCM</text><text class="t m" x="516" y="236" text-anchor="middle">odszyfrowuje kluczem K</text>
+        <path class="a" d="M586 222 H616" marker-end="url(#p19b-g)"/>
+        <rect class="b dane" x="616" y="200" width="98" height="44" rx="6"/><text class="t" x="665" y="227" text-anchor="middle">wiadomość M</text>
+      </svg></div>
+      <figcaption>Szyfrowanie hybrydowe (schemat użyty m.in. w TLS i PGP): klucz asymetrycznie, dane symetrycznie.</figcaption>
+    </figure>
+
+    <h3>Dlaczego nie ECB</h3>
+    <figure class="rysunek demo19" id="demo-ecb">
+      <div class="obrazy" aria-live="polite">
+        <figure><canvas id="e19-jawny" width="160" height="160" role="img" aria-label="Obraz jawny: granatowa kłódka na białym tle"></canvas><div class="opis">obraz jawny</div></figure>
+        <figure><canvas id="e19-ecb" width="160" height="160" role="img" aria-label="Ten sam obraz zaszyfrowany w trybie ECB: kształt kłódki nadal widać"></canvas><div class="opis">AES-128 w trybie ECB</div></figure>
+        <figure><canvas id="e19-cbc" width="160" height="160" role="img" aria-label="Ten sam obraz zaszyfrowany w trybie CBC: szum bez widocznego kształtu"></canvas><div class="opis">AES-128 w trybie CBC</div></figure>
+      </div>
+      <div class="przyciski"><button type="button" class="przycisk" id="e19-nowy">Wylosuj nowy klucz i IV</button></div>
+      <p class="klucze" id="e19-klucze"></p>
+      <p class="stat" id="e19-stat"></p>
+      <p class="autotest" id="e19-test"></p>
+      <figcaption>Ten sam obraz (syntetyczny, 160 × 160 pikseli, 4 bajty na piksel) zaszyfrowany AES-128 w dwóch trybach. W ECB jednakowe bloki 16 bajtów dają jednakowe szyfrogramy, więc kształt nadal widać. W CBC wynik przypomina szum.</figcaption>
+    </figure>
+
+    <p>Szyfrowanie nie daje jednak integralności. Podręcznik podaje przykład szyfru strumieniowego: aktywny przeciwnik dodaje (XOR) odpowiedni ciąg bitów do początku szyfrogramu i zmienia kwotę przelewu,
+      choć nie odczytał wiadomości. Założenie, że szyfrowanie zapewnia integralność, jest błędne <a class="cyt" href="#zr-hac" data-str="s. 34"></a>. Stąd potrzeba mechanizmów z podpunktu c.</p>
   </section>
 
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Jakich technik kryptograficznych użyjesz, aby zapewnić integralność danych?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Integralność"><span class="litera">c.</span> Jakich technik kryptograficznych użyjesz, aby zapewnić integralność danych?</h2>
+
+    <h3>Funkcje skrótu</h3>
+    <p>Funkcja skrótu zamienia dane dowolnej długości na skrót o stałej długości. SHA-256 daje 256 bitów <a class="cyt" href="#zr-fips180" data-str="rozdz. 1"></a>,
+      a SHA-3 (konstrukcja gąbki, rodzina KECCAK) jest drugim, niezależnie zbudowanym standardem <a class="cyt" href="#zr-fips202"></a>. Funkcja kryptograficzna powinna być odporna na:</p>
+    <ul>
+      <li>przeciwobraz: dla danego skrótu nie da się znaleźć żadnych danych o tym skrócie,</li>
+      <li>drugi przeciwobraz: dla danych \(x\) nie da się znaleźć innych danych \(x'\) o tym samym skrócie,</li>
+      <li>kolizje: nie da się znaleźć żadnej pary różnych danych o tym samym skrócie <a class="cyt" href="#zr-hac" data-str="s. 323–324"></a>.</li>
+    </ul>
+    <p>Dla skrótu \(n\)-bitowego idealny koszt ataku na przeciwobraz to \(2^{n}\), a na kolizję tylko \(2^{n/2}\) (paradoks urodzin)
+      <a class="cyt" href="#zr-hac" data-str="tab. 9.2, s. 335"></a>. Dla SHA-256 daje to \(2^{256}\) i \(2^{128}\) operacji (obliczenie własne z tego wzoru).
+      Dobry skrót ma też efekt lawinowy: zmiana jednego bitu zmienia około połowy bitów skrótu (wiedza ogólna). Można to sprawdzić poniżej.</p>
+
+    <figure class="rysunek demo19" id="demo-skrot">
+      <div class="skrot-wejscia">
+        <label for="s19-a">Wiadomość A</label>
+        <input type="text" id="s19-a" value="Teleinformatyka" autocomplete="off" spellcheck="false">
+        <label for="s19-b">Wiadomość B (domyślnie różni się od A jednym bitem: wielka litera T i mała t)</label>
+        <input type="text" id="s19-b" value="teleinformatyka" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="przyciski">
+        <button type="button" class="przycisk" id="s19-bit">Ustaw B = A z jednym zmienionym bitem</button>
+        <button type="button" class="przycisk" id="s19-srednia">Średnia z 500 losowych prób</button>
+      </div>
+      <p class="skrot" id="s19-hA"></p>
+      <p class="skrot" id="s19-hB"></p>
+      <p class="wynik" id="s19-wynik" aria-live="polite"></p>
+      <div class="siatki">
+        <div><div class="siatka-opis">SHA-256(A), 256 bitów</div><div class="bity" id="s19-gA"></div></div>
+        <div><div class="siatka-opis">SHA-256(B), 256 bitów</div><div class="bity" id="s19-gB"></div></div>
+        <div><div class="siatka-opis">bity różniące A i B</div><div class="bity roznice" id="s19-gR"></div></div>
+      </div>
+      <p class="wynik" id="s19-srednia-wynik" aria-live="polite"></p>
+      <p class="autotest" id="s19-test"></p>
+      <figcaption>Efekt lawinowy SHA-256. Skrót liczy własna implementacja w JavaScripcie (bez bibliotek), sprawdzona przy wczytaniu strony na wektorach testowych z dokumentu NIST
+        <a class="cyt" href="#zr-nist-sha"></a> oraz, gdy przeglądarka udostępnia Web Crypto API, porównana z <code>crypto.subtle</code>. Siatki: kolorowy kwadrat = bit 1, pusty = bit 0; trzecia siatka pokazuje bity, które się różnią.</figcaption>
+    </figure>
+
+    <p>Sam skrót nie chroni jednak przed aktywnym przeciwnikiem: funkcja jest publiczna, więc po zmianie wiadomości przeciwnik po prostu liczy nowy skrót. Techniki integralności opierają się
+      na tajnej informacji albo na kanale uwierzytelnionym, którym przesyła się skrót <a class="cyt" href="#zr-hac" data-str="s. 361"></a>.</p>
+
+    <h3>Kody MAC i HMAC</h3>
+    <p>Kod MAC to funkcja z tajnym kluczem. Bez klucza nie da się policzyć poprawnego tagu dla nowej wiadomości, nawet znając wiele par wiadomość–tag
+      <a class="cyt" href="#zr-hac" data-str="s. 325"></a>. Standardową konstrukcją jest HMAC, który owija funkcję skrótu \(H\) kluczem
+      <a class="cyt" href="#zr-fips198"></a>:</p>
+    <div class="wzor">$$ \mathrm{HMAC}(K,m)=H\bigl((K_0\oplus \mathrm{opad})\,\|\,H((K_0\oplus \mathrm{ipad})\,\|\,m)\bigr) $$</div>
+    <p>gdzie \(K_0\) to klucz uzupełniony do rozmiaru bloku funkcji \(H\), a ipad i opad to stałe bajty. Nadawca dołącza tag do wiadomości, odbiorca liczy tag od odebranych danych i porównuje.
+      Formalne definicje bezpieczeństwa MAC i funkcji skrótu zawiera książka Katza i Lindella <a class="cyt" href="#zr-kl"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 250" width="720" role="img" aria-label="HMAC: nadawca liczy tag T z wiadomości M i tajnego klucza K i wysyła M oraz T; odbiorca liczy tag od odebranej wiadomości tym samym kluczem i porównuje go z odebranym tagiem; zgodność oznacza akceptację, różnica odrzucenie">
+        <defs>
+          <marker id="p19c-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p19c-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot-k"/></marker>
+        </defs>
+        <text class="t n" x="6" y="14">nadawca</text>
+        <rect class="b dane" x="6" y="22" width="100" height="34" rx="6"/><text class="t" x="56" y="44" text-anchor="middle">wiadomość M</text>
+        <rect class="b klucz" x="6" y="64" width="100" height="34" rx="6"/><text class="t" x="56" y="86" text-anchor="middle">klucz K</text>
+        <path class="a" d="M106 39 H118 V54 H130" marker-end="url(#p19c-g)"/>
+        <path class="a k" d="M106 81 H118 V66 H130" marker-end="url(#p19c-k)"/>
+        <rect class="b" x="132" y="30" width="130" height="62" rx="6"/><text class="t w" x="197" y="58" text-anchor="middle">HMAC-SHA-256</text><text class="t m" x="197" y="77" text-anchor="middle">tag T</text>
+        <path class="a" d="M262 61 H302" marker-end="url(#p19c-g)"/>
+        <rect class="b dane" x="302" y="44" width="80" height="34" rx="6"/><text class="t" x="342" y="66" text-anchor="middle">tag T</text>
+        <path class="a kr" d="M382 61 H560 V114" marker-end="url(#p19c-g)"/>
+        <text class="t m" x="398" y="52">kanał: M i T (przeciwnik może je zmienić)</text>
+        <text class="t n" x="6" y="136">odbiorca</text>
+        <rect class="b dane" x="6" y="144" width="100" height="34" rx="6"/><text class="t" x="56" y="166" text-anchor="middle">odebrane M′</text>
+        <rect class="b klucz" x="6" y="186" width="100" height="34" rx="6"/><text class="t" x="56" y="208" text-anchor="middle">klucz K</text>
+        <path class="a" d="M106 161 H118 V176 H130" marker-end="url(#p19c-g)"/>
+        <path class="a k" d="M106 203 H118 V188 H130" marker-end="url(#p19c-k)"/>
+        <rect class="b" x="132" y="152" width="130" height="62" rx="6"/><text class="t w" x="197" y="180" text-anchor="middle">HMAC-SHA-256</text><text class="t m" x="197" y="199" text-anchor="middle">tag T″ z M′</text>
+        <path class="a" d="M262 183 H300" marker-end="url(#p19c-g)"/>
+        <rect class="b" x="300" y="160" width="130" height="46" rx="6"/><text class="t w" x="365" y="188" text-anchor="middle">T″ = T′ ?</text>
+        <rect class="b dane" x="500" y="116" width="120" height="34" rx="6"/><text class="t" x="560" y="138" text-anchor="middle">odebrany tag T′</text>
+        <path class="a" d="M500 133 H365 V158" marker-end="url(#p19c-g)"/>
+        <path class="a" d="M430 183 H470 V176 H500" marker-end="url(#p19c-g)"/>
+        <rect class="b ok" x="500" y="160" width="150" height="30" rx="6"/><text class="t" x="575" y="180" text-anchor="middle">zgodne: akceptuj</text>
+        <path class="a" d="M470 183 V210 H500" marker-end="url(#p19c-g)"/>
+        <rect class="b zle" x="500" y="196" width="150" height="30" rx="6"/><text class="t" x="575" y="216" text-anchor="middle">różne: odrzuć</text>
+      </svg></div>
+      <figcaption>HMAC: odbiorca sam liczy tag z odebranych danych i porównuje z odebranym.</figcaption>
+    </figure>
+
+    <h3>Szyfrowanie uwierzytelnione (AEAD)</h3>
+    <p>Najwygodniej uzyskać poufność i integralność jedną operacją. Tryby AEAD, takie jak AES-GCM <a class="cyt" href="#zr-sp80038d"></a> i ChaCha20-Poly1305,
+      zwracają szyfrogram z tagiem, a deszyfrowanie najpierw sprawdza tag i odrzuca zmodyfikowane dane. Ceną jest wymóg unikalności IV: jej naruszenie może prawie całkowicie zniszczyć
+      bezpieczeństwo GCM, a zalecana długość IV to 96 bitów <a class="cyt" href="#zr-sp80038d" data-str="rozdz. 5.2.1.1 i 8"></a>.</p>
+    <p>Gdy szyfr i MAC trzeba połączyć samodzielnie, kolejność ma znaczenie. Bellare i Namprempre przeanalizowali trzy kompozycje: Encrypt-and-MAC, MAC-then-Encrypt i Encrypt-then-MAC
+      <a class="cyt" href="#zr-bn"></a>. Przyjęty wniosek (wiedza ogólna, wynik pracy znam tylko z abstraktu) to Encrypt-then-MAC: najpierw szyfruję, potem liczę MAC z szyfrogramu,
+      a odbiorca sprawdza tag przed deszyfrowaniem.</p>
   </section>
 
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Jakich technik kryptograficznych użyjesz, aby zapewnić autentyczność danych?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Autentyczność"><span class="litera">d.</span> Jakich technik kryptograficznych użyjesz, aby zapewnić autentyczność danych?</h2>
+
+    <h3>MAC: autentyczność przy kluczu wspólnym</h3>
+    <p>Poprawny tag dowodzi, że wiadomość pochodzi od kogoś, kto zna klucz, i że nie została zmieniona <a class="cyt" href="#zr-hac" data-str="s. 361"></a>.
+      Ograniczenia są dwa. Po pierwsze, uwierzytelnienie pochodzenia nie gwarantuje świeżości wiadomości, więc trzeba dodać numer sekwencyjny lub losową wartość, żeby przeciwnik nie odtworzył starej.
+      Po drugie, obie strony znają klucz, więc nie da się wskazać, która z nich stworzyła wiadomość: MAC nie daje niezaprzeczalności <a class="cyt" href="#zr-hac" data-str="s. 361"></a>.</p>
+
+    <h3>Podpis cyfrowy</h3>
+    <p>Podpis cyfrowy rozwiązuje oba problemy. Nadawca podpisuje (zwykle skrót wiadomości) kluczem prywatnym, a każdy może zweryfikować podpis kluczem publicznym. Podpis wykrywa zmiany,
+      uwierzytelnia podpisującego i pozwala wykazać przed osobą trzecią, kto podpisał, co jest niezaprzeczalnością <a class="cyt" href="#zr-fips1865" data-str="rozdz. 1"></a>.
+      Standard zatwierdza trzy techniki: RSA (według RFC 8017, m.in. RSASSA-PSS), ECDSA i EdDSA <a class="cyt" href="#zr-fips1865" data-str="rozdz. 1"></a>.
+      Zastrzeżenie (wiedza ogólna): niezaprzeczalność trzyma się tylko wtedy, gdy klucz prywatny jest wyłącznie pod kontrolą podpisującego. Podpisy są też dłuższe niż tagi MAC
+      <a class="cyt" href="#zr-hac" data-str="s. 32"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 280" width="720" role="img" aria-label="Podpis cyfrowy: nadawca liczy skrót wiadomości i podpisuje go kluczem prywatnym; odbiorca liczy skrót odebranej wiadomości i weryfikuje podpis kluczem publicznym, co daje wynik ważny albo nieważny">
+        <defs>
+          <marker id="p19d-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p19d-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot-k"/></marker>
+        </defs>
+        <text class="t n" x="6" y="14">podpisywanie (nadawca)</text>
+        <rect class="b dane" x="6" y="30" width="90" height="34" rx="6"/><text class="t" x="51" y="52" text-anchor="middle">wiadomość M</text>
+        <path class="a" d="M96 47 H126" marker-end="url(#p19d-g)"/>
+        <rect class="b" x="126" y="24" width="110" height="46" rx="6"/><text class="t w" x="181" y="44" text-anchor="middle">skrót</text><text class="t m" x="181" y="61" text-anchor="middle">SHA-256</text>
+        <path class="a" d="M236 47 H276" marker-end="url(#p19d-g)"/>
+        <rect class="b dane" x="276" y="30" width="70" height="34" rx="6"/><text class="t" x="311" y="52" text-anchor="middle">h</text>
+        <path class="a" d="M346 47 H386" marker-end="url(#p19d-g)"/>
+        <rect class="b" x="386" y="20" width="150" height="54" rx="6"/><text class="t w" x="461" y="44" text-anchor="middle">podpisanie</text><text class="t m" x="461" y="62" text-anchor="middle">RSA-PSS, ECDSA, EdDSA</text>
+        <rect class="b klucz" x="416" y="92" width="90" height="28" rx="6"/><text class="t" x="461" y="111" text-anchor="middle">klucz prywatny</text>
+        <path class="a k" d="M461 92 V76" marker-end="url(#p19d-k)"/>
+        <path class="a" d="M536 47 H586" marker-end="url(#p19d-g)"/>
+        <rect class="b dane" x="586" y="30" width="120" height="34" rx="6"/><text class="t" x="646" y="52" text-anchor="middle">podpis σ</text>
+        <path class="a kr" d="M646 64 V150 H461 V168" marker-end="url(#p19d-g)"/>
+        <text class="t m" x="652" y="110">kanał: M i σ</text>
+        <text class="t n" x="6" y="154">weryfikacja (odbiorca)</text>
+        <rect class="b dane" x="6" y="176" width="90" height="34" rx="6"/><text class="t" x="51" y="198" text-anchor="middle">odebrane M′</text>
+        <path class="a" d="M96 193 H126" marker-end="url(#p19d-g)"/>
+        <rect class="b" x="126" y="170" width="110" height="46" rx="6"/><text class="t w" x="181" y="190" text-anchor="middle">skrót</text><text class="t m" x="181" y="207" text-anchor="middle">SHA-256</text>
+        <path class="a" d="M236 193 H276" marker-end="url(#p19d-g)"/>
+        <rect class="b dane" x="276" y="176" width="70" height="34" rx="6"/><text class="t" x="311" y="198" text-anchor="middle">h′</text>
+        <path class="a" d="M346 193 H386" marker-end="url(#p19d-g)"/>
+        <rect class="b" x="386" y="168" width="150" height="54" rx="6"/><text class="t w" x="461" y="192" text-anchor="middle">weryfikacja</text><text class="t m" x="461" y="210" text-anchor="middle">podpis σ i skrót h′</text>
+        <rect class="b klucz" x="416" y="240" width="90" height="28" rx="6"/><text class="t" x="461" y="259" text-anchor="middle">klucz publiczny</text>
+        <path class="a k" d="M461 240 V224" marker-end="url(#p19d-k)"/>
+        <path class="a" d="M536 195 H566" marker-end="url(#p19d-g)"/>
+        <rect class="b ok" x="566" y="178" width="140" height="34" rx="6"/><text class="t" x="636" y="200" text-anchor="middle">ważny / nieważny</text>
+      </svg></div>
+      <figcaption>Podpis cyfrowy: podpisuje klucz prywatny, weryfikuje klucz publiczny, więc weryfikować może każdy.</figcaption>
+    </figure>
+
+    <h3>Certyfikaty i infrastruktura klucza publicznego</h3>
+    <p>Podpis dowodzi tylko, że ktoś posiada dany klucz prywatny. Skąd wiadomo, że klucz publiczny należy do banku, a nie do atakującego? Odpowiada na to certyfikat: struktura danych z kluczem publicznym
+      i nazwą podmiotu, podpisana przez urząd certyfikacji (CA), zaufaną trzecią stronę <a class="cyt" href="#zr-hac" data-str="def. 13.22, s. 559"></a>. W internecie są to certyfikaty X.509
+      <a class="cyt" href="#zr-rfc8446" data-str="§ 4.4.2"></a>. Przeglądarka ufa wbudowanemu zbiorowi głównych urzędów certyfikacji (wiedza ogólna).</p>
+
+    <h3>Synteza: TLS 1.3</h3>
+    <p>TLS 1.3 stawia sobie za cel kanał z uwierzytelnieniem serwera (klienta opcjonalnie), poufnością i integralnością <a class="cyt" href="#zr-rfc8446" data-str="§ 1"></a>.
+      W uproszczeniu: klient i serwer wymieniają udziały (EC)DHE, z nich powstają klucze i od tej chwili handshake jest szyfrowany. Serwer przesyła certyfikat, <em>CertificateVerify</em>
+      (podpis nad całym dotychczasowym handshakiem kluczem prywatnym z certyfikatu) i <em>Finished</em> (MAC nad całym handshakiem, który potwierdza klucze i wiąże tożsamość z kluczami).
+      Dane aplikacyjne są chronione szyfrowaniem uwierzytelnionym <a class="cyt" href="#zr-rfc8446" data-str="§ 2"></a>. Obowiązkowym zestawem jest TLS_AES_128_GCM_SHA256
+      <a class="cyt" href="#zr-rfc8446" data-str="§ 9.1"></a>.</p>
+
+    <figure class="rysunek" data-kroki data-interwal="2600">
+      <div class="svg-przewijany"><svg viewBox="0 0 760 450" width="760" role="img" aria-label="Uproszczony handshake TLS 1.3 w pięciu krokach: ClientHello z udziałem key_share, ServerHello z udziałem key_share i wyprowadzenie kluczy, zaszyfrowane wiadomości serwera Certificate, CertificateVerify i Finished, Finished klienta, dane aplikacyjne chronione AEAD">
+        <defs>
+          <marker id="p19e-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+          <marker id="p19e-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="s-grot-k"/></marker>
+        </defs>
+        <rect class="b" x="30" y="6" width="120" height="30" rx="6"/><text class="t w" x="90" y="26" text-anchor="middle">klient</text>
+        <rect class="b" x="450" y="6" width="120" height="30" rx="6"/><text class="t w" x="510" y="26" text-anchor="middle">serwer</text>
+        <path class="os" d="M90 36 V440"/>
+        <path class="os" d="M510 36 V440"/>
+
+        <g data-od="1" data-podswietl="1">
+          <path class="a" d="M90 78 H508" marker-end="url(#p19e-g)"/>
+          <text class="t" x="300" y="68" text-anchor="middle">ClientHello + key_share (udział (EC)DHE klienta)</text>
+        </g>
+        <g data-od="2" data-podswietl="2">
+          <path class="a" d="M510 118 H92" marker-end="url(#p19e-g)"/>
+          <text class="t" x="300" y="108" text-anchor="middle">ServerHello + key_share (udział (EC)DHE serwera)</text>
+          <rect class="b klucz" x="150" y="128" width="300" height="30" rx="6"/>
+          <text class="t" x="300" y="148" text-anchor="middle">oba końce: wspólny sekret → klucze handshake’u</text>
+        </g>
+        <g data-od="3">
+          <rect class="b strefa" x="62" y="168" width="476" height="150" rx="8"/>
+          <text class="t m" x="70" y="184">od tego miejsca wiadomości są szyfrowane</text>
+        </g>
+        <g data-od="3" data-podswietl="3">
+          <path class="a" d="M510 208 H92" marker-end="url(#p19e-g)"/>
+          <text class="t" x="300" y="200" text-anchor="middle">EncryptedExtensions, Certificate (klucz publiczny)</text>
+          <path class="a" d="M510 246 H92" marker-end="url(#p19e-g)"/>
+          <text class="t" x="300" y="238" text-anchor="middle">CertificateVerify (podpis nad handshake’em)</text>
+          <path class="a" d="M510 284 H92" marker-end="url(#p19e-g)"/>
+          <text class="t" x="300" y="276" text-anchor="middle">Finished (MAC nad handshake’em)</text>
+        </g>
+        <g data-od="4" data-podswietl="4">
+          <path class="a" d="M90 318 H508" marker-end="url(#p19e-g)"/>
+          <text class="t" x="300" y="310" text-anchor="middle">Finished klienta (MAC)</text>
+        </g>
+        <g data-od="5" data-podswietl="5">
+          <path class="a k" d="M92 380 H508" marker-end="url(#p19e-k)"/>
+          <path class="a k" d="M508 410 H92" marker-end="url(#p19e-k)"/>
+          <text class="t" x="300" y="370" text-anchor="middle">dane aplikacyjne w obie strony, szyfrowanie uwierzytelnione (AEAD)</text>
+        </g>
+
+        <g data-od="2"><text class="t n" x="590" y="112">poufność</text><text class="t m" x="590" y="128">klucze z (EC)DHE,</text><text class="t m" x="590" y="143">dalej wszystko szyfrowane</text></g>
+        <g data-od="3"><text class="t n" x="590" y="230">autentyczność serwera</text><text class="t m" x="590" y="246">certyfikat + podpis</text><text class="t m" x="590" y="261">kluczem z certyfikatu</text>
+          <text class="t n" x="590" y="290">integralność handshake’u</text><text class="t m" x="590" y="305">Finished = MAC</text></g>
+        <g data-od="5"><text class="t n" x="590" y="376">poufność + integralność</text><text class="t m" x="590" y="392">danych: AEAD</text></g>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">Krok 1. Klient wysyła ClientHello z udziałem Diffiego–Hellmana (key_share) i listą obsługiwanych algorytmów <a class="cyt" href="#zr-rfc8446" data-str="§ 2"></a>.</p>
+      <p class="krok-opis" data-krok="2">Krok 2. Serwer odpowiada własnym udziałem. Z obu udziałów obie strony wyprowadzają klucze: dalsza część handshake’u jest już szyfrowana (poufność).</p>
+      <p class="krok-opis" data-krok="3">Krok 3. Serwer przesyła certyfikat, CertificateVerify (podpis cyfrowy: autentyczność serwera) i Finished (MAC nad całym handshake’em: integralność i potwierdzenie kluczy).</p>
+      <p class="krok-opis" data-krok="4">Krok 4. Klient potwierdza handshake własnym Finished (MAC). Opcjonalnie najpierw uwierzytelnia się certyfikatem.</p>
+      <p class="krok-opis" data-krok="5">Krok 5. Dane aplikacyjne idą w rekordach chronionych AEAD: poufność i integralność w jednej operacji.</p>
+      <figcaption>Uproszczony handshake TLS 1.3 (pominięto m.in. rozszerzenia, tryb PSK i wznowienie sesji).</figcaption>
+    </figure>
+
+    <figure class="tabela">
+      <figcaption>Które własności zapewnia dana technika (ocena własna na podstawie omówionych źródeł; „warunkowo” oznacza zastrzeżenie podane małym drukiem w komórce).</figcaption>
+      <div class="tabela-przewijana"><table class="macierz">
+        <thead><tr><th>Technika</th><th>Poufność</th><th>Integralność</th><th>Autentyczność</th><th>Niezaprzeczalność</th></tr></thead>
+        <tbody>
+          <tr><td>AES w trybie CBC lub CTR, ChaCha20 (samo szyfrowanie)</td><td class="tak">tak</td><td class="nie">nie</td><td class="nie">nie</td><td class="nie">nie</td></tr>
+          <tr><td>RSA-OAEP, ECIES (szyfrowanie kluczem publicznym)<small>zwykle tylko dla klucza sesji</small></td><td class="tak">tak</td><td class="nie">nie</td><td class="nie">nie<small>klucz publiczny zna każdy</small></td><td class="nie">nie</td></tr>
+          <tr><td>SHA-256, SHA-3 (sam skrót)</td><td class="nie">nie</td><td class="cz">warunkowo<small>tylko gdy skrót jest chroniony</small></td><td class="nie">nie</td><td class="nie">nie</td></tr>
+          <tr><td>HMAC, CMAC</td><td class="nie">nie</td><td class="tak">tak</td><td class="cz">warunkowo<small>wobec posiadaczy klucza</small></td><td class="nie">nie</td></tr>
+          <tr><td>AES-GCM, ChaCha20-Poly1305 (AEAD)</td><td class="tak">tak</td><td class="tak">tak</td><td class="cz">warunkowo<small>wobec posiadaczy klucza</small></td><td class="nie">nie</td></tr>
+          <tr><td>Podpis cyfrowy (RSA-PSS, ECDSA, EdDSA)</td><td class="nie">nie</td><td class="tak">tak</td><td class="tak">tak</td><td class="tak">tak</td></tr>
+          <tr><td>Certyfikat X.509 (podpis urzędu certyfikacji)</td><td class="nie">nie</td><td class="tak">tak<small>dla certyfikatu</small></td><td class="tak">tak<small>wiąże klucz z tożsamością</small></td><td class="nie">nie</td></tr>
+          <tr class="synteza"><td>TLS 1.3 (całość)</td><td class="tak">tak</td><td class="tak">tak</td><td class="tak">tak<small>serwer zawsze, klient opcjonalnie</small></td><td class="nie">nie<small>dane chroni klucz wspólny</small></td></tr>
+        </tbody>
+      </table></div>
+    </figure>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-hac" data-rodzaj="podręcznik">A. J. Menezes, P. C. van Oorschot, and S. A. Vanstone, <i>Handbook of Applied Cryptography</i>. Boca Raton, FL: CRC Press, 1996, ISBN 0-8493-8523-7.
+        Rozdz. 1, 9 i 13 w wersji elektronicznej udostępnionej przez autorów (© 1997 CRC Press), <a href="https://cacr.uwaterloo.ca/hac/">cacr.uwaterloo.ca/hac</a>; numery stron jak w książce.</li>
+      <li id="zr-fips197" data-rodzaj="norma">National Institute of Standards and Technology, <i>Advanced Encryption Standard (AES)</i>, FIPS 197, opublikowany 26.11.2001, zaktualizowany 9.05.2023,
+        <a href="https://doi.org/10.6028/NIST.FIPS.197-upd1">doi:10.6028/NIST.FIPS.197-upd1</a>.</li>
+      <li id="zr-sp80038a" data-rodzaj="norma">M. Dworkin, <i>Recommendation for Block Cipher Modes of Operation: Methods and Techniques</i>, NIST Special Publication 800-38A, Gaithersburg, MD, USA, Dec. 2001,
+        <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf">nvlpubs.nist.gov</a>.</li>
+      <li id="zr-rfc8439" data-rodzaj="norma">Y. Nir and A. Langley, “ChaCha20 and Poly1305 for IETF Protocols,” IETF, RFC 8439, June 2018, <a href="https://www.rfc-editor.org/rfc/rfc8439">rfc-editor.org/rfc/rfc8439</a>.</li>
+      <li id="zr-rfc8446" data-rodzaj="norma">E. Rescorla, “The Transport Layer Security (TLS) Protocol Version 1.3,” IETF, RFC 8446, Aug. 2018, <a href="https://www.rfc-editor.org/rfc/rfc8446">rfc-editor.org/rfc/rfc8446</a>.</li>
+      <li id="zr-rfc8017" data-rodzaj="norma">K. Moriarty, Ed., B. Kaliski, J. Jonsson, and A. Rusch, “PKCS #1: RSA Cryptography Specifications Version 2.2,” IETF, RFC 8017, Nov. 2016,
+        <a href="https://www.rfc-editor.org/rfc/rfc8017">rfc-editor.org/rfc/rfc8017</a>.</li>
+      <li id="zr-fips180" data-rodzaj="norma">National Institute of Standards and Technology, <i>Secure Hash Standard (SHS)</i>, FIPS PUB 180-4, Gaithersburg, MD, USA, Aug. 2015,
+        <a href="https://doi.org/10.6028/NIST.FIPS.180-4">doi:10.6028/NIST.FIPS.180-4</a>.</li>
+      <li id="zr-fips202" data-rodzaj="norma">National Institute of Standards and Technology, <i>SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions</i>, FIPS PUB 202, Gaithersburg, MD, USA, Aug. 2015,
+        <a href="https://doi.org/10.6028/NIST.FIPS.202">doi:10.6028/NIST.FIPS.202</a>.</li>
+      <li id="zr-nist-sha" data-rodzaj="dokumentacja">National Institute of Standards and Technology, <i>Secure Hash Algorithm: Message Digest Length = 256</i> (przykładowe wartości dla komunikatów „abc” i 448-bitowego),
+        dokument SHA256.pdf z serwisu <i>Cryptographic Standards and Guidelines: Example Values</i>, <a href="https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/example-values">csrc.nist.gov</a>, dostęp: 18.12.2026.</li>
+      <li id="zr-fips198" data-rodzaj="norma">National Institute of Standards and Technology, <i>The Keyed-Hash Message Authentication Code (HMAC)</i>, FIPS PUB 198-1, Gaithersburg, MD, USA, July 2008,
+        <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.198-1.pdf">nvlpubs.nist.gov</a>.</li>
+      <li id="zr-kl" data-rodzaj="podręcznik">J. Katz and Y. Lindell, <i>Introduction to Modern Cryptography</i>, 3rd ed. Boca Raton, FL: CRC Press, 2020, ISBN 978-0-8153-5436-9. Cytowane na podstawie spisu rozdziałów
+        (m.in. „Message Authentication Codes”, „Digital Signature Schemes”); treści rozdziałów nie czytałem.</li>
+      <li id="zr-sp80038d" data-rodzaj="norma">M. Dworkin, <i>Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC</i>, NIST Special Publication 800-38D, Gaithersburg, MD, USA, Nov. 2007,
+        <a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf">nvlpubs.nist.gov</a>.</li>
+      <li id="zr-bn" data-rodzaj="artykuł">M. Bellare and C. Namprempre, “Authenticated encryption: Relations among notions and analysis of the generic composition paradigm,” in <i>Advances in Cryptology: ASIACRYPT 2000</i>
+        (Lecture Notes in Computer Science). Berlin, Germany: Springer, 2000, pp. 531–545, <a href="https://doi.org/10.1007/3-540-44448-3_41">doi:10.1007/3-540-44448-3_41</a>.
+        Cytowane na podstawie abstraktu (<a href="https://eprint.iacr.org/2000/025">eprint.iacr.org/2000/025</a>).</li>
+      <li id="zr-fips1865" data-rodzaj="norma">National Institute of Standards and Technology, <i>Digital Signature Standard (DSS)</i>, FIPS 186-5, Gaithersburg, MD, USA, Feb. 2023,
+        <a href="https://doi.org/10.6028/NIST.FIPS.186-5">doi:10.6028/NIST.FIPS.186-5</a>.</li>
     </ol>
   </section>
 </article>
@@ -68,7 +502,278 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+/* Demonstracje pytania 19: własne SHA-256 (FIPS 180-4) i AES-128 (FIPS 197). Wyłącznie dydaktyczne, nie do użycia produkcyjnego. */
+(function () {
+  "use strict";
+
+  /* ---------- SHA-256 ---------- */
+  var K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ]);
+  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+
+  function sha256(dane) {
+    var H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    var n = dane.length;
+    var dl = ((n + 9 + 63) >> 6) << 6;
+    var m = new Uint8Array(dl);
+    m.set(dane);
+    m[n] = 0x80;
+    var dv = new DataView(m.buffer);
+    dv.setUint32(dl - 8, Math.floor(n / 0x20000000), false);
+    dv.setUint32(dl - 4, (n << 3) >>> 0, false);
+    var W = new Uint32Array(64);
+    for (var off = 0; off < dl; off += 64) {
+      var t;
+      for (t = 0; t < 16; t++) W[t] = dv.getUint32(off + 4 * t, false);
+      for (t = 16; t < 64; t++) {
+        var s0 = rotr(W[t - 15], 7) ^ rotr(W[t - 15], 18) ^ (W[t - 15] >>> 3);
+        var s1 = rotr(W[t - 2], 17) ^ rotr(W[t - 2], 19) ^ (W[t - 2] >>> 10);
+        W[t] = (W[t - 16] + s0 + W[t - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[t] + W[t]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var out = new Uint8Array(32), ov = new DataView(out.buffer);
+    for (var i = 0; i < 8; i++) ov.setUint32(4 * i, H[i], false);
+    return out;
+  }
+
+  function hex(b) { var s = ""; for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16); return s; }
+  function zHex(s) { var o = new Uint8Array(s.length >> 1); for (var i = 0; i < o.length; i++) o[i] = parseInt(s.substr(2 * i, 2), 16); return o; }
+  function utf8(s) { return new TextEncoder().encode(s); }
+  function losowe(n) {
+    var b = new Uint8Array(n);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+    else for (var i = 0; i < n; i++) b[i] = Math.floor(Math.random() * 256);
+    return b;
+  }
+  function bitowo(x) { var c = 0; while (x) { c += x & 1; x >>= 1; } return c; }
+
+  /* ---------- AES-128 (szyfrowanie bloku, tryby ECB i CBC) ---------- */
+  var SBOX = (function () {
+    var p = 1, q = 1, sb = new Uint8Array(256);
+    do {
+      p = p ^ ((p << 1) & 0xff) ^ (p & 0x80 ? 0x1b : 0);
+      q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 0xff; if (q & 0x80) q ^= 0x09;
+      var x = q ^ ((q << 1) | (q >> 7)) ^ ((q << 2) | (q >> 6)) ^ ((q << 3) | (q >> 5)) ^ ((q << 4) | (q >> 4));
+      sb[p] = (x ^ 0x63) & 0xff;
+    } while (p !== 1);
+    sb[0] = 0x63;
+    return sb;
+  })();
+  function xtime(x) { return ((x << 1) ^ (x & 0x80 ? 0x1b : 0)) & 0xff; }
+
+  function rozwinKlucz(klucz) {
+    var w = new Uint8Array(176), i, j, t = new Uint8Array(4), rc = 1;
+    w.set(klucz);
+    for (i = 4; i < 44; i++) {
+      for (j = 0; j < 4; j++) t[j] = w[4 * (i - 1) + j];
+      if (i % 4 === 0) {
+        var x = t[0]; t[0] = SBOX[t[1]] ^ rc; t[1] = SBOX[t[2]]; t[2] = SBOX[t[3]]; t[3] = SBOX[x];
+        rc = xtime(rc);
+      }
+      for (j = 0; j < 4; j++) w[4 * i + j] = w[4 * (i - 4) + j] ^ t[j];
+    }
+    return w;
+  }
+  function szyfrujBlok(rk, wej, wy) {
+    var s = new Uint8Array(16), i, r, c, k, t = new Uint8Array(16);
+    for (i = 0; i < 16; i++) s[i] = wej[i] ^ rk[i];
+    for (r = 1; r <= 10; r++) {
+      for (i = 0; i < 16; i++) s[i] = SBOX[s[i]];
+      for (c = 0; c < 4; c++) for (k = 0; k < 4; k++) t[4 * c + k] = s[4 * ((c + k) & 3) + k];
+      if (r < 10) {
+        for (c = 0; c < 4; c++) {
+          var a0 = t[4 * c], a1 = t[4 * c + 1], a2 = t[4 * c + 2], a3 = t[4 * c + 3], all = a0 ^ a1 ^ a2 ^ a3;
+          s[4 * c]     = a0 ^ all ^ xtime(a0 ^ a1);
+          s[4 * c + 1] = a1 ^ all ^ xtime(a1 ^ a2);
+          s[4 * c + 2] = a2 ^ all ^ xtime(a2 ^ a3);
+          s[4 * c + 3] = a3 ^ all ^ xtime(a3 ^ a0);
+        }
+      } else s.set(t);
+      for (i = 0; i < 16; i++) s[i] ^= rk[16 * r + i];
+    }
+    wy.set(s);
+  }
+  function ecb(klucz, dane) {
+    var rk = rozwinKlucz(klucz), out = new Uint8Array(dane.length);
+    for (var o = 0; o < dane.length; o += 16) szyfrujBlok(rk, dane.subarray(o, o + 16), out.subarray(o, o + 16));
+    return out;
+  }
+  function cbc(klucz, iv, dane) {
+    var rk = rozwinKlucz(klucz), out = new Uint8Array(dane.length), prev = new Uint8Array(iv), blok = new Uint8Array(16);
+    for (var o = 0; o < dane.length; o += 16) {
+      for (var i = 0; i < 16; i++) blok[i] = dane[o + i] ^ prev[i];
+      szyfrujBlok(rk, blok, out.subarray(o, o + 16));
+      prev = out.subarray(o, o + 16);
+    }
+    return out;
+  }
+
+  /* ---------- autotest przy wczytaniu ---------- */
+  var WEKTORY_SHA = [
+    ["abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],
+    ["", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"],
+    ["abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"]
+  ];
+  function testSha() {
+    var ok = true;
+    WEKTORY_SHA.forEach(function (w) { if (hex(sha256(utf8(w[0]))) !== w[1]) ok = false; });
+    return ok;
+  }
+  function testAes() {
+    // SP 800-38A F.1.1 (ECB-AES128) i F.2.1 (CBC-AES128), 4 bloki; FIPS 197 App. B (jeden blok)
+    var k = zHex("2b7e151628aed2a6abf7158809cf4f3c");
+    var p = zHex("6bc1bee22e409f96e93d7e117393172a" + "ae2d8a571e03ac9c9eb76fac45af8e51" + "30c81c46a35ce411e5fbc1191a0a52ef" + "f69f2445df4f9b17ad2b417be66c3710");
+    var e = hex(ecb(k, p)) === "3ad77bb40d7a3660a89ecaf32466ef97" + "f5d3d58503b9699de785895a96fdbaaf" + "43b1cd7f598ece23881b00e3ed030688" + "7b0c785e27e8ad3f8223207104725dd4";
+    var c = hex(cbc(k, zHex("000102030405060708090a0b0c0d0e0f"), p)) === "7649abac8119b246cee98e9b12e9197d" + "5086cb9b507219ee95db113a917678b2" + "73bed6b8e3c1743b7116e69e22229516" + "3ff1caa1681fac09120eca307586e1a7";
+    var o = new Uint8Array(16);
+    szyfrujBlok(rozwinKlucz(k), zHex("3243f6a8885a308d313198a2e0370734"), o);
+    return e && c && hex(o) === "3925841d02dc09fbdc118597196a0b32";
+  }
+  var shaOk = testSha(), aesOk = testAes();
+
+  /* ---------- demonstracja skrótu ---------- */
+  var elA = document.getElementById("s19-a"), elB = document.getElementById("s19-b");
+  var siatki = { A: document.getElementById("s19-gA"), B: document.getElementById("s19-gB"), R: document.getElementById("s19-gR") };
+  Object.keys(siatki).forEach(function (k) {
+    var s = ""; for (var i = 0; i < 256; i++) s += "<span></span>"; siatki[k].innerHTML = s;
+  });
+  function bit(h, i) { return (h[i >> 3] >> (7 - (i & 7))) & 1; }
+  function malujSiatke(el, bity) { var sp = el.children; for (var i = 0; i < 256; i++) sp[i].className = bity[i] ? "j" : ""; }
+  function hexRoznice(a, b) {
+    var ha = hex(a), hb = hex(b), oa = "", ob = "";
+    for (var i = 0; i < 64; i++) {
+      if (i && i % 8 === 0) { oa += " "; ob += " "; }
+      var r = ha[i] !== hb[i];
+      oa += r ? "<mark>" + ha[i] + "</mark>" : ha[i];
+      ob += r ? "<mark>" + hb[i] + "</mark>" : hb[i];
+    }
+    return [oa, ob];
+  }
+  function odswiez() {
+    var A = utf8(elA.value), B = utf8(elB.value), hA = sha256(A), hB = sha256(B), i;
+    var bA = [], bB = [], bR = [], roznych = 0;
+    for (i = 0; i < 256; i++) { bA.push(bit(hA, i)); bB.push(bit(hB, i)); var r = bA[i] ^ bB[i]; bR.push(r); roznych += r; }
+    malujSiatke(siatki.A, bA); malujSiatke(siatki.B, bB); malujSiatke(siatki.R, bR);
+    var hr = hexRoznice(hA, hB);
+    document.getElementById("s19-hA").innerHTML = "SHA-256(A) = " + hr[0];
+    document.getElementById("s19-hB").innerHTML = "SHA-256(B) = " + hr[1];
+    var wej;
+    if (A.length === B.length) {
+      var d = 0; for (i = 0; i < A.length; i++) d += bitowo(A[i] ^ B[i]);
+      wej = "Różnica wejść: <strong>" + d + "</strong> " + (d === 1 ? "bit" : "bitów") + " (przy tej samej długości).";
+    } else wej = "Wejścia mają różną długość (" + A.length + " i " + B.length + " bajtów).";
+    var proc = (roznych / 2.56).toFixed(1).replace(".", ",");
+    document.getElementById("s19-wynik").innerHTML = wej + " Różnica skrótów: <strong>" + roznych + " z 256</strong> bitów (" + proc + "%; po zmianie jednego bitu oczekujemy około 50%).";
+  }
+  function zmienBit() {
+    var A = utf8(elA.value), idx = [], i;
+    for (i = 0; i < A.length; i++) if (A[i] < 0x80) idx.push(i);
+    if (!idx.length) { A = utf8("a"); idx = [0]; }
+    var p = idx[Math.floor(Math.random() * idx.length)], B = new Uint8Array(A);
+    var litera = (B[p] >= 65 && B[p] <= 90) || (B[p] >= 97 && B[p] <= 122);
+    B[p] ^= litera ? 0x20 : 0x01;
+    elB.value = new TextDecoder().decode(B);
+    odswiez();
+  }
+  function srednia() {
+    var suma = 0, min = 999, max = 0, N = 500;
+    for (var n = 0; n < N; n++) {
+      var m = losowe(32), m2 = new Uint8Array(m), poz = Math.floor(Math.random() * 256);
+      m2[poz >> 3] ^= 1 << (poz & 7);
+      var x = sha256(m), y = sha256(m2), d = 0;
+      for (var i = 0; i < 32; i++) d += bitowo(x[i] ^ y[i]);
+      suma += d; if (d < min) min = d; if (d > max) max = d;
+    }
+    document.getElementById("s19-srednia-wynik").innerHTML = "Losowe 32-bajtowe wiadomości, w każdej zmieniony jeden losowy bit (" + N + " prób): średnio <strong>" +
+      (suma / N).toFixed(1).replace(".", ",") + "</strong> z 256 bitów skrótu się zmienia (najmniej " + min + ", najwięcej " + max + "). Wynik zależy od losowania.";
+  }
+  elA.addEventListener("input", odswiez); elB.addEventListener("input", odswiez);
+  document.getElementById("s19-bit").addEventListener("click", zmienBit);
+  document.getElementById("s19-srednia").addEventListener("click", srednia);
+  odswiez();
+
+  var testEl = document.getElementById("s19-test");
+  function opisTestu() {
+    return "Autotest przy wczytaniu: SHA-256 na wektorach NIST (abc, pusty ciąg, 448 bitów): " + (shaOk ? "zgodne" : "BŁĄD");
+  }
+  testEl.textContent = opisTestu();
+  if (!shaOk) testEl.className += " zle";
+  if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+    var probki = ["Teleinformatyka", "teleinformatyka", "", "żółć"], zgodne = true, licznik = 0;
+    probki.forEach(function (s) {
+      crypto.subtle.digest("SHA-256", utf8(s)).then(function (buf) {
+        if (hex(new Uint8Array(buf)) !== hex(sha256(utf8(s)))) zgodne = false;
+        if (++licznik === probki.length) testEl.textContent = opisTestu() + "; zgodność z Web Crypto API (crypto.subtle) dla " + probki.length + " tekstów: " + (zgodne ? "tak" : "NIE");
+      }, function () { testEl.textContent = opisTestu() + "; Web Crypto API niedostępne, używany jest własny kod."; });
+    });
+  } else testEl.textContent = opisTestu() + "; Web Crypto API niedostępne w tym kontekście, używany jest własny kod.";
+
+  /* ---------- demonstracja ECB i CBC ---------- */
+  var W = 160, H = 160;
+  var cJ = document.getElementById("e19-jawny"), cE = document.getElementById("e19-ecb"), cC = document.getElementById("e19-cbc");
+  var ctx = cJ.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#1d3f8f"; ctx.strokeStyle = "#1d3f8f";
+  ctx.beginPath(); // korpus kłódki: prostokąt z zaokrąglonymi rogami
+  (function (x, y, w, h, r) {
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+  })(36, 74, 88, 72, 10);
+  ctx.fill();
+  ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(54, 78); ctx.lineTo(54, 58); ctx.arc(80, 58, 26, Math.PI, 0, false); ctx.lineTo(106, 78); ctx.stroke();
+  ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(80, 102, 10, 0, 2 * Math.PI); ctx.fill(); ctx.fillRect(75, 106, 10, 22);
+  var piksele = ctx.getImageData(0, 0, W, H).data; // 160*160*4 = 102400 B = 6400 bloków po 16 B
+  var jawne = new Uint8Array(piksele.buffer.slice(piksele.byteOffset, piksele.byteOffset + piksele.byteLength));
+  var klucz = zHex("000102030405060708090a0b0c0d0e0f"), iv = zHex("f0e1d2c3b4a5968778695a4b3c2d1e0f");
+
+  function wyswietl(canvas, dane) {
+    var c = canvas.getContext("2d"), img = c.createImageData(W, H);
+    img.data.set(dane);
+    for (var i = 3; i < img.data.length; i += 4) img.data[i] = 255; // alfa na stałe, żeby szum był widoczny
+    c.putImageData(img, 0, 0);
+  }
+  function rozneBloki(d) {
+    var zb = {}, n = 0;
+    for (var o = 0; o < d.length; o += 16) { var k = Array.prototype.join.call(d.subarray(o, o + 16), ","); if (!zb[k]) { zb[k] = 1; n++; } }
+    return n;
+  }
+  function rysujEcbCbc() {
+    var e = ecb(klucz, jawne), c = cbc(klucz, iv, jawne);
+    wyswietl(cJ, jawne); wyswietl(cE, e); wyswietl(cC, c);
+    document.getElementById("e19-klucze").textContent = "klucz K = " + hex(klucz) + ", IV (tylko CBC) = " + hex(iv);
+    var wszystkich = jawne.length / 16;
+    document.getElementById("e19-stat").innerHTML = "Różnych bloków 16 B (z " + wszystkich + "): obraz jawny <strong>" + rozneBloki(jawne) + "</strong>, ECB <strong>" + rozneBloki(e) +
+      "</strong>, CBC <strong>" + rozneBloki(c) + "</strong>. Liczba różnych bloków w ECB jest taka sama jak w obrazie jawnym: ECB tylko „przemianowuje” bloki.";
+  }
+  rysujEcbCbc();
+  document.getElementById("e19-nowy").addEventListener("click", function () { klucz = losowe(16); iv = losowe(16); rysujEcbCbc(); });
+  document.getElementById("e19-test").textContent = "Autotest AES-128 przy wczytaniu (blok z FIPS 197 dodatek B oraz ECB i CBC z NIST SP 800-38A, F.1.1 i F.2.1): " + (aesOk ? "zgodne" : "BŁĄD") + ".";
+  if (!aesOk) document.getElementById("e19-test").className += " zle";
+
+  window.Obrona19 = { sha256hex: function (s) { return hex(sha256(utf8(s))); }, shaOk: shaOk, aesOk: aesOk, odswiez: odswiez, srednia: srednia, zmienBit: zmienBit, rysujEcbCbc: rysujEcbCbc };
+})();
 </script>
 </body>
 </html>
