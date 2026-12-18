@@ -7,6 +7,57 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do rysunków tej strony (kolory z motywu). */
+  svg .s-strzalka { stroke: var(--tekst-2); fill: none; stroke-width: 2; }
+  svg .s-strzalka.akcent { stroke: var(--akcent); }
+  svg .s-strzalka.przerywana { stroke-dasharray: 5 4; }
+  svg .s-grot { fill: var(--tekst-2); }
+  svg .s-grot-akcent { fill: var(--akcent); }
+  svg .s-slaby { fill: var(--tekst-3); font-family: var(--font-ui); }
+  svg .s-ok { fill: var(--ok); font-family: var(--font-ui); }
+  svg .s-blad { fill: var(--blad); font-family: var(--font-ui); }
+  svg .s-ramka { fill: none; stroke: var(--linia); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  svg .s-siatka { stroke: var(--linia); stroke-width: 1; opacity: .8; }
+  svg .s-tlo-pas { fill: var(--tlo-2); }
+  svg .s-ost { fill: var(--ostrzezenie); font-family: var(--font-ui); }
+  svg .tr-stala { fill: none; stroke: var(--akcent); stroke-width: 4; stroke-linecap: round; }
+  svg .tr-zm { fill: none; stroke: var(--ostrzezenie); stroke-width: 3; stroke-dasharray: 7 6; stroke-linecap: round; }
+  svg .k-faza { fill: var(--ostrzezenie); opacity: .85; }
+  svg .k-sprint { fill: var(--akcent); opacity: .85; }
+  svg .k-sprint-w { fill: var(--akcent); opacity: .35; }
+  svg .k-linia-w { fill: none; stroke: var(--ostrzezenie); stroke-width: 3; }
+  svg .k-linia-a { fill: none; stroke: var(--akcent); stroke-width: 3; }
+  svg .k-teraz { stroke: var(--blad); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  svg .k-klient { fill: var(--ok); stroke: var(--powierzchnia); stroke-width: 1.5; }
+  svg .gt-krytyczne { fill: var(--blad); opacity: .85; }
+  svg .gt-zwykle { fill: var(--akcent); opacity: .8; }
+  svg .gt-zapas { fill: none; stroke: var(--tekst-3); stroke-dasharray: 3 3; }
+  svg .cy-tag { fill: var(--akcent-tlo); stroke: var(--akcent); }
+
+  /* Interaktywne elementy. */
+  .gk-siatka { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); gap: 1.4rem; text-align: left; }
+  .g-podtytul { font-family: var(--font-ui); font-size: .92rem; font-weight: 600; margin: 0 0 .4rem; }
+  .gk-siatka .svg-przewijany > svg { max-width: 100%; }
+  .kanban { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; font-family: var(--font-ui); }
+  @media (max-width: 40rem) { .kanban { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kb-kol { background: var(--tlo-2); border: 1px solid var(--linia); border-radius: 8px; padding: .4rem; min-height: 11rem; }
+  .kb-kol h4 { margin: 0 0 .4rem; font-size: .74rem; line-height: 1.25; color: var(--tekst-2); font-weight: 600; }
+  .kb-kol.pelna h4 { color: var(--blad); }
+  .kb-karta { display: block; width: 100%; text-align: left; font: inherit; font-size: .78rem; margin: 0 0 .35rem; padding: .35rem .45rem; color: var(--tekst); background: var(--powierzchnia); border: 1px solid var(--linia); border-left: 3px solid var(--akcent); border-radius: 6px; cursor: pointer; }
+  .kb-karta:hover { border-color: var(--akcent); }
+  .kb-karta:disabled { cursor: default; opacity: .75; border-left-color: var(--ok); }
+  .kb-info { font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); min-height: 2.6em; margin: .5rem 0 .3rem; }
+  .kb-info.ostrz { color: var(--blad); }
+  .dobor { text-align: left; font-family: var(--font-ui); font-size: .88rem; }
+  .dobor .wiersz { display: grid; grid-template-columns: 1fr; gap: .2rem; padding: .55rem 0; border-bottom: 1px solid var(--linia); }
+  .dobor .wiersz strong { font-size: .9rem; }
+  .dobor .opcje { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; }
+  .dobor label { display: block; border: 1px solid var(--linia); border-radius: 6px; padding: .3rem .45rem; cursor: pointer; font-size: .8rem; color: var(--tekst-2); }
+  .dobor label:has(input:checked) { border-color: var(--akcent); background: var(--akcent-tlo); color: var(--tekst); }
+  .dobor input { margin-right: .3rem; }
+  .dobor .wynik { margin-top: .8rem; padding: .6rem .8rem; border: 1px solid var(--linia); border-left: 4px solid var(--akcent); border-radius: 8px; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="23">
 <main class="uklad">
@@ -26,34 +77,286 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li>Klasyczne (predykcyjne): zakres i plan z góry, fazy po kolei, zmiana jako wyjątek. Zwinne (adaptacyjne): planowanie krótkimi odcinkami, produkt przyrasta, zmiana jest normą.</li>
+      <li>Royce (1970) nie zalecał czystej kaskady. Sekwencyjny schemat nazwał ryzykownym, bo testy na końcu ujawniają problemy za późno, i dodał pięć kroków (pilot, dokumentacja, planowanie testów, klient). Słowa „waterfall” w artykule nie ma.</li>
+      <li>Trójkąt ograniczeń: w klasycznym stały zakres, a czas i koszt się rozjeżdżają. W zwinnym stałe są czas i koszt (sprint, zespół), a zmienia się zakres.</li>
+      <li>Planowanie: WBS, harmonogram Gantta, ścieżka krytyczna, formalna kontrola zmian kontra backlog uporządkowany przez Product Ownera, Sprint Planning z celem sprintu, szacowanie przez zespół.</li>
+      <li>Dostarczanie: produkt dopiero na końcu, po odbiorze kontra Increment co sprint (najwyżej miesiąc), zgodny z Definition of Done. Kanban: przepływ ciągły i limity pracy w toku (WIP).</li>
+      <li>Klient: dokumentacja, raporty, udział na początku i na końcu, umowa na stałą cenę kontra Product Owner, Daily Scrum, Sprint Review, retrospektywa, współpraca przez cały projekt.</li>
+      <li>Dobór: stabilne wymagania, regulacje, wysoki koszt zmiany kontra niepewność i innowacja. Pomagają Cynefin i pięć czynników Boehma i Turnera. PMBOK 7 dopuszcza podejścia predykcyjne, adaptacyjne i hybrydowe.</li>
     </ol>
   </section>
 
+  <section class="podpunkt" id="wstep">
+    <h2>Wprowadzenie: dwa podejścia i jedno nieporozumienie</h2>
+    <p>Podejście klasyczne, zwane predykcyjnym, zakłada, że zakres da się rozpoznać z góry. Projekt planuje się więc w całości na początku i wykonuje po kolei: wymagania, projekt, implementacja, testy, wdrożenie. Podejście zwinne, adaptacyjne, zakłada, że wiedza o produkcie rośnie dopiero w trakcie pracy. Planuje się zatem krótkimi odcinkami i po każdym koryguje kurs.</p>
+    <p>Idea zwinności jest starsza od manifestu. Takeuchi i Nonaka opisali w 1986 r. firmy, które zamiast sekwencyjnego biegu sztafetowego rozwijały produkty jak w rugby: jednym zespołem, z nakładającymi się fazami <a class="cyt" href="#zr-takeuchi"></a>. Z tego porównania, według wiedzy ogólnej, wzięła się nazwa Scrum. Manifest powstał w lutym 2001 r. na spotkaniu siedemnastu osób w Snowbird w stanie Utah <a class="cyt" href="#zr-historia"></a>. Wymienia cztery wartości: ludzie i interakcje ponad procesy i narzędzia, działające oprogramowanie ponad obszerną dokumentację, współpracę z klientem ponad negocjowanie umowy oraz reagowanie na zmianę ponad realizację planu. Autorzy zaznaczają, że elementy po prawej stronie też mają wartość, tylko te po lewej cenią bardziej <a class="cyt" href="#zr-manifest"></a>.</p>
+
+    <div class="ramka uwaga" data-tytul="Royce 1970: częste nieporozumienie">
+      <p>Model kaskadowy przypisuje się zwykle Royce’owi jako jego zalecenie. Sprawdziłem tekst z 1970 r. <a class="cyt" href="#zr-royce"></a> i jest odwrotnie. Royce pokazuje sekwencyjny schemat: wymagania, analiza, projekt, kodowanie, testy, eksploatacja. Od razu ocenia, że w tej postaci jest ryzykowny i „invites failure”. Powód: dopiero testy na końcu po raz pierwszy zderzają program z rzeczywistym czasem, pamięcią i wejściem-wyjściem, co wymusza duże przeprojektowanie i może dać nawet stuprocentowe przekroczenie harmonogramu lub kosztów. Dodaje pięć kroków: wstępny projekt przed analizą, dokumentowanie, zrobienie całości dwa razy (model pilotowy), planowanie testów oraz formalne zaangażowanie klienta. Słowa „waterfall” w tekście nie ma.</p>
+    </div>
+
+    <p>Różnicę streszcza trójkąt ograniczeń: zakres, czas, koszt. W podejściu klasycznym zakres jest ustalony, a czas i koszt wynikają z szacunku i mogą się rozjechać. W zwinnym rolę się odwraca: długość sprintu i skład zespołu są stałe, a zmienia się zakres, czyli to, ile funkcji zmieści się w przyroście. Scrum Guide mówi, że sprint ma stałą długość, najwyżej miesiąc, a jego zakres można w trakcie doprecyzowywać i renegocjować z Product Ownerem <a class="cyt" href="#zr-scrum"></a>. Określenie „odwrócony trójkąt” to skrót myślowy (wiedza ogólna).</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 290" width="720" role="img" aria-label="Dwa trójkąty ograniczeń. Podejście klasyczne: stały zakres, zmienne czas i koszt. Podejście zwinne, trójkąt odwrócony: stałe czas i koszt, zmienny zakres.">
+        <g font-size="14" text-anchor="middle">
+          <text class="s-tekst" x="165" y="22" font-weight="700">Klasyczne</text>
+          <path class="tr-zm" d="M165 50 L 280 235"/>
+          <path class="tr-zm" d="M165 50 L 50 235"/>
+          <path class="tr-stala" d="M50 235 L 280 235"/>
+          <text class="s-tekst" x="165" y="260" font-weight="600">Zakres: stały</text>
+          <text class="s-ost" x="82" y="120" text-anchor="end" font-weight="600">Czas</text>
+          <text class="s-slaby" x="82" y="136" text-anchor="end" font-size="11.5">wynik szacunku</text>
+          <text class="s-ost" x="248" y="120" text-anchor="start" font-weight="600">Koszt</text>
+          <text class="s-slaby" x="248" y="136" text-anchor="start" font-size="11.5">wynik szacunku</text>
+          <text class="s-tekst" x="530" y="22" font-weight="700">Zwinne (trójkąt odwrócony)</text>
+          <path class="tr-stala" d="M420 50 L 530 235"/>
+          <path class="tr-stala" d="M640 50 L 530 235"/>
+          <path class="tr-zm" d="M420 50 L 640 50"/>
+          <text class="s-tekst" x="530" y="85" font-weight="600">Zakres: zmienny</text>
+          <text class="s-slaby" x="530" y="102" font-size="11.5">backlog się zmienia</text>
+          <text class="s-tekst" x="418" y="160" text-anchor="end" font-weight="600">Czas</text>
+          <text class="s-slaby" x="418" y="176" text-anchor="end" font-size="11.5">sprint: stały</text>
+          <text class="s-tekst" x="640" y="160" text-anchor="start" font-weight="600">Koszt</text>
+          <text class="s-slaby" x="640" y="176" text-anchor="start" font-size="11.5">zespół: stały</text>
+        </g>
+        <text class="s-slaby" x="360" y="284" text-anchor="middle" font-size="11">linia ciągła: wielkość stała · linia przerywana: wielkość zmienna</text>
+      </svg></div>
+      <figcaption>Trójkąt ograniczeń w obu podejściach: w klasycznym stały jest zakres, w zwinnym czas i koszt (opracowanie własne, wiedza ogólna; stałą długość sprintu opisuje <a class="cyt" href="#zr-scrum"></a>).</figcaption>
+    </figure>
+  </section>
+
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Jak różni się podejście do planowania w metodykach klasycznych i zwinnych?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Planowanie"><span class="litera">a.</span> Jak różni się podejście do planowania w metodykach klasycznych i zwinnych?</h2>
+    <p><strong>Klasyczne.</strong> Planowanie jest obszernym zadaniem początkowym. Zakres rozbija się w strukturę podziału prac (WBS) na pakiety, szacuje czas i koszt każdego z nich, ustala zależności i buduje harmonogram, zwykle jako wykres Gantta. Ścieżka krytyczna to najdłuższy ciąg zależnych zadań i to ona wyznacza minimalny czas projektu: opóźnienie dowolnego zadania na niej przesuwa koniec, a zadania poza nią mają zapas. Zatwierdzony plan staje się linią bazową, a zmiana zakresu przechodzi formalną kontrolę zmian. Ma to sens, gdy zmiany są drogie i rzadkie (wiedza ogólna).</p>
+    <p><strong>Zwinne.</strong> W Scrumie planuje się warstwowo i na bieżąco. Product Owner porządkuje backlog produktu, czyli stale doprecyzowywaną, uporządkowaną listę tego, co potrzebne, wokół celu produktu. Przed każdym sprintem planowanie odpowiada na trzy pytania: dlaczego ten sprint jest wartościowy (cel sprintu), co można zrobić i jak to zrobić. Wielkość pozycji szacują sami Developerzy <a class="cyt" href="#zr-scrum" data-str="Scrum Artifacts, Scrum Events"></a>. Punkty historyjek i prędkość to popularne praktyki, ale nie część Scrum Guide (wiedza ogólna). Guide wskazuje natomiast, że prognozować wolno na podstawie tego, co już się wydarzyło. Zmiana jest zwykłym zjawiskiem: backlog się zmienia, byle nie zagrażać celowi trwającego sprintu. Kanban nie ma iteracji, więc planuje się w sposób ciągły, a limity pracy w toku pilnują, żeby nie zaczynać więcej, niż zespół jest w stanie ukończyć (wiedza ogólna).</p>
+
+    <figure class="rysunek">
+      <div class="gk-siatka" id="gk">
+        <div>
+          <p class="g-podtytul">Plan klasyczny: wykres Gantta ze ścieżką krytyczną</p>
+          <div class="svg-przewijany" id="gantt-box"></div>
+        </div>
+        <div>
+          <p class="g-podtytul">Plan zwinny: tablica Kanban z limitami WIP (kliknij kartę)</p>
+          <div class="kanban" id="kanban"></div>
+          <p class="kb-info" id="kanban-info" aria-live="polite"></p>
+          <button type="button" class="przycisk" id="kanban-reset">Przywróć stan początkowy</button>
+        </div>
+      </div>
+      <figcaption>Ten sam rodzaj planu w dwóch ujęciach. Po lewej przykładowy projekt z sześcioma zadaniami: czerwone leżą na ścieżce krytycznej (obliczonej w skrypcie metodą CPM), pozostałe mają zapas, zaznaczony linią przerywaną. Po prawej tablica Kanban: kolumny z limitem WIP nie przyjmą kolejnej karty, dopóki coś nie zostanie ukończone. Dane i zadania są wymyślone poglądowo (opracowanie własne, wiedza ogólna).</figcaption>
+    </figure>
   </section>
 
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> W jaki sposób przebiega dostarczanie produktu w obu podejściach?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Dostarczanie produktu"><span class="litera">b.</span> W jaki sposób przebiega dostarczanie produktu w obu podejściach?</h2>
+    <p><strong>Klasyczne.</strong> Fazy następują jedna po drugiej, a przejście dalej wymaga zakończenia poprzedniej i zatwierdzenia jej wyników na kamieniu milowym. Klient zwykle dostaje użyteczny produkt dopiero na końcu, po testach i odbiorze. Do tej chwili wartość biznesowa jest praktycznie zerowa, a największe ryzyka (integracja, wydajność, rozbieżność z oczekiwaniami) wychodzą późno, dokładnie tam, gdzie wskazywał Royce <a class="cyt" href="#zr-royce"></a>. Takeuchi i Nonaka dodali, że w modelu sekwencyjnym wąskie gardło w jednej fazie może spowolnić albo zatrzymać całość <a class="cyt" href="#zr-takeuchi"></a>.</p>
+    <p><strong>Zwinne.</strong> Praca jest iteracyjno-przyrostowa. Ten sam cykl analizy, projektu, kodowania i testów powtarza się w każdym sprincie, a efektem jest przyrost (Increment), czyli używalna całość zgodna z Definition of Done. Sprint trwa najwyżej miesiąc, a Scrum Guide nazywa go krótkim projektem <a class="cyt" href="#zr-scrum" data-str="The Sprint"></a>. Zasady manifestu mówią o dostarczaniu działającego oprogramowania od kilku tygodni do kilku miesięcy, z preferencją dla krótszej skali, i o działającym oprogramowaniu jako podstawowej mierze postępu <a class="cyt" href="#zr-manifest"></a>. Technicznie wspierają to ciągła integracja i automatyczne testy (wiedza ogólna). Kanban dostarcza w trybie ciągłym: pozycje przepływają przez kolumny, a limit pracy w toku zmusza do kończenia przed rozpoczynaniem.</p>
+    <p>Animacja porównuje oba przebiegi przy tym samym czasie i koszcie. Zwraca uwagę, kiedy klient po raz pierwszy widzi działający produkt i jak przyrasta wartość.</p>
+
+    <figure class="rysunek" id="anim-kaskada" data-kroki="6" data-interwal="2800">
+      <div class="svg-przewijany"><svg viewBox="0 0 720 440" width="720" role="img" aria-label="Animacja: kaskada i iteracje w czasie od 0 do 12 jednostek. U góry pięć sekwencyjnych faz kaskady, pośrodku sześć sprintów z przyrostami, na dole wykres przyrostu wartości w obu podejściach.">
+        <text class="s-tekst" x="8" y="16" font-size="13" font-weight="700">A. Kaskada: fazy po kolei</text>
+        <text class="s-tekst" x="8" y="156" font-size="13" font-weight="700">B. Iteracje: sześć sprintów, przyrost po każdym</text>
+        <text class="s-tekst" x="8" y="238" font-size="13" font-weight="700">C. Wartość dla klienta (poglądowo, % końcowej wartości)</text>
+        <g id="k-siatka"></g>
+        <g id="k-fazy"></g>
+        <g id="k-sprinty"></g>
+        <g id="k-wartosc"></g>
+        <line id="k-teraz-1" class="k-teraz" x1="104" y1="22" x2="104" y2="212"/>
+        <text class="s-slaby" x="710" y="434" text-anchor="end" font-size="11">oś czasu: jednostki umowne · wartości poglądowe, nie z pomiarów</text>
+      </svg></div>
+      <p class="krok-opis" data-krok="1">t = 2. Kaskada: skończyły się wymagania, klient nie ma nic do obejrzenia. Iteracje: pierwszy sprint dał mały, ale działający przyrost z najcenniejszą funkcją. Klient widzi go po raz pierwszy i może skorygować kierunek.</p>
+      <p class="krok-opis" data-krok="2">t = 4. Kaskada: gotowy projekt, czyli dokumenty. Iteracje: drugi przyrost. Uwagi klienta zmieniły kolejność backlogu, a plan nie wymagał formalnej zmiany.</p>
+      <p class="krok-opis" data-krok="3">t = 6. Kaskada: trwa implementacja, wartość wciąż zerowa. Iteracje: trzy przyrosty, a produkt da się już realnie używać.</p>
+      <p class="krok-opis" data-krok="4">t = 8. Kaskada: implementacja skończona, ale całość nie została jeszcze uruchomiona w warunkach docelowych. Iteracje: cztery przyrosty, większość wartości dostarczona.</p>
+      <p class="krok-opis" data-krok="5">t = 10. Kaskada: zakończone testy. U Royce’a to pierwsze zderzenie całości z rzeczywistym czasem i pamięcią, więc tu wychodzą wady projektu. Iteracje: pięć przyrostów, każdy testowany i integrowany na bieżąco.</p>
+      <p class="krok-opis" data-krok="6">t = 12. Kaskada: wdrożenie i odbiór, wartość pojawia się skokowo. Iteracje: sześć przyrostów, ten sam czas i koszt, ale wartość płynęła do klienta od t = 2. Nie uwzględniono tu zmian wymagań: w kaskadzie byłyby kosztowne, a w iteracjach wchodzą po prostu do backlogu.</p>
+      <figcaption>Kaskada i iteracje przy tym samym czasie (12 jednostek) i koszcie. Zielony romb oznacza chwilę, w której klient po raz pierwszy widzi działający produkt. Wartości przyrostów (35, 58, 74, 86, 94, 100 %) są jawnie poglądowe i zakładają, że Product Owner ustawia najcenniejsze pozycje na początku (opracowanie własne, wiedza ogólna).</figcaption>
+    </figure>
+
+    <p>Zdarzenia i artefakty Scruma zebrano na diagramie, zgodnie ze Scrum Guide 2020 <a class="cyt" href="#zr-scrum"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 780 462" width="780" role="img" aria-label="Diagram Scruma: role Product Owner, Scrum Master i Developers; artefakty Product Backlog, Sprint Backlog i Increment z zobowiązaniami Product Goal, Sprint Goal i Definition of Done; zdarzenia Sprint Planning, Daily Scrum, Sprint Review i Sprint Retrospective wewnątrz sprintu.">
+        <defs>
+          <marker id="sc-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="s-grot"/></marker>
+        </defs>
+        <g font-size="12.5" text-anchor="middle">
+          <rect class="s-pole" x="10" y="8" width="240" height="62" rx="8"/>
+          <text class="s-tekst" x="130" y="28" font-weight="700">Product Owner</text>
+          <text class="s-slaby" x="130" y="46" font-size="11.5">maksymalizuje wartość produktu,</text>
+          <text class="s-slaby" x="130" y="60" font-size="11.5">porządkuje Product Backlog</text>
+          <rect class="s-pole" x="270" y="8" width="240" height="62" rx="8"/>
+          <text class="s-tekst" x="390" y="28" font-weight="700">Scrum Master</text>
+          <text class="s-slaby" x="390" y="46" font-size="11.5">dba o poprawne stosowanie Scruma,</text>
+          <text class="s-slaby" x="390" y="60" font-size="11.5">usuwa przeszkody zespołu</text>
+          <rect class="s-pole" x="530" y="8" width="240" height="62" rx="8"/>
+          <text class="s-tekst" x="650" y="28" font-weight="700">Developers</text>
+          <text class="s-slaby" x="650" y="46" font-size="11.5">tworzą Increment i Sprint Backlog,</text>
+          <text class="s-slaby" x="650" y="60" font-size="11.5">dbają o jakość (Definition of Done)</text>
+        </g>
+        <text class="s-slaby" x="10" y="90" font-size="11.5">Scrum Team: jeden Scrum Master, jeden Product Owner i Developers, zwykle najwyżej 10 osób.</text>
+
+        <rect class="s-akcent" x="10" y="150" width="140" height="100" rx="8"/>
+        <g font-size="12.5" text-anchor="middle">
+          <text class="s-tekst" x="80" y="176" font-weight="700">Product Backlog</text>
+          <text class="s-slaby" x="80" y="194" font-size="11.5">uporządkowana lista</text>
+          <text class="s-slaby" x="80" y="208" font-size="11.5">potrzeb produktu</text>
+          <text class="s-tekst" x="80" y="232" font-size="11.5" font-style="italic">zobowiązanie: Product Goal</text>
+        </g>
+
+        <rect class="s-ramka" x="175" y="108" width="595" height="326" rx="10"/>
+        <text class="s-tekst" x="190" y="130" font-size="13" font-weight="700">SPRINT: stała długość, najwyżej miesiąc</text>
+
+        <g font-size="12.5" text-anchor="middle">
+          <rect class="s-pole" x="190" y="145" width="150" height="72" rx="8"/>
+          <text class="s-tekst" x="265" y="167" font-weight="700">Sprint Planning</text>
+          <text class="s-slaby" x="265" y="185" font-size="11.5">dlaczego, co, jak</text>
+          <text class="s-slaby" x="265" y="201" font-size="11.5">≤ 8 h (sprint miesięczny)</text>
+
+          <rect class="s-akcent" x="375" y="145" width="150" height="72" rx="8"/>
+          <text class="s-tekst" x="450" y="167" font-weight="700">Sprint Backlog</text>
+          <text class="s-slaby" x="450" y="185" font-size="11.5">plan Developers</text>
+          <text class="s-tekst" x="450" y="204" font-size="11.5" font-style="italic">zobowiązanie: Sprint Goal</text>
+
+          <rect class="s-pole" x="560" y="145" width="200" height="72" rx="8"/>
+          <text class="s-tekst" x="660" y="167" font-weight="700">Praca nad Sprint Backlog</text>
+          <text class="s-slaby" x="660" y="185" font-size="11.5">↻ Daily Scrum: 15 min,</text>
+          <text class="s-slaby" x="660" y="201" font-size="11.5">codziennie, dla Developers</text>
+
+          <rect class="s-akcent" x="560" y="270" width="200" height="72" rx="8"/>
+          <text class="s-tekst" x="660" y="292" font-weight="700">Increment</text>
+          <text class="s-slaby" x="660" y="310" font-size="11.5">używalna, działająca całość</text>
+          <text class="s-tekst" x="660" y="329" font-size="11.5" font-style="italic">zobowiązanie: Definition of Done</text>
+
+          <rect class="s-pole" x="375" y="270" width="150" height="72" rx="8"/>
+          <text class="s-tekst" x="450" y="292" font-weight="700">Sprint Review</text>
+          <text class="s-slaby" x="450" y="310" font-size="11.5">z interesariuszami</text>
+          <text class="s-slaby" x="450" y="326" font-size="11.5">≤ 4 h (sprint miesięczny)</text>
+
+          <rect class="s-pole" x="190" y="270" width="150" height="72" rx="8"/>
+          <text class="s-tekst" x="265" y="292" font-weight="700">Sprint Retrospective</text>
+          <text class="s-slaby" x="265" y="310" font-size="11.5">jak poprawić pracę zespołu</text>
+          <text class="s-slaby" x="265" y="326" font-size="11.5">≤ 3 h (sprint miesięczny)</text>
+        </g>
+        <path class="s-strzalka" d="M150 190 H 188" marker-end="url(#sc-grot)"/>
+        <path class="s-strzalka" d="M340 181 H 373" marker-end="url(#sc-grot)"/>
+        <path class="s-strzalka" d="M525 181 H 558" marker-end="url(#sc-grot)"/>
+        <path class="s-strzalka" d="M660 217 V 268" marker-end="url(#sc-grot)"/>
+        <path class="s-strzalka" d="M558 306 H 527" marker-end="url(#sc-grot)"/>
+        <path class="s-strzalka" d="M373 306 H 342" marker-end="url(#sc-grot)"/>
+        <path class="s-strzalka akcent przerywana" d="M450 342 V 380 H 80 V 252" marker-end="url(#sc-grot)"/>
+        <text class="s-slaby" x="100" y="374" font-size="11">wnioski z przeglądu zmieniają Product Backlog</text>
+        <text class="s-slaby" x="190" y="410" font-size="11.5">Retrospektywa kończy sprint, a następny zaczyna się natychmiast.</text>
+        <text class="s-slaby" x="10" y="454" font-size="11">Niebieskie pola: artefakty z zobowiązaniami. Białe: zdarzenia i praca. Limity czasu dotyczą sprintu miesięcznego (Scrum Guide 2020).</text>
+      </svg></div>
+      <figcaption>Scrum według Scrum Guide 2020: trzy odpowiedzialności w zespole, pięć zdarzeń (sprint jako pojemnik na pozostałe cztery) i trzy artefakty, każdy z własnym zobowiązaniem <a class="cyt" href="#zr-scrum"></a>.</figcaption>
+    </figure>
   </section>
 
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Jakie są różnice w komunikacji i zaangażowaniu klienta w projektach klasycznych i zwinnych?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Komunikacja i klient"><span class="litera">c.</span> Jakie są różnice w komunikacji i zaangażowaniu klienta w projektach klasycznych i zwinnych?</h2>
+    <p><strong>Klasyczne.</strong> Komunikacja jest zaplanowana i sformalizowana: ustalone kanały, raporty statusowe, protokoły, dokumenty zatwierdzane przez kilka osób. Dokumentacja jest nośnikiem wiedzy i podstawą kontroli. Royce pisał wprost, że zarządzanie oprogramowaniem bez bardzo dużej ilości dokumentacji jest niemożliwe <a class="cyt" href="#zr-royce"></a>. Klient uczestniczy głównie na początku, przy wymaganiach i umowie, oraz na końcu, przy odbiorze. Typowa jest umowa o stałej cenie, która wymaga dokładnego opisu zakresu z góry, a zmiany wprowadza się aneksem (wiedza ogólna). Royce zalecał jednak formalne zaangażowanie klienta w trzech punktach po zdefiniowaniu wymagań <a class="cyt" href="#zr-royce"></a>, więc już w tej tradycji zostawienie klienta bez udziału aż do końca uchodziło za błąd.</p>
+    <p><strong>Zwinne.</strong> Manifest przedkłada współpracę z klientem nad negocjowanie umowy, a zasady mówią, że ludzie biznesu i deweloperzy mają pracować razem codziennie, a najskuteczniejszym sposobem przekazywania informacji jest rozmowa twarzą w twarz <a class="cyt" href="#zr-manifest"></a>. W Scrumie klienta reprezentuje Product Owner: jedna osoba, nie komitet, która przez backlog zbiera potrzeby wielu interesariuszy. Daily Scrum trwa 15 minut i służy zespołowi do bieżącego planu. Sprint Review jest sesją roboczą z interesariuszami, na której ogląda się przyrost i ustala dalsze kroki. Retrospektywa dotyczy już sposobu pracy samego zespołu <a class="cyt" href="#zr-scrum" data-str="Scrum Team, Scrum Events"></a>. W umowach spotyka się rozliczenie za czas i materiał albo kontrakty z elastycznym zakresem przy stałym budżecie (wiedza ogólna). Dokumentacja nie znika, tylko powstaje w ilości potrzebnej do pracy, bo „ponad” nie znaczy „zamiast” <a class="cyt" href="#zr-manifest"></a>.</p>
   </section>
 
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Jakie środowiska projektowe są najbardziej odpowiednie dla metodyk klasycznych, a jakie dla zwinnych?</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Dobór podejścia"><span class="litera">d.</span> Jakie środowiska projektowe są najbardziej odpowiednie dla metodyk klasycznych, a jakie dla zwinnych?</h2>
+    <p>O wyborze decydują niepewność i koszt zmiany, a nie moda. Podejście klasyczne pasuje do stabilnych, dobrze znanych wymagań, wysokiego kosztu zmiany (budownictwo, infrastruktura, sprzęt i produkcja fizyczna), wymogów regulacyjnych i certyfikacji oraz kontraktów stałocenowych. Zwinne pasuje do niepewnych wymagań, innowacyjnych produktów, oprogramowania i szybkiego sprzężenia zwrotnego z rynku, zwłaszcza przy małych, samodzielnych zespołach (wiedza ogólna).</p>
+    <p>Do rozpoznania kontekstu służy model Cynefin Snowdena i Boone <a class="cyt" href="#zr-snowden"></a>. Dzieli sytuacje na pięć obszarów według relacji przyczyny i skutku. W prostym decydent rozpoznaje, klasyfikuje i reaguje. W skomplikowanym relacja istnieje, ale wymaga analizy i ekspertów. W złożonym odpowiedzi nie da się wyznaczyć z góry, więc najpierw się eksperymentuje: sonduje, rozpoznaje, reaguje. W chaotycznym trzeba najpierw działać, żeby opanować sytuację. Piąty obszar to nieład, gdy nie wiadomo, w którym się jest. Scrum Guide określa Scrum jako framework dla adaptacyjnych rozwiązań złożonych problemów <a class="cyt" href="#zr-scrum" data-str="Scrum Definition"></a>. Powiązanie „proste i skomplikowane z podejściem klasycznym, złożone ze zwinnym” to moja interpretacja, a nie teza artykułu.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 700 350" width="700" role="img" aria-label="Model Cynefin: cztery obszary (złożony, skomplikowany, chaotyczny, prosty) i nieład w środku, z reakcją przywódcy i interpretacją doboru podejścia.">
+        <g font-size="12.5">
+          <rect class="s-pole" x="10" y="10" width="335" height="160" rx="10"/>
+          <rect class="s-pole" x="355" y="10" width="335" height="160" rx="10"/>
+          <rect class="s-pole" x="10" y="180" width="335" height="160" rx="10"/>
+          <rect class="s-pole" x="355" y="180" width="335" height="160" rx="10"/>
+
+          <text class="s-tekst" x="24" y="34" font-size="14" font-weight="700">Złożony (complex)</text>
+          <text class="s-slaby" x="24" y="54">brak z góry znanej odpowiedzi,</text>
+          <text class="s-slaby" x="24" y="70">wzorce wyłaniają się w działaniu</text>
+          <text class="s-tekst" x="24" y="92">sonduj → rozpoznaj → reaguj</text>
+          <rect class="cy-tag" x="24" y="106" width="262" height="26" rx="6"/>
+          <text class="s-tekst" x="34" y="123" font-size="12">podejście zwinne (interpretacja własna)</text>
+
+          <text class="s-tekst" x="372" y="34" font-size="14" font-weight="700">Skomplikowany (complicated)</text>
+          <text class="s-slaby" x="372" y="54">przyczyna i skutek istnieją,</text>
+          <text class="s-slaby" x="372" y="70">ale wymagają analizy i ekspertów</text>
+          <text class="s-tekst" x="372" y="92">rozpoznaj → przeanalizuj → reaguj</text>
+          <rect class="cy-tag" x="372" y="106" width="262" height="26" rx="6"/>
+          <text class="s-tekst" x="382" y="123" font-size="12">podejście klasyczne (interpretacja własna)</text>
+
+          <text class="s-tekst" x="24" y="226" font-size="14" font-weight="700">Chaotyczny (chaotic)</text>
+          <text class="s-slaby" x="24" y="246">zależności zmieniają się zbyt szybko,</text>
+          <text class="s-slaby" x="24" y="262">szukanie „właściwej odpowiedzi” nie ma sensu</text>
+          <text class="s-tekst" x="24" y="284">działaj → rozpoznaj → reaguj</text>
+          <rect class="cy-tag" x="24" y="298" width="300" height="26" rx="6"/>
+          <text class="s-tekst" x="34" y="315" font-size="12">najpierw stabilizacja, dopiero potem metodyka</text>
+
+          <text class="s-tekst" x="372" y="226" font-size="14" font-weight="700">Prosty (simple)</text>
+          <text class="s-slaby" x="372" y="246">przyczyna i skutek jasne dla wszystkich,</text>
+          <text class="s-slaby" x="372" y="262">istnieje uznana najlepsza praktyka</text>
+          <text class="s-tekst" x="372" y="284">rozpoznaj → sklasyfikuj → reaguj</text>
+          <rect class="cy-tag" x="372" y="298" width="262" height="26" rx="6"/>
+          <text class="s-tekst" x="382" y="315" font-size="12">podejście klasyczne: procedury, plan</text>
+        </g>
+        <circle cx="350" cy="175" r="36" class="s-akcent"/>
+        <text class="s-tekst" x="350" y="172" text-anchor="middle" font-size="12" font-weight="700">Nieład</text>
+        <text class="s-slaby" x="350" y="187" text-anchor="middle" font-size="10.5">(disorder)</text>
+      </svg></div>
+      <figcaption>Model Cynefin: nazwy obszarów i reakcje przywódcy pochodzą z artykułu <a class="cyt" href="#zr-snowden"></a>. Niebieskie pola z doborem podejścia projektowego są moją interpretacją.</figcaption>
+    </figure>
+
+    <p>Boehm i Turner w książce o równoważeniu zwinności i dyscypliny <a class="cyt" href="#zr-boehm"></a> proponują ocenić projekt według pięciu czynników: wielkości, krytyczności skutków błędu, zmienności wymagań, kompetencji personelu i kultury organizacji (opis czynników z wiedzy ogólnej). Ich punktem wyjścia jest to, że żadne z podejść nie wygrywa zawsze, więc trzeba je zrównoważyć. Dingsøyr i współautorzy podsumowali dekadę badań nad zwinnością po manifeście i zaapelowali o oparcie ich na teorii <a class="cyt" href="#zr-dingsoyr"></a>. Wybór metodyki warto więc opierać na przesłankach, a nie na przekonaniu.</p>
+
+    <figure class="rysunek">
+      <div class="dobor" id="dobor">
+        <p class="g-podtytul">Narzędzie poglądowe: pięć czynników Boehma i Turnera</p>
+      </div>
+      <figcaption>Proste narzędzie ilustrujące ideę pięciu czynników: liczy, ile z nich sprzyja każdemu podejściu. To moje uproszczenie, bez progów liczbowych z książki, więc służy do rozmowy, a nie do decyzji <a class="cyt" href="#zr-boehm"></a>.</figcaption>
+    </figure>
+
+    <p>W praktyce często łączy się oba podejścia. PMBOK Guide w wydaniu 7. z 2021 r. nie zakłada jednego sposobu pracy. Według PMI ma być przydatny kierownikom projektów stosującym podejścia predykcyjne, hybrydowe i adaptacyjne, opiera się na 12 zasadach i domenach wykonania, a grupy procesów z wydania 6. pozostają dopuszczalnym modelem <a class="cyt" href="#zr-pmbok"></a> <a class="cyt" href="#zr-pmifaq"></a>. Strona PMI opisuje obecnie wydanie 8. z listopada 2025 r., które zachowuje te fundamenty w uproszczonej postaci <a class="cyt" href="#zr-pmi8"></a>. Typowy układ hybrydowy to planowanie predykcyjne budżetu, kamieni milowych i sprzętu oraz iteracyjne wytwarzanie oprogramowania (wiedza ogólna).</p>
+
+    <figure class="tabela">
+      <figcaption>Podejście klasyczne a zwinne: zestawienie (opracowanie własne; podstawy: <a class="cyt" href="#zr-royce"></a>, <a class="cyt" href="#zr-manifest"></a>, <a class="cyt" href="#zr-scrum"></a>; wiersze o umowach i ryzyku: wiedza ogólna)</figcaption>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th>Cecha</th><th>Klasyczne (predykcyjne)</th><th>Zwinne (adaptacyjne)</th></tr></thead>
+          <tbody>
+            <tr><td>Założenie o wymaganiach</td><td>znane i stabilne</td><td>niepewne, odkrywane w trakcie</td></tr>
+            <tr><td>Planowanie</td><td>pełny plan na początku, WBS, Gantt</td><td>backlog, plan każdego sprintu</td></tr>
+            <tr><td>Dostarczanie</td><td>jeden produkt na końcu</td><td>przyrost co sprint</td></tr>
+            <tr><td>Klient</td><td>początek i odbiór</td><td>stale, przez Product Ownera</td></tr>
+            <tr><td>Dokumentacja</td><td>obszerna, formalna</td><td>wystarczająca do pracy</td></tr>
+            <tr><td>Zmiana</td><td>wyjątek, kontrola zmian</td><td>norma, wpisana w proces</td></tr>
+            <tr><td>Ryzyko</td><td>wychodzi późno, przy testach i odbiorze</td><td>ujawniane co sprint</td></tr>
+            <tr><td>Miara postępu</td><td>zgodność z harmonogramem</td><td>działający przyrost</td></tr>
+            <tr><td>Typowa umowa</td><td>stała cena</td><td>czas i materiał, elastyczny zakres</td></tr>
+            <tr><td>Typowe środowisko</td><td>stabilne, regulowane, drogie zmiany</td><td>niepewne, innowacyjne, szybkie sprzężenie</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-takeuchi" data-rodzaj="artykuł">H. Takeuchi and I. Nonaka, „The new new product development game,” <i>Harvard Business Review</i>, vol. 64, no. 1, Jan. 1986. [Online]. Available: <a href="https://hbr.org/1986/01/the-new-new-product-development-game">https://hbr.org/1986/01/the-new-new-product-development-game</a>. Dostęp: 18 grudnia 2026. (Czytałem przedruk artykułu z numeru styczniowego 1986; strona HBR podaje tytuł, autorów i miesiąc, numer tomu wynika z numeracji rocznika.)</li>
+      <li id="zr-historia" data-rodzaj="dokumentacja">J. Highsmith, „History: The Agile Manifesto,” Agile Manifesto, 2001. [Online]. Available: <a href="https://agilemanifesto.org/history.html">https://agilemanifesto.org/history.html</a>. Dostęp: 18 grudnia 2026.</li>
+      <li id="zr-manifest" data-rodzaj="dokumentacja">K. Beck <i>et al.</i>, „Manifesto for Agile Software Development,” 2001, oraz „Principles behind the Agile Manifesto.” [Online]. Available: <a href="https://agilemanifesto.org/">https://agilemanifesto.org/</a> i <a href="https://agilemanifesto.org/principles.html">https://agilemanifesto.org/principles.html</a>. Dostęp: 18 grudnia 2026.</li>
+      <li id="zr-royce" data-rodzaj="artykuł">W. W. Royce, „Managing the development of large software systems,” in <i>Proc. IEEE WESCON</i>, Aug. 1970, pp. 1–9. (Czytałem przedruk z oznaczeniem „Reprinted from Proceedings, IEEE WESCON, August 1970, pages 1-9”.)</li>
+      <li id="zr-scrum" data-rodzaj="dokumentacja">K. Schwaber and J. Sutherland, <i>The 2020 Scrum Guide</i>, Nov. 2020. [Online]. Available: <a href="https://scrumguides.org/scrum-guide.html">https://scrumguides.org/scrum-guide.html</a>. Dostęp: 18 grudnia 2026.</li>
+      <li id="zr-snowden" data-rodzaj="artykuł">D. J. Snowden and M. E. Boone, „A leader’s framework for decision making,” <i>Harvard Business Review</i>, vol. 85, no. 11, Nov. 2007, Reprint R0711C. [Online]. Available: <a href="https://hbr.org/2007/11/a-leaders-framework-for-decision-making">https://hbr.org/2007/11/a-leaders-framework-for-decision-making</a>. Dostęp: 18 grudnia 2026.</li>
+      <li id="zr-boehm" data-rodzaj="podręcznik">B. Boehm and R. Turner, <i>Balancing Agility and Discipline: A Guide for the Perplexed</i>. Addison-Wesley, 2003, ISBN 978-0-321-18612-6. (Dane wydawnicze zweryfikowane w Open Library; treść książki nie była czytana, dlatego opis czynników oznaczono w tekście jako wiedzę ogólną.)</li>
+      <li id="zr-dingsoyr" data-rodzaj="artykuł">T. Dingsøyr, S. Nerur, V. Balijepally, and N. B. Moe, „A decade of agile methodologies: Towards explaining agile software development,” <i>J. Syst. Softw.</i>, vol. 85, no. 6, pp. 1213–1221, Jun. 2012, doi: <a href="https://doi.org/10.1016/j.jss.2012.02.033">10.1016/j.jss.2012.02.033</a>. (Cytowane tylko na podstawie abstraktu.)</li>
+      <li id="zr-pmbok" data-rodzaj="podręcznik">Project Management Institute, <i>A Guide to the Project Management Body of Knowledge (PMBOK® Guide) and The Standard for Project Management</i>, 7th ed. PMI, 2021, ISBN 978-1-62825-664-2. (Dane katalogowe zweryfikowane w Open Library; treść podręcznika nie była czytana, fakty o wydaniu pochodzą z dokumentu PMI poniżej.)</li>
+      <li id="zr-pmifaq" data-rodzaj="dokumentacja">Project Management Institute, „PMBOK® Guide – Seventh Edition FAQs,” updated 1 Dec. 2021. [Online]. Available: <a href="https://www.pmi.org/-/media/pmi/documents/public/pdf/pmbok-standards/pmbok-guide-public-faqs-1-july-2021.pdf">pmi.org, pmbok-guide-public-faqs-1-july-2021.pdf</a>. Dostęp: 18 grudnia 2026.</li>
+      <li id="zr-pmi8" data-rodzaj="dokumentacja">Project Management Institute, „PMBOK® Guide” (strona produktu, wydanie 8.). [Online]. Available: <a href="https://www.pmi.org/standards/pmbok">https://www.pmi.org/standards/pmbok</a>. Dostęp: 18 grudnia 2026.</li>
     </ol>
   </section>
 </article>
@@ -68,7 +371,240 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  function el(nazwa, atr, tekst) {
+    var e = document.createElementNS(NS, nazwa);
+    for (var k in atr) e.setAttribute(k, atr[k]);
+    if (tekst != null) e.textContent = tekst;
+    return e;
+  }
+
+  /* ---------- 1. Animacja: kaskada vs iteracje ---------- */
+  (function () {
+    var fig = document.getElementById("anim-kaskada");
+    if (!fig) return;
+    var X0 = 104, U = 47, CALK = 12;
+    var FAZY = [["Wymagania", 0, 2], ["Projekt", 2, 4], ["Implementacja", 4, 8], ["Testy", 8, 10], ["Wdrożenie", 10, 12]];
+    var WART = [35, 58, 74, 86, 94, 100];
+    var Y_WART0 = 400, Y_WART100 = 250;
+    function X(t) { return X0 + t * U; }
+    function YW(v) { return Y_WART0 - v * (Y_WART0 - Y_WART100) / 100; }
+    var siatka = document.getElementById("k-siatka");
+    for (var t = 0; t <= CALK; t += 2) {
+      siatka.appendChild(el("line", { "class": "s-siatka", x1: X(t), y1: 22, x2: X(t), y2: 400 }));
+      siatka.appendChild(el("text", { "class": "s-slaby", x: X(t), y: 412, "text-anchor": "middle", "font-size": 11 }, t));
+    }
+    [0, 50, 100].forEach(function (v) {
+      siatka.appendChild(el("line", { "class": "s-siatka", x1: X0, y1: YW(v), x2: X(CALK), y2: YW(v) }));
+      siatka.appendChild(el("text", { "class": "s-slaby", x: X0 - 6, y: YW(v) + 4, "text-anchor": "end", "font-size": 11 }, v + " %"));
+    });
+    FAZY.forEach(function (f, i) {
+      siatka.appendChild(el("text", { "class": "s-tekst", x: 8, y: 36 + i * 22, "font-size": 12 }, f[0]));
+    });
+    siatka.appendChild(el("text", { "class": "s-tekst", x: 8, y: 182, "font-size": 12 }, "Sprint"));
+    siatka.appendChild(el("text", { "class": "s-slaby", x: 8, y: 210, "font-size": 11 }, "klient widzi"));
+    var gF = document.getElementById("k-fazy"), gS = document.getElementById("k-sprinty"), gW = document.getElementById("k-wartosc");
+    var teraz = document.getElementById("k-teraz-1");
+
+    function rysuj(krok) {
+      var tt = 2 * krok;
+      [gF, gS, gW].forEach(function (g) { g.textContent = ""; });
+      /* kaskada: paski faz przycięte do aktualnego czasu */
+      FAZY.forEach(function (f, i) {
+        var koniec = Math.min(tt, f[2]);
+        if (koniec > f[1]) gF.appendChild(el("rect", { "class": "k-faza", x: X(f[1]), y: 24 + i * 22, width: (koniec - f[1]) * U, height: 16, rx: 3 }));
+      });
+      if (tt >= CALK) {
+        gF.appendChild(el("path", { "class": "k-klient", d: "M" + X(12) + " 12 l7 8 l-7 8 l-7 -8 z" }));
+      }
+      /* iteracje: sprinty i romby "klient widzi" */
+      for (var k = 1; k <= 6; k++) {
+        var s = 2 * (k - 1), e = 2 * k;
+        if (tt > s) {
+          var gotowy = tt >= e;
+          gS.appendChild(el("rect", { "class": gotowy ? "k-sprint" : "k-sprint-w", x: X(s) + 1, y: 164, width: (Math.min(tt, e) - s) * U - 2, height: 24, rx: 3 }));
+          if (gotowy) {
+            gS.appendChild(el("text", { "class": "s-tekst", x: X(s) + U, y: 180, "text-anchor": "middle", "font-size": 11, fill: "#fff" }, "S" + k));
+            gS.appendChild(el("path", { "class": "k-klient", d: "M" + X(e) + " 196 l7 8 l-7 8 l-7 -8 z" }));
+          }
+        }
+      }
+      /* wartość: schodki do chwili tt */
+      var dW = "M" + X(0) + " " + YW(0) + " H" + X(Math.min(tt, CALK));
+      if (tt >= CALK) dW += " V" + YW(100);
+      var dA = "M" + X(0) + " " + YW(0);
+      for (var j = 1; j <= 6; j++) { if (2 * j <= tt) dA += " H" + X(2 * j) + " V" + YW(WART[j - 1]); }
+      dA += " H" + X(tt);
+      gW.appendChild(el("path", { "class": "k-linia-w", d: dW }));
+      gW.appendChild(el("path", { "class": "k-linia-a", d: dA }));
+      var legW = el("g", {});
+      legW.appendChild(el("line", { "class": "k-linia-w", x1: 80, y1: 268, x2: 108, y2: 268 }));
+      legW.appendChild(el("text", { "class": "s-tekst", x: 114, y: 272, "font-size": 11.5 }, "kaskada"));
+      legW.appendChild(el("line", { "class": "k-linia-a", x1: 80, y1: 286, x2: 108, y2: 286 }));
+      legW.appendChild(el("text", { "class": "s-tekst", x: 114, y: 290, "font-size": 11.5 }, "iteracje"));
+      gW.appendChild(legW);
+      teraz.setAttribute("x1", X(tt)); teraz.setAttribute("x2", X(tt));
+    }
+    fig.addEventListener("krok", function (e) { rysuj(e.detail.krok); });
+    rysuj(parseInt(fig.getAttribute("data-krok"), 10) || 1);
+  })();
+
+  /* ---------- 2. Gantt ze ścieżką krytyczną (CPM) ---------- */
+  (function () {
+    var box = document.getElementById("gantt-box");
+    if (!box) return;
+    var ZAD = [
+      { id: "A", nazwa: "Analiza wymagań", d: 3, dep: [] },
+      { id: "B", nazwa: "Projekt", d: 4, dep: ["A"] },
+      { id: "C", nazwa: "Moduł 1", d: 5, dep: ["B"] },
+      { id: "D", nazwa: "Moduł 2", d: 3, dep: ["B"] },
+      { id: "E", nazwa: "Testy integracyjne", d: 3, dep: ["C", "D"] },
+      { id: "F", nazwa: "Odbiór", d: 1, dep: ["E"] }
+    ];
+    var mapa = {};
+    ZAD.forEach(function (z) { mapa[z.id] = z; });
+    /* przebieg w przód: ES, EF (zadania podane w kolejności topologicznej) */
+    ZAD.forEach(function (z) {
+      z.es = z.dep.reduce(function (m, id) { return Math.max(m, mapa[id].ef); }, 0);
+      z.ef = z.es + z.d;
+    });
+    var T = ZAD.reduce(function (m, z) { return Math.max(m, z.ef); }, 0);
+    /* przebieg wstecz: LS, LF */
+    for (var i = ZAD.length - 1; i >= 0; i--) {
+      var z = ZAD[i];
+      var nast = ZAD.filter(function (w) { return w.dep.indexOf(z.id) >= 0; });
+      z.lf = nast.length ? nast.reduce(function (m, w) { return Math.min(m, w.ls); }, Infinity) : T;
+      z.ls = z.lf - z.d;
+      z.zapas = z.ls - z.es;
+    }
+    var L = 128, G = 8, W = 28, u = 17;
+    var szer = L + T * u + 40, wys = G + ZAD.length * W + 46;
+    var svg = el("svg", { viewBox: "0 0 " + szer + " " + wys, width: szer, role: "img",
+      "aria-label": "Wykres Gantta sześciu zadań, czas projektu " + T + " tygodni, ścieżka krytyczna: " + ZAD.filter(function (z) { return z.zapas === 0; }).map(function (z) { return z.nazwa; }).join(", ") });
+    for (var t = 0; t <= T; t += 2) {
+      svg.appendChild(el("line", { "class": "s-siatka", x1: L + t * u, y1: G, x2: L + t * u, y2: G + ZAD.length * W }));
+      svg.appendChild(el("text", { "class": "s-slaby", x: L + t * u, y: G + ZAD.length * W + 14, "text-anchor": "middle", "font-size": 10.5 }, t));
+    }
+    ZAD.forEach(function (z, i) {
+      var y = G + i * W;
+      svg.appendChild(el("text", { "class": "s-tekst", x: 4, y: y + W / 2 + 4, "font-size": 11.5 }, z.id + ". " + z.nazwa));
+      var kryt = z.zapas === 0;
+      svg.appendChild(el("rect", { "class": kryt ? "gt-krytyczne" : "gt-zwykle", x: L + z.es * u, y: y + 5, width: z.d * u, height: W - 10, rx: 3 }));
+      if (z.zapas > 0) svg.appendChild(el("rect", { "class": "gt-zapas", x: L + z.ef * u, y: y + 8, width: z.zapas * u, height: W - 16, rx: 3 }));
+      if (z.d >= 3) svg.appendChild(el("text", { "class": "s-tekst", x: L + z.es * u + 4, y: y + W / 2 + 4, "font-size": 10.5, fill: "#fff" }, z.d + " tyg."));
+      else svg.appendChild(el("text", { "class": "s-slaby", x: L + z.ef * u + 4, y: y + W / 2 + 4, "font-size": 10.5 }, z.d + " tyg."));
+    });
+    svg.appendChild(el("text", { "class": "s-slaby", x: L, y: wys - 18, "font-size": 10.5 }, "tydzień projektu"));
+    svg.appendChild(el("text", { "class": "s-tekst", x: L, y: wys - 3, "font-size": 11.5, "font-weight": 600 },
+      "Czas projektu: " + T + " tyg. Zapas ma tylko: " + ZAD.filter(function (z) { return z.zapas > 0; }).map(function (z) { return z.id + " (" + z.zapas + " tyg.)"; }).join(", ") + "."));
+    box.appendChild(svg);
+    window.__cpm = { T: T, zadania: ZAD.map(function (z) { return { id: z.id, es: z.es, ef: z.ef, ls: z.ls, lf: z.lf, zapas: z.zapas }; }) };
+  })();
+
+  /* ---------- 3. Tablica Kanban z limitami WIP ---------- */
+  (function () {
+    var plansza = document.getElementById("kanban");
+    if (!plansza) return;
+    var info = document.getElementById("kanban-info");
+    var KOL = [
+      { nazwa: "Do zrobienia", limit: null },
+      { nazwa: "W toku", limit: 3 },
+      { nazwa: "Test", limit: 2 },
+      { nazwa: "Gotowe", limit: null }
+    ];
+    var POCZ = [["Logowanie", "Raport PDF", "Eksport CSV", "Powiadomienia"], ["Wyszukiwarka", "Profil"], ["Koszyk"], ["Rejestracja"]];
+    var stan;
+    function reset() {
+      stan = POCZ.map(function (k) { return k.slice(); });
+      komunikat("Kliknij kartę, żeby przesunąć ją o jedną kolumnę w prawo.", false);
+      rysuj();
+    }
+    function komunikat(t, ostrz) { info.textContent = t; info.className = "kb-info" + (ostrz ? " ostrz" : ""); }
+    function przesun(kol, idx) {
+      var cel = kol + 1;
+      if (cel >= KOL.length) return;
+      var lim = KOL[cel].limit;
+      var nazwa = stan[kol][idx];
+      if (lim !== null && stan[cel].length >= lim) {
+        komunikat("Limit WIP kolumny „" + KOL[cel].nazwa + "” (" + lim + ") jest wyczerpany. Nie można zacząć „" + nazwa + "”, dopóki coś stamtąd nie pójdzie dalej.", true);
+        return;
+      }
+      stan[kol].splice(idx, 1);
+      stan[cel].push(nazwa);
+      komunikat("Przesunięto „" + nazwa + "” do kolumny „" + KOL[cel].nazwa + "”.", false);
+      rysuj();
+    }
+    function rysuj() {
+      plansza.textContent = "";
+      KOL.forEach(function (k, ki) {
+        var kol = document.createElement("div");
+        var pelna = k.limit !== null && stan[ki].length >= k.limit;
+        kol.className = "kb-kol" + (pelna ? " pelna" : "");
+        var h = document.createElement("h4");
+        h.textContent = k.nazwa + (k.limit !== null ? " (" + stan[ki].length + "/" + k.limit + ")" : " (" + stan[ki].length + ")");
+        kol.appendChild(h);
+        stan[ki].forEach(function (n, ni) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "kb-karta"; b.textContent = n;
+          if (ki === KOL.length - 1) b.disabled = true;
+          else b.addEventListener("click", function () { przesun(ki, ni); });
+          kol.appendChild(b);
+        });
+        plansza.appendChild(kol);
+      });
+    }
+    document.getElementById("kanban-reset").addEventListener("click", reset);
+    reset();
+    window.__kanban = { stan: function () { return stan; }, przesun: przesun };
+  })();
+
+  /* ---------- 4. Narzędzie poglądowe: pięć czynników ---------- */
+  (function () {
+    var kont = document.getElementById("dobor");
+    if (!kont) return;
+    var CZ = [
+      ["Wielkość", "mały zespół", "średni", "duży zespół"],
+      ["Krytyczność", "skutki błędu niewielkie", "umiarkowane", "błąd groźny (życie, mienie)"],
+      ["Zmienność wymagań", "zmieniają się często", "czasem", "stabilne"],
+      ["Personel", "doświadczeni, samodzielni", "mieszany", "potrzebują procedur"],
+      ["Kultura", "wolność i tolerancja chaosu", "mieszana", "jasne role i procedury"]
+    ];
+    var wynik = document.createElement("div");
+    wynik.className = "wynik"; wynik.setAttribute("aria-live", "polite");
+    CZ.forEach(function (c, i) {
+      var w = document.createElement("div"); w.className = "wiersz";
+      var s = document.createElement("strong"); s.textContent = c[0]; w.appendChild(s);
+      var o = document.createElement("div"); o.className = "opcje";
+      for (var j = 1; j <= 3; j++) {
+        var lab = document.createElement("label");
+        var inp = document.createElement("input");
+        inp.type = "radio"; inp.name = "cz" + i; inp.value = String(j - 2);
+        if (j === 2) inp.checked = true;
+        inp.addEventListener("change", licz);
+        lab.appendChild(inp); lab.appendChild(document.createTextNode(c[j]));
+        o.appendChild(lab);
+      }
+      w.appendChild(o); kont.appendChild(w);
+    });
+    kont.appendChild(wynik);
+    function licz() {
+      var zw = 0, kl = 0;
+      CZ.forEach(function (c, i) {
+        var v = parseInt(kont.querySelector("input[name=cz" + i + "]:checked").value, 10);
+        if (v < 0) zw++; else if (v > 0) kl++;
+      });
+      var t;
+      if (zw === 0 && kl === 0) t = "Wszystkie czynniki ustawiono jako pośrednie: oba podejścia są możliwe, a decyzję przesądzą inne względy.";
+      else if (zw > kl) t = "Czynniki sprzyjające podejściu zwinnemu: " + zw + ", klasycznemu: " + kl + ". Przeważa środowisko zwinne" + (kl ? ", ale wyjątki traktuj jak ryzyka do opanowania." : ".");
+      else if (kl > zw) t = "Czynniki sprzyjające podejściu klasycznemu: " + kl + ", zwinnemu: " + zw + ". Przeważa środowisko klasyczne" + (zw ? ", ale wyjątki traktuj jak ryzyka do opanowania." : ".");
+      else t = "Czynniki sprzyjające obu podejściom: po " + zw + ". Warto rozważyć układ hybrydowy.";
+      wynik.textContent = t;
+    }
+    licz();
+  })();
+})();
 </script>
 </body>
 </html>
