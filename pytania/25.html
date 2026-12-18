@@ -7,6 +7,38 @@
 <script>try{var m=localStorage.getItem("obrona-motyw");if(m)document.documentElement.setAttribute("data-motyw",m)}catch(e){}</script>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  /* Dodatki do wizualizacji tej strony (kolory z motywu). */
+  .w25 { text-align: left; }
+  figure.rysunek.w25 > canvas { display: block; width: 100%; height: 17rem; background: var(--powierzchnia); border: 1px solid var(--linia); border-radius: var(--promien); }
+    .w25-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .5rem 1.4rem; margin: .7rem 0 .4rem; font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); }
+  .w25-panel label { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; align-items: center; }
+  .w25-panel label span.n { grid-column: 1 / -1; color: var(--tekst); font-weight: 600; }
+  .w25-panel input[type="range"] { width: 100%; min-width: 0; accent-color: var(--akcent); grid-column: 1 / -1; }
+  .w25-przyciski { display: flex; flex-wrap: wrap; gap: .45rem .8rem; align-items: center; margin: .4rem 0; font-family: var(--font-ui); font-size: .85rem; color: var(--tekst-2); }
+  .w25-przyciski label { display: inline-flex; gap: .3rem; align-items: center; cursor: pointer; }
+  .w25-wynik { font-family: var(--font-ui); font-size: .88rem; margin: .4rem 0 0; color: var(--tekst-2); display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; }
+  .w25-wynik b { color: var(--tekst); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .w25-stan { font-weight: 700; }
+  .w25-stan[data-ok="1"] { color: var(--ok); }
+  .w25-stan[data-ok="0"] { color: var(--blad); }
+  .w25-stan[data-ok="g"] { color: var(--ostrzezenie); }
+  .w25-legenda { display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-family: var(--font-ui); font-size: .8rem; color: var(--tekst-2); margin: .4rem 0 0; }
+  .w25-legenda i { display: inline-block; width: 1.4rem; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: .3rem; }
+  .w25-legenda i.kr { border-top-style: dashed; }
+  .w25-legenda i.pt { width: .6rem; height: .6rem; border: 0; border-radius: 50%; background: var(--tekst); }
+  .w25-legenda i.pas { height: .8rem; border: 0; background: color-mix(in srgb, var(--blad) 35%, transparent); }
+  svg .t-blok { fill: var(--powierzchnia); stroke: var(--tekst-2); stroke-width: 1.5; }
+  svg .t-blok.cyfr { fill: var(--akcent-tlo); stroke: var(--akcent); }
+  svg .t-nazwa { font-family: var(--font-ui); font-size: 14px; font-weight: 600; fill: var(--tekst); text-anchor: middle; }
+  svg .t-opis { font-family: var(--font-ui); font-size: 13px; fill: var(--tekst-2); text-anchor: middle; }
+  svg .t-blad { font-family: var(--font-ui); font-size: 13px; fill: var(--blad); text-anchor: middle; }
+  svg .t-strefa { font-family: var(--font-ui); font-size: 12px; font-weight: 600; fill: var(--tekst-3); text-anchor: middle; }
+  svg .t-strzalka { stroke: var(--tekst-2); stroke-width: 1.8; fill: none; marker-end: url(#p25-grot); }
+  svg .t-nawias { stroke: var(--tekst-3); stroke-width: 1.5; fill: none; }
+  svg .t-grot { fill: var(--tekst-2); }
+  svg .t-sygnal { font-family: var(--font-kod); font-size: 13px; fill: var(--tekst); text-anchor: middle; }
+</style>
 </head>
 <body data-strona="pytanie" data-nr="25">
 <main class="uklad">
@@ -26,34 +58,233 @@
   <section class="sciaga" id="sciaga">
     <h2>Ściąga</h2>
     <ol>
-      <li class="zaslepka">5–7 punktów do powiedzenia: w przygotowaniu.</li>
+      <li><b>Twierdzenie:</b> sygnał o paśmie ograniczonym do \(f_{\max}\), próbkowany równomiernie z \(f_s &gt; 2f_{\max}\), jest jednoznacznie wyznaczony przez próbki i odtwarza się wzorem Whittakera–Shannona (suma funkcji sinc). Nierówność jest ostra.</li>
+      <li><b>Autorzy:</b> Whittaker 1915 (szereg kardynalny, matematyka), Nyquist 1928 (tempo sygnalizacji telegraficznej), Kotielnikow 1933 (wprowadził do teorii łączności w ZSRR), Shannon 1949 (sformułowanie, dowód, zastosowanie; sam pisał, że to „wiedza powszechna” w technice łączności).</li>
+      <li><b>Pojęcia:</b> częstotliwość Nyquista \(= f_s/2\) (cecha próbkowania); tempo (częstość) Nyquista \(= 2f_{\max}\) (cecha sygnału, minimalne \(f_s\)).</li>
+      <li><b>Aliasing:</b> próbkowanie powiela widmo co \(f_s\); gdy kopie nachodzą, składowa \(f\) udaje \(f_a = |f - k f_s|\) i strata jest nieodwracalna. Remedium: analogowy filtr antyaliasingowy przed próbkowaniem, nadpróbkowanie.</li>
+      <li><b>Rekonstrukcja:</b> idealnie filtr prostokątny (interpolacja sinc); w praktyce przetwornik C/A z podtrzymaniem zerowego rzędu (spadek do \(2/\pi\), −3,9 dB przy \(f_s/2\)) i filtr rekonstrukcyjny.</li>
+      <li><b>Ograniczenia:</b> brak sygnałów ściśle ograniczonych pasmowo; filtry nieidealne (stąd 44,1 kHz dla pasma 20 kHz); kwantyzacja, SNR \(\approx 6{,}02N + 1{,}76\) dB (sinus pełnej skali, szum równomierny); jitter zegara; skończona liczba próbek.</li>
+      <li><b>Próbkowanie pasmowe:</b> liczy się szerokość pasma \(B\), nie \(f_{\max}\): sygnał w wąskim pasmie wysoko w widmie można próbkować wolniej niż \(2f_H\), ale zapas jest wtedy mały.</li>
     </ol>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="a">
-    <h2><span class="litera">a.</span> Sformułowanie twierdzenia i jego znaczenie.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="a. Sformułowanie i znaczenie"><span class="litera">a.</span> Sformułowanie twierdzenia i jego znaczenie.</h2>
+
+    <h3>Sformułowanie</h3>
+    <p>Niech sygnał \(x(t)\) będzie ograniczony pasmowo: jego widmo \(X(f)\) jest równe zeru dla \(|f| &gt; f_{\max}\). Jeśli próbkujemy go równomiernie z częstotliwością \(f_s = 1/T\) i
+      \(f_s &gt; 2 f_{\max}\), to próbki \(x(nT)\) wyznaczają sygnał jednoznacznie, a sam sygnał odtwarza się ze wzoru:</p>
+    <div class="wzor">$$ x(t) = \sum_{n=-\infty}^{\infty} x(nT)\,\operatorname{sinc}\!\left(\frac{t - nT}{T}\right), \qquad \operatorname{sinc}(u) = \frac{\sin \pi u}{\pi u}. $$</div>
+    <p>Shannon podał to w 1949 roku jako Twierdzenie 1: funkcja niezawierająca częstotliwości wyższych niż \(W\) Hz jest całkowicie określona przez swoje wartości w punktach rozmieszczonych co \(1/2W\) sekundy <a class="cyt" href="#zr-shannon"></a>.
+      Nierówność w warunku musi być ostra. Dla sinusa o częstotliwości dokładnie \(f_s/2\) próbki zależą od fazy: jeśli próbkujemy w chwilach przejścia przez zero, wszystkie są zerami i amplituda ginie (obliczenie własne, widać to w animacji w podpunkcie b).</p>
+
+    <h3>Dwa pojęcia, które łatwo pomylić</h3>
+    <figure class="tabela">
+      <figcaption>Nazewnictwo wokół twierdzenia (nazwy polskie bywają w literaturze stosowane zamiennie, dlatego przy odpowiedzi warto podać wzór)</figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Pojęcie</th><th>Wzór</th><th>Czego jest cechą</th></tr></thead>
+        <tbody>
+          <tr><td>częstotliwość próbkowania</td><td>\(f_s = 1/T\)</td><td>układu próbkującego</td></tr>
+          <tr><td>częstotliwość Nyquista (<i>Nyquist frequency</i>)</td><td>\(f_s/2\)</td><td>próbkowania: górna granica pasma, które da się poprawnie odtworzyć</td></tr>
+          <tr><td>częstość, czyli tempo Nyquista (<i>Nyquist rate</i>)</td><td>\(2 f_{\max}\)</td><td>sygnału: najmniejsza dopuszczalna \(f_s\) (przy ostrej nierówności: dolna granica)</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+    <p>Termin „częstotliwość Nyquista” wprowadził Shannon, doceniając wkład Nyquista w teorię łączności <a class="cyt" href="#zr-unser"></a>. Rozróżnienie częstotliwość/tempo to wiedza ogólna, przyjęta w literaturze angielskiej.</p>
+
+    <h3>Czyje to twierdzenie</h3>
+    <figure class="tabela">
+      <figcaption>Wkład kolejnych autorów <a class="cyt" href="#zr-unser"></a> <a class="cyt" href="#zr-nyquist"></a></figcaption>
+      <div class="tabela-przewijana"><table>
+        <thead><tr><th>Rok</th><th>Autor</th><th>Wkład</th></tr></thead>
+        <tbody>
+          <tr><td>1915</td><td>E. T. Whittaker</td><td>wzór interpolacyjny (szereg kardynalny) w matematyce</td></tr>
+          <tr><td>1928</td><td>H. Nyquist</td><td>wyniki o tempie sygnalizacji w telegrafii: liczba niezależnych elementów sygnału jest rzędu dwukrotności pasma</td></tr>
+          <tr><td>1933</td><td>W. A. Kotielnikow</td><td>wprowadził twierdzenie do teorii łączności w literaturze rosyjskiej</td></tr>
+          <tr><td>1949</td><td>C. E. Shannon</td><td>sformułowanie, dowód i zastosowanie w teorii łączności</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+    <p>Whittakera, Kotielnikowa i Shannona łączy Unser <a class="cyt" href="#zr-unser"></a>, który zauważa też, że Shannon nie przypisywał sobie wyniku, bo pisał, że jest to „wiedza powszechna” w technice łączności. Sam Shannon zaznacza, że matematycy znali twierdzenie w innych postaciach, ale w teorii łączności nie było ono jawnie zapisane; Nyquista i Gabora wymienia jako tych, którzy wskazali, że potrzeba około \(2TW\) liczb <a class="cyt" href="#zr-shannon"></a>.
+      Nyquist w 1928 roku nie podał twierdzenia o próbkowaniu: z analizy sygnału telegraficznego wyprowadził, że do wyznaczenia fali złożonej z \(N\) elementów wystarcza około \(N/2\) składowych sinusoidalnych, czyli pasmo o połowę mniejsze niż szybkość sygnalizacji <a class="cyt" href="#zr-nyquist"></a>. Szersze omówienie wariantów i uogólnień daje przegląd Jerriego <a class="cyt" href="#zr-jerri"></a>.</p>
+
+    <h3>Widmo po próbkowaniu i znaczenie</h3>
+    <p>Próbkowanie to mnożenie sygnału przez grzebień impulsów Diraca. W dziedzinie częstotliwości odpowiada to splotowi z grzebieniem, więc widmo powtarza się co \(f_s\):</p>
+    <div class="wzor">$$ X_s(f) = \frac{1}{T}\sum_{k=-\infty}^{\infty} X\!\left(f - k f_s\right). $$</div>
+    <p>Jeśli \(f_s &gt; 2 f_{\max}\), kopie się nie stykają i filtr dolnoprzepustowy wycina tę z \(k=0\), co jest istotą dowodu. Twierdzenie mówi więc, że zamiana sygnału na ciąg liczb nie traci informacji, o ile próbki są dostatecznie gęste.
+      Na tym opiera się cyfrowe przetwarzanie sygnałów i cyfrowa telekomunikacja: w telefonii z modulacją PCM próbkuje się z częstotliwością 8 kHz, a pasmo mowy ma nieco ponad 3 kHz; w audio stosuje się 44,1 i 48 kHz przy paśmie słyszalnym do około 20 kHz; w obrazach próbkuje się w przestrzeni (piksele). Wszystko to wiedza ogólna.</p>
+
+    <figure class="rysunek w25" id="w-widmo">
+      <canvas id="c-widmo" role="img" aria-label="Widmo sygnału po próbkowaniu: trójkątne kopie widma co częstotliwość próbkowania; przy zbyt niskiej częstotliwości sąsiednie kopie nachodzą na siebie"></canvas>
+      <div class="w25-panel">
+        <label><span class="n">Pasmo sygnału \(f_{\max}\): <output id="o-fm">4</output> kHz</span><input id="r-fm" type="range" min="1" max="10" step="0.5" value="4"></label>
+        <label><span class="n">Częstotliwość próbkowania \(f_s\): <output id="o-fs1">12</output> kHz</span><input id="r-fs1" type="range" min="4" max="24" step="0.5" value="12"></label>
+      </div>
+      <div class="w25-legenda"><span><i style="border-color: var(--wykres-1)"></i>widmo sygnału (k = 0)</span><span><i class="kr" style="border-color: var(--wykres-2)"></i>kopie \(k \ne 0\)</span><span><i style="border-color: var(--akcent)"></i>suma (widmo po próbkowaniu)</span><span><i class="pas"></i>nakładanie kopii</span></div>
+      <p class="w25-wynik" id="wy-widmo"></p>
+      <figcaption>Widmo po próbkowaniu: kopie widma sygnału, powtarzane co \(f_s\) (poglądowy sygnał o widmie trójkątnym, wartości w kHz są poglądowe). Zwiększ \(f_{\max}\) albo zmniejsz \(f_s\), aż kopie się nałożą; kropkowana ramka to idealny filtr rekonstrukcyjny \([-f_s/2, f_s/2]\).</figcaption>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="b">
-    <h2><span class="litera">b.</span> Zjawisko aliasingu jako konsekwencja niespełnienia założeń twierdzenia.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="b. Aliasing"><span class="litera">b.</span> Zjawisko aliasingu jako konsekwencja niespełnienia założeń twierdzenia.</h2>
+
+    <h3>Dlaczego powstaje alias</h3>
+    <p>Gdy \(f_s \le 2 f_{\max}\), kopie widma nakładają się i w pasmie podstawowym sumują się składowe, które pierwotnie leżały w różnych miejscach. Najprościej widać to dla jednej sinusoidy. Dla składowej o częstotliwości \(f\) i dowolnej liczby całkowitej \(k\)
+      zachodzi \(\cos(2\pi f nT) = \cos(2\pi (f - k f_s) nT)\), bo \(k f_s nT = kn\) jest liczbą całkowitą (obliczenie własne). Próbki sinusa o częstotliwości \(f\) są więc dokładnie takie same, jak próbki sinusa o częstotliwości pozornej:</p>
+    <div class="wzor">$$ f_a = \left| f - k f_s \right|, \qquad k = \operatorname{round}\!\left(\frac{f}{f_s}\right), \quad 0 \le f_a \le \frac{f_s}{2}. $$</div>
+    <p>Przykład: ton 7 kHz próbkowany z częstotliwością 8 kHz daje próbki identyczne z tonem 1 kHz. Po próbkowaniu nie da się tego rozróżnić, bo jeden ciąg próbek pasuje do nieskończenie wielu sinusoid \(f_a + k f_s\); informacja jest utracona nieodwracalnie. Rekonstrukcja z próbek zawsze zwraca składową o częstotliwości z przedziału \([0, f_s/2]\), czyli alias.</p>
+
+    <figure class="rysunek w25" id="w-czas">
+      <canvas id="c-czas" role="img" aria-label="Sinusoida, jej próbki, sygnał odtworzony z próbek metodą sinc oraz sygnał pozorny (alias), gdy częstotliwość próbkowania jest za niska"></canvas>
+      <div class="w25-panel">
+        <label><span class="n">Częstotliwość sygnału \(f\): <output id="o-f">4</output> Hz</span><input id="r-f" type="range" min="0.5" max="40" step="0.5" value="4"></label>
+        <label><span class="n">Częstotliwość próbkowania \(f_s\): <output id="o-fs2">16</output> Hz</span><input id="r-fs2" type="range" min="4" max="40" step="1" value="16"></label>
+      </div>
+      <div class="w25-przyciski">
+        <button class="przycisk" id="b-przemiataj" type="button">▶ Przemiataj \(f\)</button>
+        <label><input type="radio" name="faza" value="cos" checked> cos</label>
+        <label><input type="radio" name="faza" value="sin"> sin</label>
+        <span>(przy \(f = f_s/2\) sinus daje próbki zerowe)</span>
+      </div>
+      <div class="w25-legenda"><span><i style="border-color: var(--wykres-1)"></i>sygnał oryginalny</span><span><i style="border-color: var(--wykres-2)"></i>odtworzony z próbek (sinc)</span><span><i class="kr" style="border-color: var(--wykres-4)"></i>alias \(f_a\) (wzór)</span><span><i class="pt"></i>próbki</span></div>
+      <p class="w25-wynik" id="wy-czas"></p>
+      <figcaption>Sinusoida i jej próbkowanie w oknie 1 s (wartości poglądowe). Dopóki \(f &lt; f_s/2\), krzywa odtworzona z próbek pokrywa się z oryginałem; powyżej tej granicy pokrywa się z aliasem, a oryginał przebiega „między” próbkami. Przycisk przemiata \(f\) w górę i widać „zawijanie” częstotliwości pozornej.</figcaption>
+    </figure>
+
+    <h3>Przykłady i zapobieganie</h3>
+    <p>To samo zjawisko widać w filmie, gdy koła wozu wydają się kręcić wolno lub do tyłu (klatki to próbki w czasie), w obrazach jako mora i w audio jako dźwięki, których nie było w sygnale (wiedza ogólna).</p>
+    <p>Zapobiega się temu filtrem antyaliasingowym: dolnoprzepustowym filtrem analogowym przed próbkowaniem, który tłumi składowe powyżej \(f_s/2\). Musi on być analogowy, bo po próbkowaniu alias jest już nieodróżnialny od sygnału. Drugim sposobem jest nadpróbkowanie: próbkuje się wielokrotnie szybciej, niż wymaga pasmo użyteczne, co pozwala użyć łagodnego filtra analogowego, a potem zmniejsza się częstotliwość próbkowania cyfrowo (wiedza ogólna, szerzej w <a class="cyt" href="#zr-oppenheim"></a>).</p>
+
+    <h3>Próbkowanie pasmowe</h3>
+    <p>Twierdzenie jest silniejsze, niż sugeruje zapis z \(f_{\max}\): liczy się szerokość pasma \(B\). Sygnał zajmujący pasmo \([f_L, f_H]\) można próbkować wolniej niż \(2f_H\), jeśli kopie widma ułożą się obok siebie bez nakładania. Warunek na \(f_s\) to
+      \( 2f_H/n \le f_s \le 2f_L/(n-1)\) dla całkowitego \(n\) z zakresu \(1 \le n \le \lfloor f_H/B \rfloor\) (wiedza ogólna, sprawdzone numerycznie). Przykład poglądowy: pasmo 70–80 MHz i \(n = 7\) daje \(f_s\) od 22,86 do 23,33 MHz zamiast ponad 160 MHz. Tu aliasing jest wykorzystany świadomie do przeniesienia pasma w dół.
+      Granica \(f_s = 2B\) jest osiągalna tylko wtedy, gdy \(f_H/B\) jest liczbą całkowitą, i to bez zapasu (w przykładzie \(n = 8\) daje jedną wartość, 20 MHz), więc każda niedoskonałość wywoła aliasing. Szum spoza pasma również się składa do pasma użytecznego, więc stosunek sygnału do szumu nie zostaje zachowany <a class="cyt" href="#zr-vaughan"></a>.</p>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="c">
-    <h2><span class="litera">c.</span> Proces rekonstrukcji sygnału analogowego z próbek.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="c. Rekonstrukcja"><span class="litera">c.</span> Proces rekonstrukcji sygnału analogowego z próbek.</h2>
+
+    <h3>Rekonstrukcja idealna</h3>
+    <p>Rekonstrukcja z dowodu to filtracja dolnoprzepustowa o charakterystyce prostokątnej: przepuszcza pasmo \([-f_s/2, f_s/2]\) ze wzmocnieniem \(T\) i całkowicie tłumi resztę, czyli usuwa wszystkie kopie widma oprócz podstawowej. W dziedzinie czasu odpowiedź impulsowa takiego filtra to funkcja sinc, więc wynik jest sumą funkcji sinc przesuniętych o kolejne próbki i przeskalowanych ich wartościami, czyli wzorem Whittakera–Shannona z podpunktu a.
+      Każda funkcja sinc w chwili „swojej” próbki równa się 1, a w pozostałych chwilach próbkowania zeru, więc krzywa przechodzi dokładnie przez wszystkie próbki. Wzór jest dokładny tylko dla sygnału o paśmie ograniczonym.</p>
+    <p>W praktyce nie da się go zrealizować: sinc rozciąga się od minus do plus nieskończoności (filtr nieprzyczynowy) i maleje wolno, jak \(1/t\), więc trzeba by uwzględniać bardzo wiele próbek <a class="cyt" href="#zr-unser"></a>.</p>
+
+    <figure class="rysunek w25" id="w-rek">
+      <canvas id="c-rek" role="img" aria-label="Sygnał, jego próbki oraz dwie rekonstrukcje: gładka suma funkcji sinc i schodkowe podtrzymanie zerowego rzędu"></canvas>
+      <div class="w25-panel">
+        <label><span class="n">Częstotliwość próbkowania \(f_s\): <output id="o-fs3">10</output> Hz (sygnał ma składowe 1,2 i 2,9 Hz)</span><input id="r-fs3" type="range" min="4" max="24" step="1" value="10"></label>
+      </div>
+      <div class="w25-przyciski">
+        <button class="przycisk" id="b-anim" type="button">▶ Animuj dodawanie funkcji sinc</button>
+        <button class="przycisk" id="b-calosc" type="button">Pokaż całość</button>
+        <label><input type="checkbox" id="k-sinc" checked> rekonstrukcja sinc</label>
+        <label><input type="checkbox" id="k-zoh" checked> podtrzymanie ZOH</label>
+        <label><input type="checkbox" id="k-jedn"> pojedyncze funkcje sinc</label>
+      </div>
+      <div class="w25-legenda"><span><i style="border-color: var(--wykres-1)"></i>sygnał oryginalny</span><span><i style="border-color: var(--wykres-2)"></i>suma sinc</span><span><i style="border-color: var(--wykres-3)"></i>ZOH (schodki)</span><span><i class="pt"></i>próbki</span></div>
+      <p class="w25-wynik" id="wy-rek"></p>
+      <figcaption>Rekonstrukcja z próbek: suma funkcji sinc i podtrzymanie zerowego rzędu (ZOH). Błąd (RMS) liczony jest w środkowym przedziale 0,5–1,5 s, aby pominąć efekt brzegów obciętej sumy. Dla \(f_s\) poniżej około 6 Hz widać aliasing składowej 2,9 Hz. Sygnał i wartości są poglądowe.</figcaption>
+    </figure>
+
+    <h3>Rekonstrukcja praktyczna</h3>
+    <p>Przetwornik C/A najczęściej utrzymuje każdą wartość przez cały okres \(T\), czyli stosuje podtrzymanie zerowego rzędu (ZOH). Daje to sygnał schodkowy, a matematycznie jest to filtracja ciągu impulsów filtrem o odpowiedzi prostokątnej o długości \(T\), z transmitancją
+      \(H(f) = T\,\operatorname{sinc}(fT)\,e^{-j\pi f T}\) (wiedza ogólna, szerzej <a class="cyt" href="#zr-oppenheim"></a>). Ma to trzy skutki:</p>
+    <ul>
+      <li>spadek charakterystyki w paśmie użytecznym: przy \(f_s/2\) wzmocnienie wynosi \(\operatorname{sinc}(1/2) = 2/\pi\), czyli około −3,9 dB (obliczenie własne), co koryguje się cyfrowym filtrem odwrotnym lub w torze analogowym;</li>
+      <li>kopie widma nie są wycinane, tylko tłumione zerami sinc w wielokrotnościach \(f_s\), więc potrzebny jest analogowy filtr rekonstrukcyjny, który usunie pozostałości;</li>
+      <li>opóźnienie równe \(T/2\).</li>
+    </ul>
+    <p>Stromość filtra rekonstrukcyjnego ogranicza się nadpróbkowaniem: cyfrowy filtr interpolujący zwiększa częstotliwość próbkowania kilka razy przed przetwornikiem, kopie widma odsuwają się od pasma użytecznego i wystarcza łagodny filtr analogowy (wiedza ogólna, <a class="cyt" href="#zr-oppenheim"></a>). Unser zauważa też, że wzór sinc rzadko stosuje się wprost, zwłaszcza w obrazach, i zastępuje się go prostszymi interpolatorami <a class="cyt" href="#zr-unser"></a>.</p>
+
+    <figure class="rysunek">
+      <div class="svg-przewijany"><svg viewBox="0 0 960 220" width="960" role="img" aria-label="Tor przetwarzania: sygnał analogowy x(t), filtr antyaliasingowy, układ próbkująco-pamiętający, przetwornik A/C, przetwarzanie cyfrowe DSP, przetwornik C/A z podtrzymaniem, filtr rekonstrukcyjny, sygnał analogowy y(t)">
+        <defs><marker id="p25-grot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="t-grot"/></marker></defs>
+        <text class="t-sygnal" x="30" y="109">x(t)</text>
+        <path class="t-strzalka" d="M52 105 H78"/>
+        <g>
+          <rect class="t-blok" x="80" y="78" width="104" height="56" rx="8"/><text class="t-nazwa" x="132" y="102">Filtr AA</text><text class="t-opis" x="132" y="120">dolnoprzep.</text>
+          <text class="t-opis" x="132" y="156">tłumi \(f &gt; f_s/2\)</text><text class="t-blad" x="132" y="173">aliasing</text>
+        </g>
+        <path class="t-strzalka" d="M184 106 H207"/>
+        <g>
+          <rect class="t-blok" x="208" y="78" width="104" height="56" rx="8"/><text class="t-nazwa" x="260" y="102">S&amp;H</text><text class="t-opis" x="260" y="120">próbkuj i trzymaj</text>
+          <text class="t-opis" x="260" y="156">chwyta wartość</text><text class="t-blad" x="260" y="173">jitter</text>
+        </g>
+        <path class="t-strzalka" d="M312 106 H335"/>
+        <g>
+          <rect class="t-blok cyfr" x="336" y="78" width="104" height="56" rx="8"/><text class="t-nazwa" x="388" y="102">ADC</text><text class="t-opis" x="388" y="120">N bitów</text>
+          <text class="t-opis" x="388" y="156">kwantyzacja</text><text class="t-blad" x="388" y="173">szum kwantyzacji</text>
+        </g>
+        <path class="t-strzalka" d="M440 106 H463"/>
+        <g>
+          <rect class="t-blok cyfr" x="464" y="78" width="104" height="56" rx="8"/><text class="t-nazwa" x="516" y="102">DSP</text><text class="t-opis" x="516" y="120">przetwarzanie</text>
+          <text class="t-opis" x="516" y="156">obliczenia na liczbach</text><text class="t-blad" x="516" y="173">zaokrąglenia</text>
+        </g>
+        <path class="t-strzalka" d="M568 106 H591"/>
+        <g>
+          <rect class="t-blok cyfr" x="592" y="78" width="104" height="56" rx="8"/><text class="t-nazwa" x="644" y="102">DAC</text><text class="t-opis" x="644" y="120">ZOH</text>
+          <text class="t-opis" x="644" y="156">sygnał schodkowy</text><text class="t-blad" x="644" y="173">spadek sinc</text>
+        </g>
+        <path class="t-strzalka" d="M696 106 H719"/>
+        <g>
+          <rect class="t-blok" x="720" y="78" width="104" height="56" rx="8"/><text class="t-nazwa" x="772" y="98">Filtr</text><text class="t-nazwa" x="772" y="115">rekonstrukcyjny</text>
+          <text class="t-opis" x="772" y="156">usuwa kopie</text><text class="t-blad" x="772" y="173">skończona stromość</text>
+        </g>
+        <path class="t-strzalka" d="M824 106 H870"/>
+        <text class="t-sygnal" x="900" y="109">y(t)</text>
+        <path class="t-nawias" d="M80 60 V54 H312 V60"/><text class="t-strefa" x="196" y="46">analogowo</text>
+        <path class="t-nawias" d="M336 60 V54 H696 V60"/><text class="t-strefa" x="516" y="46">cyfrowo (ciąg liczb)</text>
+        <path class="t-nawias" d="M720 60 V54 H824 V60"/><text class="t-strefa" x="772" y="46">analogowo</text>
+      </svg></div>
+      <figcaption>Tor przetwarzania sygnału: pod każdym blokiem jego zadanie, a na czerwono dominujące źródło błędu. Bloki cyfrowe zaznaczono kolorem. Schemat własny, na podstawie wiedzy ogólnej.</figcaption>
+    </figure>
   </section>
 
+  <!-- ===================================================================== -->
   <section class="podpunkt" id="d">
-    <h2><span class="litera">d.</span> Rzeczywiste ograniczenia a idealny model.</h2>
-    <p class="zaslepka">Opracowanie w przygotowaniu.</p>
+    <h2 data-krotko="d. Ograniczenia rzeczywiste"><span class="litera">d.</span> Rzeczywiste ograniczenia a idealny model.</h2>
+
+    <p>Twierdzenie opisuje model idealny: sygnał ściśle ograniczony pasmowo, nieskończenie wiele próbek, idealne filtry i próbkowanie w dokładnie równych chwilach. Unser wymienia trzy odstępstwa: rzeczywiste sygnały nigdy nie są dokładnie ograniczone pasmowo, nie ma idealnego filtra dolnoprzepustowego, a wzór sinc rzadko stosuje się wprost <a class="cyt" href="#zr-unser"></a>.</p>
+
+    <h3>Pasmo i filtry</h3>
+    <p>Sygnał skończony w czasie ma widmo nieskończone. Shannon zaznacza, że nie da się spełnić obu warunków dokładnie: można jedynie utrzymać widmo w paśmie i mieć funkcję bardzo małą poza przedziałem czasu <a class="cyt" href="#zr-shannon"></a>. Dlatego aliasing można tylko ograniczyć poniżej akceptowalnego poziomu. Filtry mają skończoną stromość, więc potrzebny jest zapas: dla płyty CD, \(f_s = 44{,}1\) kHz, pasmo użyteczne to 20 kHz, a pasmo przejściowe filtra zajmuje 20–24,1 kHz.
+      Składowa 24,1 kHz zawinęłaby się dokładnie na 20 kHz, bo \(44{,}1 - 24{,}1 = 20\) (obliczenie własne), dlatego filtr musi ją już silnie tłumić.</p>
+
+    <h3>Kwantyzacja</h3>
+    <p>Przetwornik A/C zamienia próbki na liczby \(N\)-bitowe i dodaje błąd kwantyzacji. Przy założeniach: kwantyzator równomierny o kroku \(\Delta\), sygnał to sinus o pełnej skali (amplituda \(2^{N-1}\Delta\)), brak przesterowania, a błąd kwantyzacji ma rozkład równomierny w przedziale \([-\Delta/2, \Delta/2]\), jest nieskorelowany z sygnałem i biały, moc szumu wynosi \(\Delta^2/12\), a moc sygnału \(2^{2N-3}\Delta^2\). Stąd (obliczenie własne, wynik standardowy):</p>
+    <div class="wzor">$$ \mathrm{SNR} = 10\log_{10}\frac{2^{2N-3}\Delta^2}{\Delta^2/12} = 10\log_{10}\!\left(\tfrac{3}{2}\,2^{2N}\right) \approx 6{,}02\,N + 1{,}76\ \text{dB}. $$</div>
+    <p>Każdy dodatkowy bit poprawia więc SNR o około 6 dB. Przy nadpróbkowaniu \(M\) razy szum rozkłada się na szersze pasmo i po filtracji zyskuje się około \(10\log_{10}M\) dB (wiedza ogólna).</p>
+
+    <figure class="rysunek w25" id="w-kw">
+      <canvas id="c-kw" role="img" aria-label="Sinus, jego wersja skwantowana N-bitowo i błąd kwantyzacji"></canvas>
+      <div class="w25-panel">
+        <label><span class="n">Rozdzielczość \(N\): <output id="o-n">3</output> bity (kroków: <output id="o-kr">8</output>)</span><input id="r-n" type="range" min="1" max="8" step="1" value="3"></label>
+      </div>
+      <p class="w25-wynik" id="wy-kw"></p>
+      <div class="wykres"><canvas id="wykres-snr" role="img" aria-label="Wykres SNR w funkcji liczby bitów: prosta teoretyczna 6,02 N plus 1,76 dB i punkty z symulacji"></canvas></div>
+      <figcaption>Błąd kwantyzacji sinusa o pełnej skali (u góry sygnał i wersja skwantowana, na dole błąd w granicach \(\pm\Delta/2\)). Wykres: SNR teoretyczny \(6{,}02N + 1{,}76\) dB i SNR z symulacji w przeglądarce (65 536 próbek sinusa, kwantyzator równomierny); dla \(N = 1\) założenie o białym szumie przestaje być dobre.</figcaption>
+    </figure>
+
+    <h3>Jitter, szum i skończony czas</h3>
+    <p>Chwile próbkowania nie są idealnie równe: niedokładność zegara (jitter, \(\sigma_t\)) zamienia się na błąd amplitudy tym większy, im szybciej zmienia się sygnał. Dla sinusa o częstotliwości \(f\) ogranicza to SNR do około \(-20\log_{10}(2\pi f \sigma_t)\) dB (wiedza ogólna). Przykład: \(f = 20\) kHz i \(\sigma_t = 1\) ns daje około 78 dB, czyli równoważnik około 12,7 bita (obliczenie własne), więc jitter może ograniczać przetwornik 16-bitowy.
+      Walden na podstawie przeglądu przetworników podaje, że poniżej około 2 MS/s rozdzielczość ogranicza szum termiczny, od około 2 MS/s do około 4 GS/s niepewność chwili próbkowania (rozdzielczość spada średnio o bit na podwojenie częstotliwości), a przy jeszcze wyższych częstotliwościach niejednoznaczność komparatorów (na podstawie streszczenia pracy) <a class="cyt" href="#zr-walden"></a>. Dochodzą jeszcze nieliniowości i skończony czas akwizycji układu S&amp;H.</p>
+    <p>Wreszcie próbek jest zawsze skończenie wiele: obcięta suma sinc daje błąd rekonstrukcji, a analiza widmowa krótkiego fragmentu daje przeciek widma (pytanie 30). Przegląd Jerriego omawia błędy tych rozwinięć: obcięcia, aliasingu i jitteru <a class="cyt" href="#zr-jerri"></a>. Twierdzenie pozostaje więc podstawą teorii, ale w praktyce projektuje się system z zapasem na wszystkie te błędy.</p>
   </section>
 
   <section class="zrodla" id="zrodla">
     <h2>Źródła</h2>
-    <p class="zaslepka">Źródła zostaną uzupełnione (styl IEEE).</p>
     <ol class="bibliografia">
+      <li id="zr-shannon" data-rodzaj="artykuł">C. E. Shannon, „Communication in the presence of noise,” <i>Proc. IRE</i>, vol. 37, no. 1, pp. 10–21, Jan. 1949, doi: <a href="https://doi.org/10.1109/JRPROC.1949.232969">10.1109/JRPROC.1949.232969</a>. (Cytaty z przedruku w <i>Proc. IEEE</i>, vol. 86, no. 2, 1998; dane artykułu zweryfikowane w Crossref.)</li>
+            <li id="zr-unser" data-rodzaj="artykuł">M. Unser, „Sampling—50 years after Shannon,” <i>Proc. IEEE</i>, vol. 88, no. 4, pp. 569–587, Apr. 2000, doi: <a href="https://doi.org/10.1109/5.843002">10.1109/5.843002</a>.</li>
+<li id="zr-nyquist" data-rodzaj="artykuł">H. Nyquist, „Certain topics in telegraph transmission theory,” <i>Trans. AIEE</i>, vol. 47, no. 2, pp. 617–644, Apr. 1928, doi: <a href="https://doi.org/10.1109/T-AIEE.1928.5055024">10.1109/T-AIEE.1928.5055024</a>.</li>
+      <li id="zr-jerri" data-rodzaj="artykuł">A. J. Jerri, „The Shannon sampling theorem—Its various extensions and applications: A tutorial review,” <i>Proc. IEEE</i>, vol. 65, no. 11, pp. 1565–1596, Nov. 1977, doi: <a href="https://doi.org/10.1109/PROC.1977.10771">10.1109/PROC.1977.10771</a>. (Cytowane tylko według streszczenia.)</li>
+      <li id="zr-oppenheim" data-rodzaj="podręcznik">A. V. Oppenheim and R. W. Schafer, <i>Discrete-Time Signal Processing</i>, 3rd ed. Pearson, 2010, ISBN 978-0-13-198842-2. (Dane wydawnicze zweryfikowane w Open Library; zagadnienia próbkowania, interpolacji i nadpróbkowania wskazane jako lektura uzupełniająca, wzory na stronie to wiedza ogólna.)</li>
+      <li id="zr-vaughan" data-rodzaj="artykuł">R. G. Vaughan, N. L. Scott, and D. R. White, „The theory of bandpass sampling,” <i>IEEE Trans. Signal Process.</i>, vol. 39, no. 9, pp. 1973–1984, Sep. 1991, doi: <a href="https://doi.org/10.1109/78.134430">10.1109/78.134430</a>. (Cytowane tylko według streszczenia.)</li>
+      <li id="zr-walden" data-rodzaj="artykuł">R. H. Walden, „Analog-to-digital converter survey and analysis,” <i>IEEE J. Sel. Areas Commun.</i>, vol. 17, no. 4, pp. 539–550, Apr. 1999, doi: <a href="https://doi.org/10.1109/49.761034">10.1109/49.761034</a>. (Cytowane tylko według streszczenia.)</li>
     </ol>
   </section>
 </article>
@@ -68,7 +299,250 @@
 <script src="../assets/js/pytania.js"></script>
 <script src="../assets/js/common.js"></script>
 <script>
-  /* Skrypty tej strony: wykresy (Obrona.wykres), własne animacje. */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var TAU = 2 * Math.PI;
+  var kol = {};
+  function wczytajKolory() {
+    var s = getComputedStyle(document.documentElement);
+    ["--tekst", "--tekst-2", "--tekst-3", "--linia", "--powierzchnia", "--akcent", "--akcent-tlo", "--blad",
+     "--wykres-1", "--wykres-2", "--wykres-3", "--wykres-4"].forEach(function (n) { kol[n] = s.getPropertyValue(n).trim(); });
+  }
+  function przygotuj(canvas) {
+    var dpr = window.devicePixelRatio || 1, r = canvas.getBoundingClientRect();
+    var w = Math.max(40, Math.round(r.width)), h = Math.max(40, Math.round(r.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    var c = canvas.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.font = "12px " + getComputedStyle(document.body).getPropertyValue("--font-ui");
+    return { c: c, w: w, h: h };
+  }
+  function sinc(u) { if (Math.abs(u) < 1e-9) return 1; var p = Math.PI * u; return Math.sin(p) / p; }
+  function fmt(x, d) { return x.toFixed(d).replace(".", ","); }
+  function linia(c, pts, kolor, grub, kresk) {
+    c.save(); c.beginPath(); c.strokeStyle = kolor; c.lineWidth = grub; c.setLineDash(kresk || []); c.lineJoin = "round";
+    pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); });
+    c.stroke(); c.restore();
+  }
+  function osie(c, L, T, W, H, y0, y1) {
+    c.save(); c.strokeStyle = kol["--linia"]; c.lineWidth = 1;
+    c.strokeRect(L + .5, T + .5, W, H);
+    c.beginPath(); c.moveTo(L, T + H * (y1 / (y1 - y0)) + .5); c.lineTo(L + W, T + H * (y1 / (y1 - y0)) + .5); c.stroke();
+    c.restore();
+  }
+  var odswiezacze = [];
+  function odswiez() { wczytajKolory(); odswiezacze.forEach(function (f) { f(); }); }
+
+  /* ======== 1. widmo po próbkowaniu ======== */
+  (function () {
+    var cv = $("c-widmo"), rfm = $("r-fm"), rfs = $("r-fs1");
+    var XM = 36;
+    function tri(f, fm) { var a = 1 - Math.abs(f) / fm; return a > 0 ? a : 0; }
+    function rysuj() {
+      var fm = +rfm.value, fs = +rfs.value;
+      $("o-fm").textContent = fmt(fm, fm % 1 ? 1 : 0); $("o-fs1").textContent = fmt(fs, fs % 1 ? 1 : 0);
+      var o = przygotuj(cv), c = o.c, L = 30, R = 10, T = 14, B = 56, W = o.w - L - R, H = o.h - T - B, YM = 2.05;
+      var X = function (f) { return L + (f + XM) / (2 * XM) * W; }, Y = function (v) { return T + H - v / YM * H; };
+      c.fillStyle = kol["--tekst-2"]; c.textAlign = "center";
+      // nakładanie
+      var N = Math.max(200, Math.round(W));
+      c.fillStyle = "color-mix(in srgb, " + kol["--blad"] + " 22%, transparent)";
+      for (var i = 0; i < N; i++) {
+        var f = -XM + (i + .5) / N * 2 * XM, ile = 0;
+        for (var k = -4; k <= 4; k++) if (tri(f - k * fs, fm) > 0) ile++;
+        if (ile > 1) c.fillRect(X(f - XM / N), T, W / N + 1, H);
+      }
+      // idealny filtr
+      c.save(); c.setLineDash([2, 4]); c.strokeStyle = kol["--tekst-3"]; c.lineWidth = 1.5;
+      c.strokeRect(X(-fs / 2), Y(1.05), X(fs / 2) - X(-fs / 2), Y(0) - Y(1.05)); c.restore();
+      // oś
+      c.strokeStyle = kol["--tekst-2"]; c.lineWidth = 1.2; c.beginPath(); c.moveTo(L, Y(0)); c.lineTo(L + W, Y(0)); c.stroke();
+      // kopie
+      for (var kk = -4; kk <= 4; kk++) {
+        var pts = [[X(kk * fs - fm), Y(0)], [X(kk * fs), Y(1)], [X(kk * fs + fm), Y(0)]];
+        if (kk === 0) linia(c, pts, kol["--wykres-1"], 2.6); else linia(c, pts, kol["--wykres-2"], 1.6, [5, 4]);
+      }
+      // suma
+      var suma = [];
+      for (var j = 0; j <= N; j++) { var ff = -XM + j / N * 2 * XM, s = 0; for (var q = -4; q <= 4; q++) s += tri(ff - q * fs, fm); suma.push([X(ff), Y(s)]); }
+      linia(c, suma, kol["--akcent"], 1.4);
+      // podziałka
+      c.fillStyle = kol["--tekst-2"]; c.textAlign = "center";
+      var znaczniki = [[0, "0", 0], [fm, "fmax", 0], [-fm, "−fmax", 0], [fs / 2, "fs/2", 1], [-fs / 2, "−fs/2", 1], [fs, "fs", 2], [-fs, "−fs", 2]];
+      znaczniki.forEach(function (z) {
+        var x = X(z[0]); c.strokeStyle = kol["--tekst-2"]; c.beginPath(); c.moveTo(x, Y(0)); c.lineTo(x, Y(0) + 5 + z[2] * 13); c.stroke();
+        c.fillText(z[1], x, Y(0) + 16 + z[2] * 13);
+      });
+      c.textAlign = "right"; c.fillText("f [kHz]", o.w - R, Y(0) - 6);
+      c.textAlign = "left"; c.fillText("|X|", 4, T + 10);
+      var nak = 2 * fm - fs;
+      $("wy-widmo").innerHTML = "<span>2·f<sub>max</sub> = <b>" + fmt(2 * fm, 1) + " kHz</b></span><span>f<sub>s</sub> = <b>" + fmt(fs, 1) + " kHz</b></span>" +
+        (nak < 0 ? "<span class='w25-stan' data-ok='1'>kopie rozłączne, odtwarzanie możliwe (zapas " + fmt(-nak, 1) + " kHz)</span>"
+          : (nak === 0 ? "<span class='w25-stan' data-ok='g'>kopie stykają się: warunek graniczny</span>"
+            : "<span class='w25-stan' data-ok='0'>aliasing: kopie nakładają się na " + fmt(nak, 1) + " kHz</span>"));
+    }
+    rfm.addEventListener("input", rysuj); rfs.addEventListener("input", rysuj);
+    odswiezacze.push(rysuj);
+  })();
+
+  /* ======== 2. sinusoida, próbki, alias ======== */
+  var czas = (function () {
+    var cv = $("c-czas"), rf = $("r-f"), rfs = $("r-fs2"), btn = $("b-przemiataj"), anim = 0, tPop = 0, fv = +rf.value;
+    function faza() { return document.querySelector('input[name="faza"]:checked').value === "sin" ? -Math.PI / 2 : 0; }
+    function rysuj() {
+      var f = fv, fs = +rfs.value, ph = faza();
+      $("o-f").textContent = fmt(f, f % 1 ? 1 : 0); $("o-fs2").textContent = fmt(fs, 0);
+      var o = przygotuj(cv), c = o.c, L = 34, R = 10, T = 12, B = 22, W = o.w - L - R, H = o.h - T - B, Y0 = -1.35, Y1 = 1.35;
+      var X = function (t) { return L + t * W; }, Y = function (v) { return T + (Y1 - v) / (Y1 - Y0) * H; };
+      c.strokeStyle = kol["--linia"]; c.lineWidth = 1; c.strokeRect(L + .5, T + .5, W, H);
+      c.beginPath(); c.moveTo(L, Y(0)); c.lineTo(L + W, Y(0)); c.stroke();
+      c.fillStyle = kol["--tekst-3"]; c.textAlign = "right"; c.fillText("1", L - 5, Y(1) + 4); c.fillText("−1", L - 5, Y(-1) + 4); c.fillText("0", L - 5, Y(0) + 4);
+      c.textAlign = "center"; [0, .25, .5, .75, 1].forEach(function (t) { c.fillText(fmt(t, 2) + " s", Math.min(Math.max(X(t), L + 14), L + W - 14), T + H + 15); });
+      var k = Math.round(f / fs), d = f - k * fs, fa = Math.abs(d), alias = f > fs / 2 + 1e-9;
+      var NP = Math.max(120, Math.round(W / 2)), rek = [], org = [], als = [];
+      var n0 = Math.floor(-3 * fs), n1 = Math.ceil(4 * fs), xs = [];
+      for (var n = n0; n <= n1; n++) xs.push(Math.cos(TAU * f * n / fs + ph));
+      for (var i = 0; i <= NP; i++) {
+        var t = i / NP, s = 0, u = t * fs;
+        for (var m = n0; m <= n1; m++) s += xs[m - n0] * sinc(u - m);
+        rek.push([X(t), Y(Math.max(-1.3, Math.min(1.3, s)))]);
+        org.push([X(t), Y(Math.cos(TAU * f * t + ph))]);
+        als.push([X(t), Y(Math.cos(TAU * d * t + ph))]);
+      }
+      var gr = Math.abs(f - fs / 2) < 1e-9;
+      linia(c, rek, kol["--wykres-2"], 5.5);
+      linia(c, org, kol["--wykres-1"], 1.8);
+      if (alias && !gr) linia(c, als, kol["--wykres-4"], 1.8, [6, 4]);
+      for (var q = 0; q <= fs; q++) {
+        var tq = q / fs, v = xs[q - n0];
+        c.strokeStyle = kol["--tekst"]; c.lineWidth = 1; c.beginPath(); c.moveTo(X(tq), Y(0)); c.lineTo(X(tq), Y(v)); c.stroke();
+        c.fillStyle = kol["--tekst"]; c.beginPath(); c.arc(X(tq), Y(v), 3, 0, TAU); c.fill();
+      }
+      var stan = gr ? "<span class='w25-stan' data-ok='g'>granica: f = f<sub>s</sub>/2 (warunek ostry niespełniony)</span>"
+        : (alias ? "<span class='w25-stan' data-ok='0'>aliasing: f<sub>a</sub> = |" + fmt(f, 1) + " − " + k + "·" + fmt(fs, 0) + "| = " + fmt(fa, 1) + " Hz</span>"
+          : "<span class='w25-stan' data-ok='1'>f &lt; f<sub>s</sub>/2: sygnał odtworzony poprawnie</span>");
+      $("wy-czas").innerHTML = "<span>f<sub>s</sub>/2 (Nyquista) = <b>" + fmt(fs / 2, 1) + " Hz</b></span><span>próbek w oknie: <b>" + fs + "</b></span>" + stan;
+    }
+    function krok(ts) {
+      if (!anim) return;
+      var dt = tPop ? Math.min(.1, (ts - tPop) / 1000) : 0; tPop = ts;
+      fv += 2.5 * dt; if (fv > 40) fv = .5;
+      rf.value = fv; rysuj(); anim = requestAnimationFrame(krok);
+    }
+    function przelacz() {
+      if (anim) { cancelAnimationFrame(anim); anim = 0; btn.textContent = "▶ Przemiataj f"; return; }
+      btn.textContent = "❚❚ Zatrzymaj"; tPop = 0; anim = requestAnimationFrame(krok);
+    }
+    btn.addEventListener("click", przelacz);
+    rf.addEventListener("input", function () { fv = +rf.value; rysuj(); }); rfs.addEventListener("input", rysuj);
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="faza"]'), function (e) { e.addEventListener("change", rysuj); });
+    odswiezacze.push(rysuj);
+    return { alias: function (f, fs) { var k = Math.round(f / fs); return Math.abs(f - k * fs); } };
+  })();
+
+  /* ======== 3. rekonstrukcja: sinc kontra ZOH ======== */
+  (function () {
+    var cv = $("c-rek"), rfs = $("r-fs3"), m = null, timer = 0;
+    var sig = function (t) { return 0.7 * Math.cos(TAU * 1.2 * t + 0.5) + 0.5 * Math.sin(TAU * 2.9 * t); };
+    var A = 1.4, DUR = 2;
+    function dane(fs) { var n0 = -fs, n1 = 3 * fs, p = []; for (var n = n0; n <= n1; n++) p.push({ n: n, v: sig(n / fs) }); return p; }
+    function rysuj() {
+      var fs = +rfs.value; $("o-fs3").textContent = fs;
+      var p = dane(fs), tot = p.length; if (m === null || m > tot) m = tot;
+      var o = przygotuj(cv), c = o.c, L = 34, R = 10, T = 12, B = 22, W = o.w - L - R, H = o.h - T - B;
+      var X = function (t) { return L + t / DUR * W; }, Y = function (v) { return T + (A - v) / (2 * A) * H; };
+      c.strokeStyle = kol["--linia"]; c.lineWidth = 1; c.strokeRect(L + .5, T + .5, W, H);
+      c.beginPath(); c.moveTo(L, Y(0)); c.lineTo(L + W, Y(0)); c.stroke();
+      c.fillStyle = kol["--tekst-3"]; c.textAlign = "center"; [0, .5, 1, 1.5, 2].forEach(function (t) { c.fillText(fmt(t, 1) + " s", Math.min(Math.max(X(t), L + 14), L + W - 14), T + H + 15); });
+      var NP = Math.max(200, Math.round(W)), org = [], sum = [], zoh = [], sumPelna = [];
+      c.save(); c.beginPath(); c.rect(L, T, W, H); c.clip();
+      if (document.getElementById("k-jedn").checked) {
+        p.forEach(function (q, idx) { if (idx >= m) return; var pts = []; for (var i = 0; i <= NP; i++) { var t = i / NP * DUR; pts.push([X(t), Y(q.v * sinc(t * fs - q.n))]); } linia(c, pts, kol["--tekst-3"], 1); });
+      }
+      for (var i = 0; i <= NP; i++) {
+        var t = i / NP * DUR, s = 0, sp = 0;
+        for (var j = 0; j < tot; j++) { var term = p[j].v * sinc(t * fs - p[j].n); sp += term; if (j < m) s += term; }
+        org.push([X(t), Y(sig(t))]); sum.push([X(t), Y(s)]); sumPelna.push(sp);
+        var idx = Math.floor(t * fs + 1e-9); zoh.push([X(t), Y(sig(idx / fs))]);
+      }
+      // ZOH jako schodki (ostre krawędzie)
+      if ($("k-zoh").checked) {
+        c.save(); c.beginPath(); c.strokeStyle = kol["--wykres-3"]; c.lineWidth = 2;
+        for (var q = 0; q < fs * DUR; q++) { var x0 = X(q / fs), x1 = X((q + 1) / fs), y = Y(sig(q / fs)); if (q === 0) c.moveTo(x0, y); else c.lineTo(x0, y); c.lineTo(x1, y); }
+        c.stroke(); c.restore();
+      }
+      if ($("k-sinc").checked) linia(c, sum, kol["--wykres-2"], 5);
+      linia(c, org, kol["--wykres-1"], 1.6);
+      for (var u = 0; u <= fs * DUR; u++) { var tv = u / fs, v = sig(tv); c.fillStyle = kol["--tekst"]; c.beginPath(); c.arc(X(tv), Y(v), 3, 0, TAU); c.fill(); }
+      c.restore();
+      // błąd RMS w środku
+      var e1 = 0, e2 = 0, cnt = 0;
+      for (var a = 0; a < 400; a++) { var tt = .5 + a / 400, idz = Math.floor(tt * fs + 1e-9), sp2 = 0;
+        for (var b = 0; b < tot; b++) sp2 += p[b].v * sinc(tt * fs - p[b].n);
+        e1 += Math.pow(sp2 - sig(tt), 2); e2 += Math.pow(sig(idz / fs) - sig(tt), 2); cnt++; }
+      var r1 = Math.sqrt(e1 / cnt), r2 = Math.sqrt(e2 / cnt);
+      $("wy-rek").innerHTML = "<span>sinc: kernel dodanych <b>" + m + " / " + tot + "</b></span><span>błąd RMS sinc <b>" + r1.toExponential(1).replace(".", ",") + "</b></span><span>błąd RMS ZOH <b>" + fmt(r2, 3) + "</b></span>" +
+        (fs <= 5.8 ? "<span class='w25-stan' data-ok='0'>f<sub>s</sub> ≤ 2·2,9 Hz: aliasing, sinc odtwarza alias</span>" : "");
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = 0; } $("b-anim").textContent = "▶ Animuj dodawanie funkcji sinc"; }
+    $("b-anim").addEventListener("click", function () {
+      if (timer) { stop(); return; }
+      var tot = dane(+rfs.value).length; m = 0; rysuj(); $("b-anim").textContent = "❚❚ Zatrzymaj";
+      timer = setInterval(function () { m++; var t2 = dane(+rfs.value).length; if (m >= t2) { m = t2; stop(); } rysuj(); }, Math.max(25, 3000 / tot));
+    });
+    $("b-calosc").addEventListener("click", function () { stop(); m = null; rysuj(); });
+    rfs.addEventListener("input", function () { stop(); m = null; rysuj(); });
+    ["k-sinc", "k-zoh", "k-jedn"].forEach(function (id) { $(id).addEventListener("change", rysuj); });
+    odswiezacze.push(rysuj);
+  })();
+
+  /* ======== 4. kwantyzacja ======== */
+  (function () {
+    var cv = $("c-kw"), rn = $("r-n");
+    function kwant(x, N) { var D = 2 / Math.pow(2, N), q = (Math.floor(x / D) + .5) * D, lim = 1 - D / 2; return Math.max(-lim, Math.min(lim, q)); }
+    function snrSym(N) { var L = 65536, f = 0.1234567, ps = 0, pe = 0; for (var i = 0; i < L; i++) { var x = Math.sin(TAU * f * i + .3), q = kwant(x, N); ps += x * x; pe += (x - q) * (x - q); } return 10 * Math.log10(ps / pe); }
+    var cache = {};
+    function snr(N) { return cache[N] !== undefined ? cache[N] : (cache[N] = snrSym(N)); }
+    function rysuj() {
+      var N = +rn.value; $("o-n").textContent = N; $("o-kr").textContent = Math.pow(2, N);
+      var o = przygotuj(cv), c = o.c, L = 34, R = 10, T = 20, B = 6, gap = 22, W = o.w - L - R, Ht = (o.h - T - B - gap) * 0.66, Hb = (o.h - T - B - gap) * 0.34;
+      var X = function (t) { return L + t * W; }, Y = function (v) { return T + (1.15 - v) / 2.3 * Ht; };
+      c.strokeStyle = kol["--linia"]; c.lineWidth = 1; c.strokeRect(L + .5, T + .5, W, Ht);
+      c.beginPath(); c.moveTo(L, Y(0)); c.lineTo(L + W, Y(0)); c.stroke();
+      c.fillStyle = kol["--tekst-3"]; c.textAlign = "right"; c.fillText("+1", L - 5, Y(1) + 4); c.fillText("−1", L - 5, Y(-1) + 4);
+      var D = 2 / Math.pow(2, N), NP = Math.max(400, Math.round(W * 1.5)), org = [], qq = [], err = [];
+      var Tb = T + Ht + gap, Yb = function (v) { return Tb + Hb / 2 - v / D * Hb * 0.8; };
+      for (var i = 0; i <= NP; i++) { var t = i / NP, x = Math.sin(TAU * 2 * t), q = kwant(x, N); org.push([X(t), Y(x)]); qq.push([X(t), Y(q)]); err.push([X(t), Yb(x - q)]); }
+      linia(c, org, kol["--wykres-1"], 1.8); linia(c, qq, kol["--wykres-2"], 2);
+      c.strokeStyle = kol["--linia"]; c.strokeRect(L + .5, Tb + .5, W, Hb);
+      c.save(); c.setLineDash([4, 4]); c.strokeStyle = kol["--tekst-3"]; [-.5, .5].forEach(function (s) { c.beginPath(); c.moveTo(L, Yb(s * D)); c.lineTo(L + W, Yb(s * D)); c.stroke(); }); c.restore();
+      linia(c, err, kol["--wykres-4"], 1.6);
+      c.fillStyle = kol["--tekst-3"]; c.textAlign = "left"; c.fillText("błąd e = x − Q(x), granice ±Δ/2", L, Tb - 6);
+      c.fillStyle = kol["--tekst-2"]; c.textAlign = "left"; c.fillText("sygnał (niebieski) i skwantowany (pomarańczowy)", L, T - 6);
+      $("wy-kw").innerHTML = "<span>Δ = 2/" + Math.pow(2, N) + " = <b>" + fmt(D, N > 5 ? 4 : 3) + "</b> (skala ±1)</span><span>SNR z symulacji: <b>" + fmt(snr(N), 1) + " dB</b></span><span>teoria 6,02·N + 1,76: <b>" + fmt(6.02 * N + 1.76, 1) + " dB</b></span>";
+    }
+    rn.addEventListener("input", rysuj);
+    odswiezacze.push(rysuj);
+    var etyk = [], teo = [], sym = [];
+    for (var N = 1; N <= 16; N++) { etyk.push(N); teo.push(6.02 * N + 1.76); sym.push(snr(N)); }
+    Obrona.wykres("wykres-snr", function (k) {
+      return {
+        type: "line",
+        data: { labels: etyk, datasets: [
+          { label: "teoria: 6,02·N + 1,76", data: teo, borderColor: k.seria[0], backgroundColor: k.seria[0], pointRadius: 0, borderWidth: 2 },
+          { label: "symulacja", data: sym, borderColor: k.seria[1], backgroundColor: k.seria[1], showLine: false, pointRadius: 4 }
+        ] },
+        options: { scales: { x: { title: { display: true, text: "liczba bitów N" } }, y: { title: { display: true, text: "SNR [dB]" } } } }
+      };
+    });
+    odswiez();
+    window.addEventListener("resize", odswiez);
+    document.addEventListener("obrona:motyw", function () { setTimeout(odswiez, 30); });
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { odswiez(); }); [ "c-widmo", "c-czas", "c-rek", "c-kw" ].forEach(function (id) { ro.observe($(id)); }); }
+  })();
+})();
 </script>
 </body>
 </html>
